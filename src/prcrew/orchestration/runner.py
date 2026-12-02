@@ -33,6 +33,14 @@ from prcrew.workspace import Workspace
 Approver = Callable[[dict[str, Any]], bool]
 
 
+async def _last_state(app: Any, config: dict[str, Any]) -> dict[str, Any]:
+    """The state at the last checkpoint, so a stopped or crashed run still reports its attempts and files."""
+    try:
+        return dict((await app.aget_state(config)).values)
+    except Exception:  # noqa: BLE001 - reporting must never mask the original failure
+        return {}
+
+
 @dataclass
 class RunRequest:
     issue_id: int
@@ -129,16 +137,16 @@ class CrewRunner:
                         payload = Command(resume={"approved": self.approver(request)})
                 except GraphRecursionError as exc:
                     recorder.guardrail("orchestrator", "recursion_limit", str(exc)[:300], "run stopped")
-                    final = {"status": RunStatus.STEP_LIMIT}
+                    final = {**await _last_state(app, config), "status": RunStatus.STEP_LIMIT}
                 except Exception as exc:  # noqa: BLE001 - a crashed run is still a data point
                     error = f"{type(exc).__name__}: {exc}"
                     recorder.event("crash", None, error=error)
-                    final = {"status": RunStatus.ERROR, "error": error}
+                    final = {**await _last_state(app, config), "status": RunStatus.ERROR, "error": error}
         flush_phoenix()
 
         result = self._result(run_id, req, cfg, default_profile, role_profiles, ws, recorder, final, started, error)
         if not (run_dir / "changes.patch").exists():
-            (run_dir / "changes.patch").write_text(ws.diff_vs_base(), encoding="utf-8")
+            (run_dir / "changes.patch").write_text(ws.diff_vs_base(), encoding="utf-8", newline="\n")
         (run_dir / "result.json").write_text(json.dumps(result, indent=2, default=str), encoding="utf-8")
         recorder.event("run_end", None, status=result["status"], seconds=result["seconds"])
         return result

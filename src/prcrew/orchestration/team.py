@@ -318,7 +318,8 @@ class TeamCrew:
         attempt = attempts[-1].model_copy()
         report = await self._run_tests(["tests"], role="tester")
         update: dict = {}
-        previous = attempts[-2].tests if len(attempts) > 1 else None
+        # The last attempt that reached this node: an apply failure in between must not reset the rule (D15).
+        previous = next((a.tests for a in reversed(attempts[:-1]) if a.tests), None)
         if only_regression_fails(report) and only_regression_fails(previous):
             # Two fixes in a row satisfy every original test, yet the crew's own test stays red.
             update = self._drop_contested(s, report, "two consecutive fixes pass every original test")

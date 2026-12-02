@@ -98,3 +98,20 @@ Local paths are scrubbed from the exported JSON.
 structured output. It is used for API demo runs and as the CI fallback; the AvalAI profiles stay for the
 full `api-crew` experiment once a working key is in `.env`.
 **Consequences.** The API path is exercised end to end, but there is no API experiment with repetitions.
+
+## D15 — The contested-test rule looks at the last attempt that ran the tests
+**Context.** Trace `local-crew/team/issue-01/rep-3`: attempt 2 fixed the bug (L4) and only the crew's own
+test stayed red (it asserted `attempt == 1` and `attempt == 2` on the same value). Attempts 3 and 4 failed to
+apply, so "two consecutive fixes" never saw two test reports in a row and the run ended `tests_failing`.
+**Decision.** Compare the current report with the last attempt that reached the test node, skipping attempts
+whose edits could not be applied. Changed after `local-crew` (it affected 1 of its 38 team runs); the
+`injection` and `local-models` runs use the new rule.
+**Consequences.** A wrong crew test cannot outlive a correct fix just because the Coder fumbled an edit
+in between. The 20 public tests and the hidden oracle still decide whether a fix is right.
+
+## D16 — Patches are written with LF; a crashed run keeps its last state
+**Context.** The first Real World run solved ISSUE-01 (L4) but `git apply` refused `changes.patch`: Windows
+text mode had written CRLF. The crash also reported `attempts 0` because the result was built from an empty state.
+**Decision.** `write_text(..., newline="\n")` for patches; on a crash or step limit the runner reads the
+last checkpoint (`app.aget_state`) before writing `result.json`.
+**Consequences.** The rerun opened PR #2. Crashed runs now show how far they got.
