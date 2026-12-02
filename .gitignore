@@ -1,14 +1,44 @@
+# secrets
 .env
+.env.*
+!.env.example
+
+# python
 __pycache__/
 *.py[cod]
 .pytest_cache/
 .ruff_cache/
+.mypy_cache/
 .venv/
 venv/
 *.egg-info/
-dist/
 build/
-traces/*.json
-traces/*.jsonl
+
+# starter-kit runtime files
 target_repo/.git/
 target_repo/debug_token.txt
+
+# local model weights (downloaded by scripts/download_model.py)
+models/
+
+# crew working directories (curated runs are exported to traces/)
+runs/
+
+# packaging
+dist/
+
+# web
+web/node_modules/
+web/.next/
+web/out/
+web/next-env.d.ts
+*.tsbuildinfo
+
+# editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# course material stays local (the assignment text is the course's, not ours to republish)
+docs/assignment/

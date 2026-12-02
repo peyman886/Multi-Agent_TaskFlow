@@ -1,36 +1,82 @@
+# PR Crew infrastructure. Every image is pinned.
+#
+#   docker compose up -d phoenix                 tracing UI          http://localhost:6006
+#   docker compose build sandbox                 test sandbox image  (pr-crew-sandbox)
+#   docker compose --profile llm up -d           local LLM: llama.cpp + Qwen3.5-9B   http://localhost:8080/v1
+#   docker compose --profile ollama up -d        local LLM: Ollama + qwen3:8b        http://localhost:11437/v1
+#
+# The two LLM profiles share one 8 GB GPU: start one at a time.
+
 services:
-  # Default tracing UI: Arize Phoenix (lightweight, single-container, OpenTelemetry-native)
-  # Start with: docker compose up -d
-  # UI: http://localhost:6006
   phoenix:
-    image: arizephoenix/phoenix:latest
+    image: arizephoenix/phoenix:version-22.1.0
     container_name: pr-crew-phoenix
     ports:
-      - "6006:6006"   # Web UI & OTLP HTTP endpoint (/v1/traces)
-      - "4317:4317"   # OTLP gRPC endpoint
+      - "6006:6006"   # UI + OTLP/HTTP (/v1/traces)
+      - "4317:4317"   # OTLP/gRPC
     environment:
       - PHOENIX_WORKING_DIR=/phoenix-data
     volumes:
       - phoenix_data:/phoenix-data
     restart: unless-stopped
 
-  # Optional graph database for the Cartographer badge (Neo4j Community Edition)
-  # Start with: docker compose --profile graph up -d
-  # Browser UI: http://localhost:7474 (user: neo4j, pass: taskflow123)
-  neo4j:
-    image: neo4j:5-community
-    container_name: pr-crew-neo4j
-    profiles: ["graph"]
+  # Not a service: `docker compose build sandbox` builds the image src/prcrew/sandbox.py runs per test call.
+  sandbox:
+    image: pr-crew-sandbox
+    build:
+      context: .
+      dockerfile: docker/sandbox.Dockerfile
+    profiles: ["build"]
+    network_mode: none
+
+  llamacpp:
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda12-v1.1.0
+    container_name: pr-crew-llamacpp
+    profiles: ["llm"]
     ports:
-      - "7474:7474"   # HTTP Browser UI
-      - "7687:7687"   # Bolt protocol
-    environment:
-      - NEO4J_AUTH=neo4j/taskflow123
-      - NEO4J_server_memory_heap_max__size=512m
+      - "8080:8080"
     volumes:
-      - neo4j_data:/data
+      - ./models:/models:ro
+    command: >
+      -m /models/Qwen3.5-9B-Q4_K_M.gguf --alias qwen3.5-9b
+      --host 0.0.0.0 --port 8080 --api-key ${LOCAL_LLM_API_KEY:-local-dev-key}
+      --jinja -c 32768 -ngl 99 -np 1
+      --cache-type-k q8_0 --cache-type-v q8_0
+      --temp 0.2 --metrics
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:0.40.11
+    container_name: pr-crew-ollama
+    profiles: ["ollama"]
+    ports:
+      - "11437:11434"
+    environment:
+      - OLLAMA_CONTEXT_LENGTH=16384
+      - OLLAMA_KEEP_ALIVE=60m
+      - OLLAMA_FLASH_ATTENTION=1
+      - OLLAMA_KV_CACHE_TYPE=q8_0
+      - OLLAMA_NUM_PARALLEL=1
+    volumes:
+      - ollama_models:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
     restart: unless-stopped
 
 volumes:
   phoenix_data:
-  neo4j_data:
+  ollama_models:
+    # set OLLAMA_VOLUME to reuse an existing Ollama model store instead of downloading qwen3:8b again
+    name: ${OLLAMA_VOLUME:-pr-crew_ollama_models}

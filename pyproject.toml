@@ -1,0 +1,61 @@
+[project]
+name = "prcrew"
+version = "1.0.0"
+description = "PR Crew: a LangGraph multi-agent team that turns a TaskFlow issue into a tested pull request (MAS HW3)."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+authors = [{ name = "Student 405922512" }]
+dependencies = [
+    # agent framework
+    "langgraph==1.2.25",
+    "langchain-core==1.8.5",
+    "langchain-openai==1.8.5",
+    # MCP: LangChain built-in MCP client (langchain.mcp), our own FastMCP server, a ready-made git server
+    "langchain[mcp]==1.5.2",
+    "fastmcp==4.2.6",
+    "mcp-server-git==2026.11.27",
+    # code knowledge graph
+    "networkx==3.7",
+    # config / domain models / CLI
+    "pydantic==2.14.4",
+    "pydantic-settings==2.16.3",
+    "pyyaml==6.0.4",
+    "python-dotenv==1.2.4",
+    "typer==0.29.3",
+    "rich==15.0.0",
+    # tracing (OpenTelemetry -> Arize Phoenix)
+    "arize-phoenix-otel==0.17.3",
+    "arize-phoenix-client==3.8.0",
+    "openinference-instrumentation-langchain==0.1.90",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "ruff==0.17.6",
+]
+
+[project.scripts]
+crew = "prcrew.cli:app"
+taskflow-mcp = "prcrew.mcp_server.server:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/prcrew"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+src = ["src", "tests"]
+extend-exclude = ["target_repo", "hidden_tests", "examples", "runs", "web"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]
