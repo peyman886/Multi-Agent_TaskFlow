@@ -29,7 +29,7 @@ class Workspace:
         ws = cls(dest)
         ws.git("init", "-q", "-b", cls.BASE_BRANCH)
         ws.git("config", "core.autocrlf", "false")
-        ws.git("config", "user.name", _GIT_NAME)   # also used by mcp-server-git commits
+        ws.git("config", "user.name", _GIT_NAME)  # also used by mcp-server-git commits
         ws.git("config", "user.email", _GIT_EMAIL)
         ws.git("add", "-A")
         ws.git("commit", "-q", "-m", "chore: baseline TaskFlow v0.3.1")

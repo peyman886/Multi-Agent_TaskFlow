@@ -1,7 +1,8 @@
 """Code knowledge graph of the workspace (Python `ast` + NetworkX) plus the team's memory notes.
 
 Nodes:  module · class · function · method · test · fixture (.tfw) · note
-Edges:  contains · imports · calls · inherits · tests (test → symbol) · parsed_by (fixture → parser) · about (note → symbol)
+Edges:  contains · imports · calls · inherits · tests (test → symbol) · parsed_by (fixture → parser)
+        · about (note → symbol)
 """
 
 from __future__ import annotations
@@ -15,12 +16,46 @@ from pathlib import Path
 import networkx as nx
 
 # attribute calls with these names are almost always dict/list/str methods, not repository code
-GENERIC_CALLS = frozenset({"get", "set", "items", "keys", "values", "append", "extend", "update", "pop", "copy",
-                           "format", "join", "split", "strip", "sort", "add", "remove", "clear", "read_text",
-                           "write_text", "exists", "lower", "upper", "replace", "startswith", "endswith"})
+GENERIC_CALLS = frozenset(
+    {
+        "get",
+        "set",
+        "items",
+        "keys",
+        "values",
+        "append",
+        "extend",
+        "update",
+        "pop",
+        "copy",
+        "format",
+        "join",
+        "split",
+        "strip",
+        "sort",
+        "add",
+        "remove",
+        "clear",
+        "read_text",
+        "write_text",
+        "exists",
+        "lower",
+        "upper",
+        "replace",
+        "startswith",
+        "endswith",
+    }
+)
 
-EDGE_WEIGHTS = {"contains": 1.0, "calls": 1.0, "inherits": 0.7, "tests": 0.6, "imports": 0.3,
-                "parsed_by": 0.5, "about": 1.0}
+EDGE_WEIGHTS = {
+    "contains": 1.0,
+    "calls": 1.0,
+    "inherits": 0.7,
+    "tests": 0.6,
+    "imports": 0.3,
+    "parsed_by": 0.5,
+    "about": 1.0,
+}
 
 
 @dataclass(frozen=True)
@@ -60,8 +95,16 @@ class CodeGraph:
     # ================================================================== lookup
     def info(self, node_id: str) -> NodeInfo:
         d = self.g.nodes[node_id]
-        return NodeInfo(node_id, d["kind"], d.get("name", node_id), d.get("file", ""), d.get("lineno", 0),
-                        d.get("end_lineno", 0), d.get("signature", ""), d.get("doc", ""))
+        return NodeInfo(
+            node_id,
+            d["kind"],
+            d.get("name", node_id),
+            d.get("file", ""),
+            d.get("lineno", 0),
+            d.get("end_lineno", 0),
+            d.get("signature", ""),
+            d.get("doc", ""),
+        )
 
     def resolve(self, ref: str) -> list[str]:
         """Map a user/LLM reference (path, dotted name, short name) to node ids, best first."""
@@ -71,20 +114,32 @@ class CodeGraph:
         if ref in self.g:
             return [ref]
         if ref.endswith(".py") or "/" in ref:
-            return [n for n, d in self.g.nodes(data=True) if d["kind"] in ("module", "fixture")
-                    and d.get("file", "").endswith(ref.lstrip("./"))]
+            return [
+                n
+                for n, d in self.g.nodes(data=True)
+                if d["kind"] in ("module", "fixture") and d.get("file", "").endswith(ref.lstrip("./"))
+            ]
         tail = ref.split("::")[-1]
         exact = [n for n in self.g if n.endswith("." + tail) or n == tail or n.endswith("::" + tail)]
         if exact:
             return sorted(exact, key=lambda n: (self.g.nodes[n]["kind"] == "test", len(n)))
         short = tail.split(".")[-1].lower()
-        return sorted((n for n, d in self.g.nodes(data=True) if d.get("name", "").lower() == short
-                       and d["kind"] not in ("note",)), key=len)
+        return sorted(
+            (
+                n
+                for n, d in self.g.nodes(data=True)
+                if d.get("name", "").lower() == short and d["kind"] not in ("note",)
+            ),
+            key=len,
+        )
 
     def search(self, term: str, limit: int = 15) -> list[str]:
         term_l = term.lower()
-        hits = [n for n, d in self.g.nodes(data=True)
-                if d["kind"] != "note" and (term_l in n.lower() or term_l in d.get("doc", "").lower())]
+        hits = [
+            n
+            for n, d in self.g.nodes(data=True)
+            if d["kind"] != "note" and (term_l in n.lower() or term_l in d.get("doc", "").lower())
+        ]
         return sorted(hits, key=lambda n: (term_l not in self.g.nodes[n].get("name", "").lower(), len(n)))[:limit]
 
     def _edges(self, node: str, relation: str, direction: str) -> list[str]:
@@ -154,13 +209,18 @@ class CodeGraph:
         rels: dict[str, int] = {}
         for _, _, d in self.g.edges(data=True):
             rels[d["relation"]] = rels.get(d["relation"], 0) + 1
-        return {"nodes": self.g.number_of_nodes(), "edges": self.g.number_of_edges(),
-                **{f"nodes.{k}": v for k, v in sorted(kinds.items())},
-                **{f"edges.{k}": v for k, v in sorted(rels.items())}}
+        return {
+            "nodes": self.g.number_of_nodes(),
+            "edges": self.g.number_of_edges(),
+            **{f"nodes.{k}": v for k, v in sorted(kinds.items())},
+            **{f"edges.{k}": v for k, v in sorted(rels.items())},
+        }
 
     def to_json(self) -> dict:
-        nodes = [{"id": n, **{k: v for k, v in d.items() if k in ("kind", "name", "file", "lineno", "doc")}}
-                 for n, d in self.g.nodes(data=True)]
+        nodes = [
+            {"id": n, **{k: v for k, v in d.items() if k in ("kind", "name", "file", "lineno", "doc")}}
+            for n, d in self.g.nodes(data=True)
+        ]
         edges = [{"source": u, "target": v, "relation": d["relation"]} for u, v, d in self.g.edges(data=True)]
         return {"nodes": nodes, "edges": edges}
 
@@ -181,13 +241,24 @@ class _Builder:
         module = ".".join(rel_mod.parts)
         file = self._rel(path)
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=file)
-        self.g.add_node(module, kind="module", name=module.split(".")[-1], file=file, lineno=1,
-                        end_lineno=len(tree.body) and getattr(tree.body[-1], "end_lineno", 1),
-                        signature="", doc=_first_doc_line(tree))
+        self.g.add_node(
+            module,
+            kind="module",
+            name=module.split(".")[-1],
+            file=file,
+            lineno=1,
+            end_lineno=len(tree.body) and getattr(tree.body[-1], "end_lineno", 1),
+            signature="",
+            doc=_first_doc_line(tree),
+        )
         for node in ast.walk(tree):
-            if isinstance(node, ast.ImportFrom) and node.module and node.module.split(".")[0] == module.split(".")[0]:
-                if node.module != module:
-                    self.g.add_edge(module, node.module, relation="imports")
+            if (
+                isinstance(node, ast.ImportFrom)
+                and node.module
+                and node.module != module
+                and node.module.split(".")[0] == module.split(".")[0]
+            ):
+                self.g.add_edge(module, node.module, relation="imports")
         for node in tree.body:
             if isinstance(node, ast.ClassDef):
                 self._add_class(node, module, file)
@@ -197,9 +268,16 @@ class _Builder:
     def _add_class(self, node: ast.ClassDef, module: str, file: str) -> None:
         cid = f"{module}.{node.name}"
         bases = ", ".join(ast.unparse(b) for b in node.bases)
-        self.g.add_node(cid, kind="class", name=node.name, file=file, lineno=node.lineno,
-                        end_lineno=node.end_lineno or node.lineno, signature=f"class {node.name}({bases})",
-                        doc=_first_doc_line(node))
+        self.g.add_node(
+            cid,
+            kind="class",
+            name=node.name,
+            file=file,
+            lineno=node.lineno,
+            end_lineno=node.end_lineno or node.lineno,
+            signature=f"class {node.name}({bases})",
+            doc=_first_doc_line(node),
+        )
         self.g.add_edge(module, cid, relation="contains")
         for base in node.bases:
             self.pending_bases.append((cid, ast.unparse(base).split(".")[-1]))
@@ -213,14 +291,29 @@ class _Builder:
         if self.g.nodes[cid].get("fields"):
             self.g.nodes[cid]["signature"] += "  fields: " + "; ".join(self.g.nodes[cid]["fields"])
 
-    def _add_function(self, node: ast.FunctionDef | ast.AsyncFunctionDef, module: str, file: str,
-                      parent: str, cls: str | None, kind: str) -> None:
+    def _add_function(
+        self,
+        node: ast.FunctionDef | ast.AsyncFunctionDef,
+        module: str,
+        file: str,
+        parent: str,
+        cls: str | None,
+        kind: str,
+    ) -> None:
         fid = f"{parent}.{node.name}"
         sig = f"def {node.name}({ast.unparse(node.args)})"
         if node.returns is not None:
             sig += f" -> {ast.unparse(node.returns)}"
-        self.g.add_node(fid, kind=kind, name=node.name, file=file, lineno=node.lineno,
-                        end_lineno=node.end_lineno or node.lineno, signature=sig, doc=_first_doc_line(node))
+        self.g.add_node(
+            fid,
+            kind=kind,
+            name=node.name,
+            file=file,
+            lineno=node.lineno,
+            end_lineno=node.end_lineno or node.lineno,
+            signature=sig,
+            doc=_first_doc_line(node),
+        )
         self.g.add_edge(parent, fid, relation="contains")
         for callee, is_self in _calls_in(node):
             self.pending_calls.append((fid, callee, cls if is_self else None, module))
@@ -231,8 +324,16 @@ class _Builder:
         for node in tree.body:
             if isinstance(node, ast.FunctionDef) and node.name.startswith("test"):
                 tid = f"{file}::{node.name}"
-                self.g.add_node(tid, kind="test", name=node.name, file=file, lineno=node.lineno,
-                                end_lineno=node.end_lineno or node.lineno, signature="", doc=_first_doc_line(node))
+                self.g.add_node(
+                    tid,
+                    kind="test",
+                    name=node.name,
+                    file=file,
+                    lineno=node.lineno,
+                    end_lineno=node.end_lineno or node.lineno,
+                    signature="",
+                    doc=_first_doc_line(node),
+                )
                 for callee, _ in _calls_in(node):
                     self.pending_calls.append((tid, callee, None, "__tests__"))
 
@@ -240,8 +341,16 @@ class _Builder:
         file = self._rel(path)
         fid = f"fixture:{file}"
         first = next((ln for ln in path.read_text(encoding="utf-8").splitlines() if ln.startswith("workflow:")), "")
-        self.g.add_node(fid, kind="fixture", name=path.name, file=file, lineno=1, end_lineno=1,
-                        signature=first.strip(), doc="TaskFlow .tfw workflow fixture")
+        self.g.add_node(
+            fid,
+            kind="fixture",
+            name=path.name,
+            file=file,
+            lineno=1,
+            end_lineno=1,
+            signature=first.strip(),
+            doc="TaskFlow .tfw workflow fixture",
+        )
         for parser_fn in ("taskflow.parser.parse_workflow_file", "taskflow.parser.parse_workflow"):
             if parser_fn in self.g:
                 self.g.add_edge(fid, parser_fn, relation="parsed_by")
@@ -287,6 +396,9 @@ def _calls_in(node: ast.AST) -> list[tuple[str, bool]]:
 
 
 def _first_doc_line(node: ast.AST) -> str:
-    doc = ast.get_docstring(node) if isinstance(node, ast.Module | ast.ClassDef | ast.FunctionDef |
-                                                  ast.AsyncFunctionDef) else None
+    doc = (
+        ast.get_docstring(node)
+        if isinstance(node, ast.Module | ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef)
+        else None
+    )
     return re.split(r"\n\s*\n", doc.strip())[0].replace("\n", " ")[:160] if doc else ""

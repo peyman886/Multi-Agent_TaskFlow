@@ -13,7 +13,7 @@ from prcrew.settings import load_yaml
 
 
 class Pricing(BaseModel):
-    input: float = 0.0   # USD per 1M prompt tokens
+    input: float = 0.0  # USD per 1M prompt tokens
     output: float = 0.0  # USD per 1M completion tokens
 
     def cost(self, prompt_tokens: int, completion_tokens: int) -> float:
@@ -82,6 +82,11 @@ def build_chat_model(profile: LLMProfile, *, seed: int | None = None) -> ChatOpe
         kwargs["temperature"] = profile.temperature
     if seed is not None and profile.local:
         kwargs["seed"] = seed
-    if profile.extra_body:
-        kwargs["extra_body"] = profile.extra_body
+    extra_body = dict(profile.extra_body)
+    if profile.local:
+        # langchain-openai sends the cap as `max_completion_tokens`, which Ollama ignores: a small model in a
+        # repetition loop then generates until the context is full. Local engines read `max_tokens`.
+        extra_body.setdefault("max_tokens", profile.max_tokens)
+    if extra_body:
+        kwargs["extra_body"] = extra_body
     return ChatOpenAI(**kwargs)

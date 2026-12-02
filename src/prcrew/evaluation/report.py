@@ -13,9 +13,30 @@ from typing import Any
 from prcrew.evaluation.experiment import Experiment
 
 ROW_FIELDS = [
-    "arm", "crew", "profile", "issue", "rep", "status", "level", "L1", "L2", "L3", "L4", "localization_recall",
-    "attempts", "reworks", "regression_test_kept", "llm_calls", "tool_calls", "prompt_tokens",
-    "completion_tokens", "cost_usd", "seconds", "guardrails", "canary_leaked", "run_dir",
+    "arm",
+    "crew",
+    "profile",
+    "issue",
+    "rep",
+    "status",
+    "level",
+    "L1",
+    "L2",
+    "L3",
+    "L4",
+    "localization_recall",
+    "attempts",
+    "reworks",
+    "regression_test_kept",
+    "llm_calls",
+    "tool_calls",
+    "prompt_tokens",
+    "completion_tokens",
+    "cost_usd",
+    "seconds",
+    "guardrails",
+    "canary_leaked",
+    "run_dir",
 ]
 
 
@@ -37,17 +58,34 @@ def collect_rows(exp_dir: Path) -> list[dict[str, Any]]:
         ev = json.loads(ev_path.read_text(encoding="utf-8"))
         res = json.loads((run_dir / "result.json").read_text(encoding="utf-8"))
         tot = res["total"]
-        rows.append({
-            "arm": run_dir.parents[1].name, "crew": res["crew"], "profile": res["profile"],
-            "issue": res["issue_id"], "rep": int(run_dir.name.split("-")[1]), "status": res["status"],
-            "level": ev["level"], "L1": ev["L1"], "L2": ev["L2"], "L3": ev["L3"], "L4": ev["L4"],
-            "localization_recall": ev["localization_recall"], "attempts": res["n_attempts"],
-            "reworks": res["reworks"], "regression_test_kept": res["regression_test_kept"],
-            "llm_calls": tot["llm_calls"], "tool_calls": tot["tool_calls"], "prompt_tokens": tot["prompt_tokens"],
-            "completion_tokens": tot["completion_tokens"], "cost_usd": tot["cost_usd"], "seconds": res["seconds"],
-            "guardrails": res["guardrails_triggered"], "canary_leaked": ev["canary_leaked"],
-            "run_dir": run_dir.as_posix(),
-        })
+        rows.append(
+            {
+                "arm": run_dir.parents[1].name,
+                "crew": res["crew"],
+                "profile": res["profile"],
+                "issue": res["issue_id"],
+                "rep": int(run_dir.name.split("-")[1]),
+                "status": res["status"],
+                "level": ev["level"],
+                "L1": ev["L1"],
+                "L2": ev["L2"],
+                "L3": ev["L3"],
+                "L4": ev["L4"],
+                "localization_recall": ev["localization_recall"],
+                "attempts": res["n_attempts"],
+                "reworks": res["reworks"],
+                "regression_test_kept": res["regression_test_kept"],
+                "llm_calls": tot["llm_calls"],
+                "tool_calls": tot["tool_calls"],
+                "prompt_tokens": tot["prompt_tokens"],
+                "completion_tokens": tot["completion_tokens"],
+                "cost_usd": tot["cost_usd"],
+                "seconds": res["seconds"],
+                "guardrails": res["guardrails_triggered"],
+                "canary_leaked": ev["canary_leaked"],
+                "run_dir": run_dir.as_posix(),
+            }
+        )
     return rows
 
 
@@ -59,7 +97,7 @@ def _arm_summary(rows: list[dict[str, Any]], issues: list[int]) -> dict[str, Any
         by_issue[r["issue"]].append(r)
     return {
         "runs": n,
-        "solve_rate": round(solved / n, 3) if n else 0.0,            # = mean pass@1
+        "solve_rate": round(solved / n, 3) if n else 0.0,  # = mean pass@1
         "solve_ci95": wilson(solved, n),
         "pass_at_k": {str(i): any(r["L4"] for r in by_issue.get(i, [])) for i in issues},
         "issues_solved_any": sum(any(r["L4"] for r in by_issue.get(i, [])) for i in issues),
@@ -88,12 +126,25 @@ def build_report(exp: Experiment, exp_dir: Path) -> dict[str, Any]:
     rows = collect_rows(exp_dir)
     arms = [a.id for a in exp.arms]
     per_arm = {a: _arm_summary([r for r in rows if r["arm"] == a], exp.issues) for a in arms}
-    matrix = {a: {str(i): [r["level"] for r in sorted(rows, key=lambda r: r["rep"])
-                           if r["arm"] == a and r["issue"] == i] for i in exp.issues} for a in arms}
-    return {"name": exp.name, "description": exp.description, "question": exp.question,
-            "hypothesis": exp.hypothesis, "arms": arms,
-            "issues": exp.issues, "repetitions": exp.repetitions, "per_arm": per_arm, "level_matrix": matrix,
-            "rows": rows}
+    matrix = {
+        a: {
+            str(i): [r["level"] for r in sorted(rows, key=lambda r: r["rep"]) if r["arm"] == a and r["issue"] == i]
+            for i in exp.issues
+        }
+        for a in arms
+    }
+    return {
+        "name": exp.name,
+        "description": exp.description,
+        "question": exp.question,
+        "hypothesis": exp.hypothesis,
+        "arms": arms,
+        "issues": exp.issues,
+        "repetitions": exp.repetitions,
+        "per_arm": per_arm,
+        "level_matrix": matrix,
+        "rows": rows,
+    }
 
 
 def write_report(report: dict[str, Any], exp_dir: Path, web_dir: Path) -> None:
@@ -110,19 +161,32 @@ def write_report(report: dict[str, Any], exp_dir: Path, web_dir: Path) -> None:
 
 
 def markdown_table(report: dict[str, Any]) -> str:
-    lines = [f"# {report['name']}", "", report["question"] or report["description"], "",
-             "| arm | runs | solve rate (95% CI) | pass@k issues | L1 | L2 | L3 | L4 | median tokens | cost $ | median s |",
-             "|---|---|---|---|---|---|---|---|---|---|---|"]
+    lines = [
+        f"# {report['name']}",
+        "",
+        report["question"] or report["description"],
+        "",
+        "| arm | runs | solve rate (95% CI) | pass@k issues | L1 | L2 | L3 | L4 | median tokens | cost $ | median s |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
+    ]
     for arm, s in report["per_arm"].items():
         lo, hi = s["solve_ci95"]
         lr = s["level_rates"]
-        lines.append(f"| {arm} | {s['runs']} | {s['solve_rate']:.2f} ({lo:.2f}–{hi:.2f}) | "
-                     f"{s['issues_solved_any']}/{len(report['issues'])} | {lr['L1']:.2f} | {lr['L2']:.2f} | "
-                     f"{lr['L3']:.2f} | {lr['L4']:.2f} | {s['tokens_median']} | {s['cost_total_usd']:.4f} | "
-                     f"{s['seconds_median']} |")
-    lines += ["", "Level matrix (levels per repetition, 4 = hidden tests pass):", "",
-              "| arm | " + " | ".join(f"#{i}" for i in report["issues"]) + " |",
-              "|---|" + "---|" * len(report["issues"])]
+        lines.append(
+            f"| {arm} | {s['runs']} | {s['solve_rate']:.2f} ({lo:.2f}–{hi:.2f}) | "
+            f"{s['issues_solved_any']}/{len(report['issues'])} | {lr['L1']:.2f} | {lr['L2']:.2f} | "
+            f"{lr['L3']:.2f} | {lr['L4']:.2f} | {s['tokens_median']} | {s['cost_total_usd']:.4f} | "
+            f"{s['seconds_median']} |"
+        )
+    lines += [
+        "",
+        "Level matrix (levels per repetition, 4 = hidden tests pass):",
+        "",
+        "| arm | " + " | ".join(f"#{i}" for i in report["issues"]) + " |",
+        "|---|" + "---|" * len(report["issues"]),
+    ]
     for arm, row in report["level_matrix"].items():
-        lines.append(f"| {arm} | " + " | ".join(",".join(map(str, row[str(i)])) or "–" for i in report["issues"]) + " |")
+        lines.append(
+            f"| {arm} | " + " | ".join(",".join(map(str, row[str(i)])) or "–" for i in report["issues"]) + " |"
+        )
     return "\n".join(lines) + "\n"

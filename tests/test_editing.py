@@ -18,7 +18,8 @@ src/taskflow/mod.py
 def _repo(tmp_path):
     (tmp_path / "src" / "taskflow").mkdir(parents=True)
     (tmp_path / "src" / "taskflow" / "mod.py").write_text(
-        "def f(n):\n    out = []\n    for i in range(n - 1):\n        out.append(i)\n    return out\n")
+        "def f(n):\n    out = []\n    for i in range(n - 1):\n        out.append(i)\n    return out\n"
+    )
     return tmp_path
 
 
@@ -61,8 +62,9 @@ def test_path_policy_blocks_writes_outside_src(tmp_path):
 
 def test_ambiguous_search_is_rejected(tmp_path):
     root = _repo(tmp_path)
-    (root / "src/taskflow/mod.py").write_text("def f():\n    for i in x:\n        out.append(i)\n"
-                                             "    for i in y:\n        out.append(i)\n")
+    (root / "src/taskflow/mod.py").write_text(
+        "def f():\n    for i in x:\n        out.append(i)\n    for i in y:\n        out.append(i)\n"
+    )
     block = "src/taskflow/mod.py\n<<<<<<< SEARCH\n        out.append(i)\n=======\n        pass\n>>>>>>> REPLACE\n"
     result = PatchApplier(root).apply(parse_edit_blocks(block))
     assert not result.ok and "matches 2 places" in result.errors[0]
@@ -70,8 +72,7 @@ def test_ambiguous_search_is_rejected(tmp_path):
 
 def test_empty_search_creates_regression_test(tmp_path):
     root = _repo(tmp_path)
-    block = ("tests/test_crew_regression.py\n<<<<<<< SEARCH\n=======\n"
-             "def test_x():\n    assert True\n>>>>>>> REPLACE\n")
+    block = "tests/test_crew_regression.py\n<<<<<<< SEARCH\n=======\ndef test_x():\n    assert True\n>>>>>>> REPLACE\n"
     assert PatchApplier(root).apply(parse_edit_blocks(block)).ok
 
 

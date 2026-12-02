@@ -51,11 +51,11 @@ testpaths = ["tests"]
 addopts = "-q"
 
 [tool.ruff]
-line-length = 110
+line-length = 120
 target-version = "py312"
 src = ["src", "tests"]
 extend-exclude = ["target_repo", "hidden_tests", "examples", "runs", "web"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+select = ["E", "F", "I", "B", "BLE", "UP", "SIM", "RUF"]
 ignore = ["RUF001", "RUF002", "RUF003"]

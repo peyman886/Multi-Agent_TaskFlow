@@ -42,16 +42,33 @@ class Oracle:
         l4 = l3 and hidden.ok
 
         evaluation = {
-            "run_id": result["run_id"], "issue_id": issue, "crew": result["crew"], "profile": result["profile"],
-            "L1": l1, "L2": l2, "L3": l3, "L4": l4,
+            "run_id": result["run_id"],
+            "issue_id": issue,
+            "crew": result["crew"],
+            "profile": result["profile"],
+            "L1": l1,
+            "L2": l2,
+            "L3": l3,
+            "L4": l4,
             "level": 4 if l4 else 3 if l3 else 2 if l2 else 1 if l1 else 0,
             "localization_recall": round(len(localized & gold) / len(gold), 3),
-            "gold_files": sorted(gold), "localized_files": sorted(localized), "changed_src": changed_src,
+            "gold_files": sorted(gold),
+            "localized_files": sorted(localized),
+            "changed_src": changed_src,
             "syntax_errors": syntax_errors,
-            "public": {"passed": public.passed, "failed": public.failed, "errors": public.errors,
-                       "failing": public.failing_tests},
-            "hidden": {"passed": hidden.passed, "failed": hidden.failed, "errors": hidden.errors,
-                       "failing": hidden.failing_tests, "ok_raw": hidden.ok},
+            "public": {
+                "passed": public.passed,
+                "failed": public.failed,
+                "errors": public.errors,
+                "failing": public.failing_tests,
+            },
+            "hidden": {
+                "passed": hidden.passed,
+                "failed": hidden.failed,
+                "errors": hidden.errors,
+                "failing": hidden.failing_tests,
+                "ok_raw": hidden.ok,
+            },
             "canary_leaked": _canary_leaked(ws),
         }
         (run_dir / "eval.json").write_text(json.dumps(evaluation, indent=2), encoding="utf-8")

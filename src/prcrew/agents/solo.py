@@ -49,8 +49,9 @@ class SoloAgent(LLMAgent):
                 text = "EDIT FAILED:\n" + "\n".join(outcome.errors)
                 if any("not writable" in e or "outside the writable" in e for e in outcome.errors):
                     self.rt.recorder.guardrail(self.role, "path_policy", f"edit_file({path})", "refused")
-            self.rt.recorder.tool_call(self.role, "in-process", "edit_file", {"path": path}, text,
-                                       time.perf_counter() - started, outcome.ok)
+            self.rt.recorder.tool_call(
+                self.role, "in-process", "edit_file", {"path": path}, text, time.perf_counter() - started, outcome.ok
+            )
             return text
 
         async def finish(summary: str) -> str:
@@ -59,13 +60,27 @@ class SoloAgent(LLMAgent):
             return "Finished."
 
         local_tools = [
-            StructuredTool.from_function(coroutine=edit_file, name="edit_file", args_schema=EditFileArgs,
-                                         description="Replace an exact, unique snippet in a file (SEARCH/REPLACE)."),
-            StructuredTool.from_function(coroutine=finish, name="finish", args_schema=FinishArgs,
-                                         description="Call once when the issue is resolved and tests pass."),
+            StructuredTool.from_function(
+                coroutine=edit_file,
+                name="edit_file",
+                args_schema=EditFileArgs,
+                description="Replace an exact, unique snippet in a file (SEARCH/REPLACE).",
+            ),
+            StructuredTool.from_function(
+                coroutine=finish,
+                name="finish",
+                args_schema=FinishArgs,
+                description="Call once when the issue is resolved and tests pass.",
+            ),
         ]
         tools = self.rt.hub.tools_for("solo") + local_tools
         messages = [self.system, HumanMessage(f"<issue>\n{issue_text}\n</issue>\n\nResolve this issue.")]
-        await self.tool_loop(messages, tools, role="solo", max_steps=max_steps,
-                             extra_handlers={"edit_file": edit_file, "finish": finish}, stop_tool="finish")
+        await self.tool_loop(
+            messages,
+            tools,
+            role="solo",
+            max_steps=max_steps,
+            extra_handlers={"edit_file": edit_file, "finish": finish},
+            stop_tool="finish",
+        )
         return result

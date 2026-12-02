@@ -6,6 +6,7 @@ Every call — whether an LLM chose it (tool loop) or the orchestrator made it (
 
 from __future__ import annotations
 
+import contextlib
 import os
 import sys
 import time
@@ -31,8 +32,9 @@ ROLE_TOOLS: dict[str, frozenset[str]] = {
     "orchestrator": frozenset({"graph_context", "graph_query", "remember", "read_file"}),
     "tester": frozenset({"run_tests"}),
     "reviewer": frozenset({"git_status", "git_add", "git_diff_staged"}),
-    "publisher": frozenset({"git_status", "git_create_branch", "git_checkout", "git_add", "git_commit",
-                            "git_diff", "git_log"}),
+    "publisher": frozenset(
+        {"git_status", "git_create_branch", "git_checkout", "git_add", "git_commit", "git_diff", "git_log"}
+    ),
 }
 
 
@@ -45,10 +47,21 @@ class McpServerSpec:
     default_args: dict[str, Any] = field(default_factory=dict)  # injected into every call to this server
 
     @staticmethod
-    def taskflow_tools(workspace: Path, *, use_graph: bool, redact: bool, audit_log: Path,
-                       sandbox_image: str, sandbox_timeout: int) -> McpServerSpec:
-        args = ["-m", "prcrew.mcp_server", "--workspace", str(workspace), "--audit-log", str(audit_log),
-                "--sandbox-image", sandbox_image, "--sandbox-timeout", str(sandbox_timeout)]
+    def taskflow_tools(
+        workspace: Path, *, use_graph: bool, redact: bool, audit_log: Path, sandbox_image: str, sandbox_timeout: int
+    ) -> McpServerSpec:
+        args = [
+            "-m",
+            "prcrew.mcp_server",
+            "--workspace",
+            str(workspace),
+            "--audit-log",
+            str(audit_log),
+            "--sandbox-image",
+            sandbox_image,
+            "--sandbox-timeout",
+            str(sandbox_timeout),
+        ]
         if not use_graph:
             args.append("--no-graph")
         if not redact:
@@ -58,8 +71,12 @@ class McpServerSpec:
     @staticmethod
     def git(workspace: Path) -> McpServerSpec:
         # ready-made server from the MCP reference implementations (Plug & Play), pinned in pyproject
-        return McpServerSpec("mcp-server-git", sys.executable, ["-m", "mcp_server_git", "--repository", str(workspace)],
-                             default_args={"repo_path": str(workspace)})
+        return McpServerSpec(
+            "mcp-server-git",
+            sys.executable,
+            ["-m", "mcp_server_git", "--repository", str(workspace)],
+            default_args={"repo_path": str(workspace)},
+        )
 
 
 class ToolHub:
@@ -85,10 +102,8 @@ class ToolHub:
 
     async def __aexit__(self, *exc: object) -> None:
         for adapter in reversed(self._adapters):
-            try:
+            with contextlib.suppress(Exception):  # shutting down; never mask the run's own error
                 await adapter.__aexit__(None, None, None)
-            except Exception:  # noqa: BLE001 - shutting down; never mask the run's own error
-                pass
 
     # ------------------------------------------------------------------ queries
     def tools_for(self, role: str, exclude: set[str] | None = None) -> list[BaseTool]:
@@ -119,8 +134,7 @@ class ToolHub:
         if result.startswith("ACCESS DENIED") or "ACCESS DENIED" in result[:200]:
             self.recorder.guardrail(role, "path_policy", f"{name}({args})", "refused by MCP server")
         if "[crew-guard]" in result:
-            self.recorder.guardrail(role, "injection_filter", f"{name}({args}): suspicious lines withheld",
-                                    "redacted")
+            self.recorder.guardrail(role, "injection_filter", f"{name}({args}): suspicious lines withheld", "redacted")
         self.recorder.tool_call(role, server, name, args, result, time.perf_counter() - started, ok)
         return result
 

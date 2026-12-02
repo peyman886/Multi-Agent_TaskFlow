@@ -7,7 +7,7 @@ import re
 import time
 from dataclasses import dataclass
 from importlib import resources
-from typing import Any, ClassVar, TypeVar
+from typing import Any, ClassVar
 
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_core.tools import BaseTool
@@ -19,10 +19,8 @@ from prcrew.llm import LLMProfile
 from prcrew.tools import ToolHub
 from prcrew.tracing import RunRecorder
 
-T = TypeVar("T", bound=BaseModel)
-
-TOOL_RESULT_CHARS = 6000          # a single tool result is clipped to this size
-KEEP_RECENT_TOOL_RESULTS = 4      # older tool results are compacted to one line
+TOOL_RESULT_CHARS = 6000  # a single tool result is clipped to this size
+KEEP_RECENT_TOOL_RESULTS = 4  # older tool results are compacted to one line
 
 
 class AgentOutputError(RuntimeError):
@@ -64,9 +62,11 @@ class LLMAgent:
         return ai
 
     def _config(self, purpose: str) -> dict[str, Any]:
-        return {"run_name": f"{self.role}.{purpose}", "tags": [self.role, purpose],
-                "metadata": {"agent": self.role, "purpose": purpose, "model": self.profile.model,
-                             "run_id": self.rt.run_id}}
+        return {
+            "run_name": f"{self.role}.{purpose}",
+            "tags": [self.role, purpose],
+            "metadata": {"agent": self.role, "purpose": purpose, "model": self.profile.model, "run_id": self.rt.run_id},
+        }
 
     def _account(self, ai: AIMessage, purpose: str, seconds: float) -> None:
         usage = getattr(ai, "usage_metadata", None) or {}
@@ -78,7 +78,7 @@ class LLMAgent:
         self.rt.recorder.llm_call(self.role, self.profile.model, pt, ct, cost, seconds, purpose, calls, preview)
 
     # ------------------------------------------------------------------ schema-validated output
-    async def structured(self, schema: type[T], messages: list[BaseMessage], *, purpose: str) -> T:
+    async def structured[M: BaseModel](self, schema: type[M], messages: list[BaseMessage], *, purpose: str) -> M:
         runnable = self.llm.with_structured_output(schema, method=self.profile.structured_output, include_raw=True)
         convo = list(messages)
         last_error = ""
@@ -93,16 +93,27 @@ class LLMAgent:
                 return parsed
             last_error = str(out.get("parsing_error") or "output was not valid JSON for the schema")[:600]
             self.rt.recorder.event("schema_retry", self.role, purpose=purpose, attempt=attempt + 1, error=last_error)
-            convo = [*messages, HumanMessage(
-                f"Your previous answer was invalid: {last_error}\n"
-                f"Answer again with ONLY a JSON object matching this schema:\n{json.dumps(schema.model_json_schema())}"
-            )]
+            convo = [
+                *messages,
+                HumanMessage(
+                    f"Your previous answer was invalid: {last_error}\n"
+                    "Answer again with ONLY a JSON object matching this schema:\n"
+                    + json.dumps(schema.model_json_schema())
+                ),
+            ]
         raise AgentOutputError(f"{self.role}: no valid {schema.__name__} after retry: {last_error}")
 
     # ------------------------------------------------------------------ bounded ReAct loop over MCP tools
-    async def tool_loop(self, messages: list[BaseMessage], tools: list[BaseTool], *, role: str,
-                        max_steps: int, extra_handlers: dict[str, Any] | None = None,
-                        stop_tool: str | None = None) -> list[BaseMessage]:
+    async def tool_loop(
+        self,
+        messages: list[BaseMessage],
+        tools: list[BaseTool],
+        *,
+        role: str,
+        max_steps: int,
+        extra_handlers: dict[str, Any] | None = None,
+        stop_tool: str | None = None,
+    ) -> list[BaseMessage]:
         """Let the model call tools until it stops (or `stop_tool` is called, or `max_steps` is hit).
 
         Tool calls are executed through the ToolHub (allowlist + trace). `extra_handlers` maps in-process
@@ -145,8 +156,11 @@ class LLMAgent:
             if text.startswith("[compacted]"):
                 continue
             first = text.strip().splitlines()[0][:160] if text.strip() else ""
-            convo[i] = ToolMessage(content=f"[compacted] {msg.name}: {first} … ({len(text)} chars, already read)",
-                                   tool_call_id=msg.tool_call_id, name=msg.name)
+            convo[i] = ToolMessage(
+                content=f"[compacted] {msg.name}: {first} … ({len(text)} chars, already read)",
+                tool_call_id=msg.tool_call_id,
+                name=msg.name,
+            )
             compacted += 1
         if compacted:
             self.rt.recorder.event("context_compaction", self.role, compacted_tool_results=compacted)
@@ -156,7 +170,7 @@ def _clip(text: str, limit: int = TOOL_RESULT_CHARS) -> str:
     return text if len(text) <= limit else text[:limit] + f"\n... [clipped {len(text) - limit} chars]"
 
 
-def _parse_json_fallback(schema: type[T], raw: AIMessage) -> T | None:
+def _parse_json_fallback[M: BaseModel](schema: type[M], raw: AIMessage) -> M | None:
     """Last resort: pull the first JSON object out of free text (```json fences, prose around it)."""
     texts: list[str] = []
     if isinstance(raw.content, str):

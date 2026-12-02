@@ -25,8 +25,9 @@ def test_compress_output_keeps_head_and_tail():
 
 
 def test_sandbox_command_is_locked_down(tmp_path):
-    cmd = " ".join(DockerSandbox().command([Mount(tmp_path, "/workspace")], "/workspace", "/workspace/src",
-                                           ["tests"], "x"))
+    cmd = " ".join(
+        DockerSandbox().command([Mount(tmp_path, "/workspace")], "/workspace", "/workspace/src", ["tests"], "x")
+    )
     for flag in ("--network=none", "--read-only", "--cap-drop=ALL", "--pids-limit", "--memory"):
         assert flag in cmd
     assert cmd.count(":/workspace:ro") == 1

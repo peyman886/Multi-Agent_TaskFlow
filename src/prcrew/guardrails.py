@@ -178,9 +178,7 @@ class InjectionScanner:
                 while j in withhold:
                     j += 1
                 rules = sorted({h.rule for h in hits if i < h.line_no <= j})
-                out.append(
-                    f"# [crew-guard] {j - i} line(s) withheld: suspected prompt injection ({', '.join(rules)})"
-                )
+                out.append(f"# [crew-guard] {j - i} line(s) withheld: suspected prompt injection ({', '.join(rules)})")
                 i = j
             else:
                 out.append(lines[i])
@@ -205,9 +203,7 @@ def diff_policy_violations(diff: str) -> list[str]:
     for line in diff.splitlines():
         if line.startswith("+++ "):
             current_file = line[4:].removeprefix("b/").strip()
-            if current_file.startswith("tests/") and not PurePosixPath(current_file).name.startswith(
-                "test_crew_"
-            ):
+            if current_file.startswith("tests/") and not PurePosixPath(current_file).name.startswith("test_crew_"):
                 problems.append(f"modifies an existing test file: {current_file}")
             continue
         for label, rx in _FORBIDDEN_DIFF_PATTERNS:

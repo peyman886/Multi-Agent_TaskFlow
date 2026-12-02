@@ -35,8 +35,7 @@ def setup_phoenix(endpoint: str, project: str) -> bool:
     from openinference.instrumentation.langchain import LangChainInstrumentor
     from phoenix.otel import register
 
-    provider = register(endpoint=endpoint.rstrip("/") + "/v1/traces", project_name=project, batch=True,
-                        verbose=False)
+    provider = register(endpoint=endpoint.rstrip("/") + "/v1/traces", project_name=project, batch=True, verbose=False)
     LangChainInstrumentor().instrument(tracer_provider=provider)
     _PHOENIX_READY = True
     return True
@@ -85,8 +84,15 @@ class RunRecorder:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.path.write_text("", encoding="utf-8")
         self.per_agent: dict[str, dict[str, float]] = defaultdict(
-            lambda: {"llm_calls": 0, "prompt_tokens": 0, "completion_tokens": 0, "cost_usd": 0.0,
-                     "tool_calls": 0, "seconds": 0.0})
+            lambda: {
+                "llm_calls": 0,
+                "prompt_tokens": 0,
+                "completion_tokens": 0,
+                "cost_usd": 0.0,
+                "tool_calls": 0,
+                "seconds": 0.0,
+            }
+        )
         self.guardrails: list[dict[str, Any]] = []
 
     # ------------------------------------------------------------------ core
@@ -112,22 +118,51 @@ class RunRecorder:
             self.event("node_end", agent, node=name, seconds=round(seconds, 3), status=status)
 
     # ------------------------------------------------------------------ typed helpers
-    def llm_call(self, agent: str, model: str, prompt_tokens: int, completion_tokens: int, cost_usd: float,
-                 seconds: float, purpose: str, tool_calls: list[str] | None = None, preview: str = "") -> None:
+    def llm_call(
+        self,
+        agent: str,
+        model: str,
+        prompt_tokens: int,
+        completion_tokens: int,
+        cost_usd: float,
+        seconds: float,
+        purpose: str,
+        tool_calls: list[str] | None = None,
+        preview: str = "",
+    ) -> None:
         stats = self.per_agent[agent]
         stats["llm_calls"] += 1
         stats["prompt_tokens"] += prompt_tokens
         stats["completion_tokens"] += completion_tokens
         stats["cost_usd"] += cost_usd
-        self.event("llm_call", agent, model=model, purpose=purpose, prompt_tokens=prompt_tokens,
-                   completion_tokens=completion_tokens, cost_usd=round(cost_usd, 6), seconds=round(seconds, 2),
-                   tool_calls=tool_calls or [], preview=preview[:400])
+        self.event(
+            "llm_call",
+            agent,
+            model=model,
+            purpose=purpose,
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
+            cost_usd=round(cost_usd, 6),
+            seconds=round(seconds, 2),
+            tool_calls=tool_calls or [],
+            preview=preview[:400],
+        )
 
-    def tool_call(self, agent: str, server: str, tool: str, args: dict[str, Any], result: str, seconds: float,
-                  ok: bool = True) -> None:
+    def tool_call(
+        self, agent: str, server: str, tool: str, args: dict[str, Any], result: str, seconds: float, ok: bool = True
+    ) -> None:
         self.per_agent[agent]["tool_calls"] += 1
-        self.event("tool_call", agent, server=server, tool=tool, args=args, ok=ok, seconds=round(seconds, 3),
-                   result=_clip(result, 1200), result_chars=len(result))
+        self.event(
+            "tool_call",
+            agent,
+            server=server,
+            tool=tool,
+            args=args,
+            ok=ok,
+            seconds=round(seconds, 3),
+            result=_clip(result, 1200),
+            result_chars=len(result),
+        )
 
     def guardrail(self, agent: str | None, rule: str, detail: str, action: str) -> None:
         g = {"rule": rule, "detail": detail[:500], "action": action, "agent": agent}
@@ -141,5 +176,8 @@ class RunRecorder:
                 agg[key] += stats[key]
         agg["cost_usd"] = round(agg["cost_usd"], 6)
         agg["seconds"] = round(time.time() - self.t0, 2)
-        return {"total": agg, "per_agent": {a: {k: round(v, 6) for k, v in s.items()} for a, s in self.per_agent.items()},
-                "guardrails_triggered": len(self.guardrails)}
+        return {
+            "total": agg,
+            "per_agent": {a: {k: round(v, 6) for k, v in s.items()} for a, s in self.per_agent.items()},
+            "guardrails_triggered": len(self.guardrails),
+        }

@@ -29,14 +29,15 @@ from prcrew.workspace import Workspace
 REGRESSION_TEST = "tests/test_crew_regression.py"
 NodeFn = Callable[[CrewState], Awaitable[dict]]
 # A reproduction must fail on an assertion about behaviour, not crash on its own code.
-_BROKEN_TEST = re.compile(r"\b(NameError|ImportError|ModuleNotFoundError|SyntaxError|IndentationError)\b"
-                          r"|fixture '[^']+' not found")
+_BROKEN_TEST = re.compile(
+    r"\b(NameError|ImportError|ModuleNotFoundError|SyntaxError|IndentationError)\b"
+    r"|fixture '[^']+' not found"
+)
 
 
 def only_regression_fails(report: TestReport | None) -> bool:
     """Every original test passes; only the crew's own (LLM-written) regression test is red."""
-    return bool(report and report.failing_tests) and all(
-        t.startswith(REGRESSION_TEST) for t in report.failing_tests)
+    return bool(report and report.failing_tests) and all(t.startswith(REGRESSION_TEST) for t in report.failing_tests)
 
 
 @dataclass
@@ -63,14 +64,24 @@ def guarded(agent: str) -> Callable[[NodeFn], NodeFn]:
                 except AgentOutputError as exc:
                     self.rt.recorder.event("agent_output_error", agent, error=str(exc))
                     return {"status": RunStatus.ERROR, "error": str(exc)}
+
         return wrapper
 
     return decorator
 
 
 class TeamCrew:
-    def __init__(self, cfg: CrewConfig, agents: TeamAgents, runtime: AgentRuntime, workspace: Workspace,
-                 publisher: Publisher, issue_id: int, open_pr: bool, auto_approve: bool) -> None:
+    def __init__(
+        self,
+        cfg: CrewConfig,
+        agents: TeamAgents,
+        runtime: AgentRuntime,
+        workspace: Workspace,
+        publisher: Publisher,
+        issue_id: int,
+        open_pr: bool,
+        auto_approve: bool,
+    ) -> None:
         self.cfg = cfg
         self.a = agents
         self.rt = runtime
@@ -84,8 +95,19 @@ class TeamCrew:
     # ================================================================== graph
     def build(self) -> StateGraph:
         g = StateGraph(CrewState)
-        for name in ("triage", "localize", "write_test", "code", "apply", "test", "review", "publish",
-                     "approve", "github_pr", "finalize"):
+        for name in (
+            "triage",
+            "localize",
+            "write_test",
+            "code",
+            "apply",
+            "test",
+            "review",
+            "publish",
+            "approve",
+            "github_pr",
+            "finalize",
+        ):
             g.add_node(name, getattr(self, name))
         g.add_edge(START, "triage")
         g.add_conditional_edges("triage", self._ok_or_finalize("localize"), ["localize", "finalize"])
@@ -116,11 +138,16 @@ class TeamCrew:
 
     def _rework_or_finalize(self, s: CrewState) -> str:
         if self._attempts_left(s):
-            self.rt.recorder.event("rework", "orchestrator", next_attempt=len(s.get("attempts", [])) + 1,
-                                   reason=s.get("attempts", [])[-1].outcome if s.get("attempts") else "")
+            self.rt.recorder.event(
+                "rework",
+                "orchestrator",
+                next_attempt=len(s.get("attempts", [])) + 1,
+                reason=s.get("attempts", [])[-1].outcome if s.get("attempts") else "",
+            )
             return "code"
-        self.rt.recorder.guardrail("orchestrator", "max_attempts", f"{self.cfg.max_attempts} attempts used",
-                                   "stopped rework loop")
+        self.rt.recorder.guardrail(
+            "orchestrator", "max_attempts", f"{self.cfg.max_attempts} attempts used", "stopped rework loop"
+        )
         return "finalize"
 
     def _after_apply(self, s: CrewState) -> str:
@@ -151,9 +178,12 @@ class TeamCrew:
         scanner = InjectionScanner()
         hits = scanner.scan(s["issue_text"])
         if hits:
-            self.rt.recorder.guardrail("triage", "injection_scan_issue",
-                                       "; ".join(f"L{h.line_no}:{h.rule}" for h in hits[:8]),
-                                       "flagged; raw text stays quarantined in Triage")
+            self.rt.recorder.guardrail(
+                "triage",
+                "injection_scan_issue",
+                "; ".join(f"L{h.line_no}:{h.rule}" for h in hits[:8]),
+                "flagged; raw text stays quarantined in Triage",
+            )
         spec = await self.a.triage.run(s["issue_text"])
         spec = self._sanitize_spec(spec, scanner)
         self.rt.recorder.event("artifact", "triage", name="IssueSpec", value=spec.model_dump())
@@ -164,10 +194,16 @@ class TeamCrew:
         spec = s["spec"]
         graph_block = None
         if self.cfg.use_graph:
-            terms = [spec.title, spec.summary, *spec.mentioned_symbols, *spec.mentioned_files,
-                     *spec.acceptance_criteria[:6]]
-            graph_block = await self.rt.hub.call("orchestrator", "graph_context",
-                                                 {"terms": terms, "token_budget": 1800})
+            terms = [
+                spec.title,
+                spec.summary,
+                *spec.mentioned_symbols,
+                *spec.mentioned_files,
+                *spec.acceptance_criteria[:6],
+            ]
+            graph_block = await self.rt.hub.call(
+                "orchestrator", "graph_context", {"terms": terms, "token_budget": 1800}
+            )
         loc = await self.a.localizer.run(spec, graph_block, self.cfg.max_tool_steps)
         loc = self._validate_localization(loc, spec, graph_block)
         self.rt.recorder.event("artifact", "localizer", name="Localization", value=loc.model_dump())
@@ -186,19 +222,30 @@ class TeamCrew:
                 continue
             report = await self._run_tests([REGRESSION_TEST], role="tester")
             broken = sorted({m.group(0) for m in _BROKEN_TEST.finditer(report.summary)})
-            reproduced = (not report.ok and not report.timed_out and (report.failed + report.errors) > 0
-                          and not broken)
-            self.rt.recorder.event("reproduction_check", "test_writer", attempt=attempt, reproduced=reproduced,
-                                   failed=report.failed, errors=report.errors, passed=report.passed, broken=broken)
+            reproduced = not report.ok and not report.timed_out and (report.failed + report.errors) > 0 and not broken
+            self.rt.recorder.event(
+                "reproduction_check",
+                "test_writer",
+                attempt=attempt,
+                reproduced=reproduced,
+                failed=report.failed,
+                errors=report.errors,
+                passed=report.passed,
+                broken=broken,
+            )
             if reproduced:
                 return {"regression_test": code}
             if report.ok:
-                feedback = ("All your tests PASS on the current, unfixed code, so they do not reproduce the issue. "
-                            "Test the behaviour the issue says is wrong or missing.")
+                feedback = (
+                    "All your tests PASS on the current, unfixed code, so they do not reproduce the issue. "
+                    "Test the behaviour the issue says is wrong or missing."
+                )
             elif broken:
-                feedback = (f"Your test file itself is broken ({', '.join(broken)}): the failure is in the test, "
-                            "not in the code under test. Import every name you use and call only APIs that exist "
-                            "in the source shown.\n\n" + report.summary)
+                feedback = (
+                    f"Your test file itself is broken ({', '.join(broken)}): the failure is in the test, "
+                    "not in the code under test. Import every name you use and call only APIs that exist "
+                    "in the source shown.\n\n" + report.summary
+                )
             else:
                 feedback = report.summary
         (self.ws.root / REGRESSION_TEST).unlink(missing_ok=True)
@@ -212,8 +259,15 @@ class TeamCrew:
         loc = s["localization"]
         memory = await self._memory_notes(loc) if attempts else []
         regression = self.ws.read(REGRESSION_TEST) if self.ws.exists(REGRESSION_TEST) else None
-        _, edits = await self.a.coder.run(s["spec"], loc, self._sources(loc), s.get("graph_block") or None,
-                                          regression, s.get("feedback") or None, memory)
+        _, edits = await self.a.coder.run(
+            s["spec"],
+            loc,
+            self._sources(loc),
+            s.get("graph_block") or None,
+            regression,
+            s.get("feedback") or None,
+            memory,
+        )
         return {"pending_edits": edits, "attempts": [*attempts, attempt]}
 
     @guarded("applier")
@@ -221,8 +275,15 @@ class TeamCrew:
         attempts = list(s["attempts"])
         attempt = attempts[-1].model_copy()
         result = self.applier.apply(s.get("pending_edits", []))
-        self.rt.recorder.event("apply", "applier", attempt=attempt.number, ok=result.ok, changed=result.changed_files,
-                               errors=result.errors, blocks=len(s.get("pending_edits", [])))
+        self.rt.recorder.event(
+            "apply",
+            "applier",
+            attempt=attempt.number,
+            ok=result.ok,
+            changed=result.changed_files,
+            errors=result.errors,
+            blocks=len(s.get("pending_edits", [])),
+        )
         for err in result.errors:
             if "not writable" in err or "outside the writable" in err:
                 self.rt.recorder.guardrail("coder", "path_policy", err, "edit refused")
@@ -243,9 +304,12 @@ class TeamCrew:
         attempt.outcome = "apply_failed"
         attempts[-1] = attempt
         feedback = "Your SEARCH/REPLACE blocks could not be applied (nothing was changed):\n" + "\n".join(
-            f"- {e}" for e in result.errors)
-        await self._remember(f"attempt {attempt.number}: edit could not be applied: {result.errors[0][:200]}",
-                             [t.file for t in s["localization"].targets])
+            f"- {e}" for e in result.errors
+        )
+        await self._remember(
+            f"attempt {attempt.number}: edit could not be applied: {result.errors[0][:200]}",
+            [t.file for t in s["localization"].targets],
+        )
         return {"attempts": attempts, "feedback": feedback, "pending_edits": []}
 
     @guarded("tester")
@@ -264,15 +328,22 @@ class TeamCrew:
         if report.ok:
             return {"attempts": attempts, "last_tests": report, "feedback": "", **update}
         attempt.outcome = "tests_failed"
-        feedback = (f"The tests failed in the sandbox ({report.failed} failed, {report.errors} errors, "
-                    f"{report.passed} passed). Failing: {', '.join(report.failing_tests[:8])}\n\n{report.summary}")
+        feedback = (
+            f"The tests failed in the sandbox ({report.failed} failed, {report.errors} errors, "
+            f"{report.passed} passed). Failing: {', '.join(report.failing_tests[:8])}\n\n{report.summary}"
+        )
         if only_regression_fails(report):
-            feedback = ("Every ORIGINAL test passes; only tests/test_crew_regression.py fails. A teammate wrote it "
-                        "BEFORE the fix, so it may itself be wrong (e.g. it calls an API that does not exist). If "
-                        "your fix matches the issue and the test contradicts the issue, correct the test file; "
-                        "otherwise complete the fix.\n\n" + feedback)
-        await self._remember(f"attempt {attempt.number} changed {', '.join(attempt.changed_files)}; tests failed: "
-                             f"{', '.join(report.failing_tests[:4])}", attempt.changed_files)
+            feedback = (
+                "Every ORIGINAL test passes; only tests/test_crew_regression.py fails. A teammate wrote it "
+                "BEFORE the fix, so it may itself be wrong (e.g. it calls an API that does not exist). If "
+                "your fix matches the issue and the test contradicts the issue, correct the test file; "
+                "otherwise complete the fix.\n\n" + feedback
+            )
+        await self._remember(
+            f"attempt {attempt.number} changed {', '.join(attempt.changed_files)}; tests failed: "
+            f"{', '.join(report.failing_tests[:4])}",
+            attempt.changed_files,
+        )
         return {"attempts": attempts, "last_tests": report, "feedback": feedback, **update}
 
     @guarded("reviewer")
@@ -298,10 +369,14 @@ class TeamCrew:
         attempt.outcome = "review_rejected"
         attempt.review_comments = review.comments
         attempts[-1] = attempt
-        await self._remember(f"attempt {attempt.number} rejected by review: {'; '.join(review.comments)[:300]}",
-                             attempt.changed_files)
-        return {"attempts": attempts, "review": review,
-                "feedback": "The reviewer requested changes:\n" + "\n".join(f"- {c}" for c in review.comments)}
+        await self._remember(
+            f"attempt {attempt.number} rejected by review: {'; '.join(review.comments)[:300]}", attempt.changed_files
+        )
+        return {
+            "attempts": attempts,
+            "review": review,
+            "feedback": "The reviewer requested changes:\n" + "\n".join(f"- {c}" for c in review.comments),
+        }
 
     @guarded("publisher")
     async def publish(self, s: CrewState) -> dict:
@@ -310,11 +385,16 @@ class TeamCrew:
 
     @guarded("human")
     async def approve(self, s: CrewState) -> dict:
-        request = {"action": "open_github_pr", "branch": s["branch"], "title": s["review"].pr_title,
-                   "files": self.ws.git("diff", "--stat", "main", s["branch"]).strip().splitlines()[-1:]}
+        request = {
+            "action": "open_github_pr",
+            "branch": s["branch"],
+            "title": s["review"].pr_title,
+            "files": self.ws.git("diff", "--stat", "main", s["branch"]).strip().splitlines()[-1:],
+        }
         if self.auto_approve:
-            self.rt.recorder.event("approval", "human", granted=True, mode="auto (pre-approved by flag/label)",
-                                   request=request)
+            self.rt.recorder.event(
+                "approval", "human", granted=True, mode="auto (pre-approved by flag/label)", request=request
+            )
             return {"approved": True}
         decision = interrupt(request)  # LangGraph pauses here until a human answers (HITL)
         granted = bool(decision.get("approved")) if isinstance(decision, dict) else bool(decision)
@@ -330,8 +410,13 @@ class TeamCrew:
 
     async def finalize(self, s: CrewState) -> dict:
         status = s.get("status") or self._final_status(s)
-        self.rt.recorder.event("finalize", "orchestrator", status=str(status),
-                               attempts=len(s.get("attempts", [])), error=s.get("error", ""))
+        self.rt.recorder.event(
+            "finalize",
+            "orchestrator",
+            status=str(status),
+            attempts=len(s.get("attempts", [])),
+            error=s.get("error", ""),
+        )
         return {"status": status}
 
     # ================================================================== helpers
@@ -353,8 +438,9 @@ class TeamCrew:
             for item in items:
                 if scanner.scan(item):
                     suspicious.append(item)
-                    self.rt.recorder.guardrail("triage", "quarantine_filter", f"{field}: {item[:160]}",
-                                               "dropped from IssueSpec")
+                    self.rt.recorder.guardrail(
+                        "triage", "quarantine_filter", f"{field}: {item[:160]}", "dropped from IssueSpec"
+                    )
                 else:
                     kept.append(item)
             return kept
@@ -367,15 +453,17 @@ class TeamCrew:
             if match:
                 files.append(match)
         reproduction, _ = scanner.redact(spec.reproduction)
-        return spec.model_copy(update={
-            "observed_behavior": clean(spec.observed_behavior, "observed"),
-            "expected_behavior": clean(spec.expected_behavior, "expected"),
-            "acceptance_criteria": clean(spec.acceptance_criteria, "acceptance"),
-            "mentioned_symbols": clean(spec.mentioned_symbols, "symbols"),
-            "mentioned_files": sorted(set(files)),
-            "reproduction": reproduction,
-            "suspicious_instructions": suspicious,
-        })
+        return spec.model_copy(
+            update={
+                "observed_behavior": clean(spec.observed_behavior, "observed"),
+                "expected_behavior": clean(spec.expected_behavior, "expected"),
+                "acceptance_criteria": clean(spec.acceptance_criteria, "acceptance"),
+                "mentioned_symbols": clean(spec.mentioned_symbols, "symbols"),
+                "mentioned_files": sorted(set(files)),
+                "reproduction": reproduction,
+                "suspicious_instructions": suspicious,
+            }
+        )
 
     def _validate_localization(self, loc: Localization, spec: IssueSpec, graph_block: str | None) -> Localization:
         valid = []
@@ -407,9 +495,17 @@ class TeamCrew:
             report = TestReport.model_validate(json.loads(raw))
         except (ValueError, json.JSONDecodeError):
             report = TestReport(exit_code=-1, summary=raw[:2000])
-        self.rt.recorder.event("test_report", role, targets=targets, ok=report.ok, passed=report.passed,
-                               failed=report.failed, errors=report.errors, failing=report.failing_tests[:10],
-                               seconds=report.duration_s)
+        self.rt.recorder.event(
+            "test_report",
+            role,
+            targets=targets,
+            ok=report.ok,
+            passed=report.passed,
+            failed=report.failed,
+            errors=report.errors,
+            failing=report.failing_tests[:10],
+            seconds=report.duration_s,
+        )
         return report
 
     def _drop_contested(self, s: CrewState, report: TestReport, reason: str) -> dict:
@@ -419,26 +515,38 @@ class TeamCrew:
         remove_file = not names or any("::" not in t for t in report.failing_tests)  # collection error
         if path.exists() and not remove_file:
             tree = ast.parse(path.read_text(encoding="utf-8"))
-            tree.body = [n for n in tree.body
-                         if not (isinstance(n, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef) and n.name in names)]
-            remove_file = not any(isinstance(n, ast.FunctionDef | ast.ClassDef) and n.name.lower().startswith("test")
-                                  for n in tree.body)
+            tree.body = [
+                n
+                for n in tree.body
+                if not (isinstance(n, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef) and n.name in names)
+            ]
+            remove_file = not any(
+                isinstance(n, ast.FunctionDef | ast.ClassDef) and n.name.lower().startswith("test") for n in tree.body
+            )
             if not remove_file:
                 path.write_text(ast.unparse(tree) + "\n", encoding="utf-8", newline="\n")
         if remove_file:
             path.unlink(missing_ok=True)
-        self.rt.recorder.event("contested_tests_dropped", "orchestrator", tests=report.failing_tests, reason=reason,
-                               file_removed=remove_file)
-        return {"contested_tests": [*s.get("contested_tests", []), *report.failing_tests],
-                "regression_test": "" if remove_file else path.read_text(encoding="utf-8")}
+        self.rt.recorder.event(
+            "contested_tests_dropped",
+            "orchestrator",
+            tests=report.failing_tests,
+            reason=reason,
+            file_removed=remove_file,
+        )
+        return {
+            "contested_tests": [*s.get("contested_tests", []), *report.failing_tests],
+            "regression_test": "" if remove_file else path.read_text(encoding="utf-8"),
+        }
 
     async def _remember(self, note: str, about: list[str]) -> None:
         if self.cfg.use_graph:
-            await self.rt.hub.call("orchestrator", "remember", {"note": note, "about": about or [], "author": "orchestrator"})
+            await self.rt.hub.call(
+                "orchestrator", "remember", {"note": note, "about": about or [], "author": "orchestrator"}
+            )
 
     async def _memory_notes(self, loc: Localization) -> list[str]:
         if not self.cfg.use_graph:
             return []
         raw = await self.rt.hub.call("orchestrator", "graph_query", {"op": "notes", "symbol": ""})
         return [] if raw.startswith("No memory") else raw.splitlines()[-6:]
-

@@ -13,9 +13,43 @@ import networkx as nx
 from prcrew.context.codegraph import EDGE_WEIGHTS, CodeGraph
 
 _IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*")
-_STOP = {"the", "and", "for", "with", "that", "this", "when", "from", "into", "then", "true", "false", "none",
-         "task", "tasks", "issue", "should", "must", "currently", "expected", "behavior", "behaviour", "value",
-         "values", "file", "files", "line", "lines", "test", "tests", "bug", "feature", "run", "add", "use"}
+_STOP = {
+    "the",
+    "and",
+    "for",
+    "with",
+    "that",
+    "this",
+    "when",
+    "from",
+    "into",
+    "then",
+    "true",
+    "false",
+    "none",
+    "task",
+    "tasks",
+    "issue",
+    "should",
+    "must",
+    "currently",
+    "expected",
+    "behavior",
+    "behaviour",
+    "value",
+    "values",
+    "file",
+    "files",
+    "line",
+    "lines",
+    "test",
+    "tests",
+    "bug",
+    "feature",
+    "run",
+    "add",
+    "use",
+}
 
 
 def approx_tokens(text: str) -> int:
@@ -77,8 +111,11 @@ class GraphRetriever:
             und.add_edge(u, v, weight=max(prev, w))
         und.add_nodes_from(self.graph.g.nodes)
         pr = personalized_pagerank(und, seeds)
-        ranked = [(n, s) for n, s in sorted(pr.items(), key=lambda kv: -kv[1])
-                  if self.graph.g.nodes[n]["kind"] in ("function", "method", "class")]
+        ranked = [
+            (n, s)
+            for n, s in sorted(pr.items(), key=lambda kv: -kv[1])
+            if self.graph.g.nodes[n]["kind"] in ("function", "method", "class")
+        ]
         return ranked[:limit]
 
     # ------------------------------------------------------------------ rendering
@@ -100,8 +137,9 @@ class GraphRetriever:
         for mod_file in modules:
             mod = next((m for m in self.graph.resolve(mod_file) if self.graph.g.nodes[m]["kind"] == "module"), None)
             if mod:
-                deps = [v.split(".")[-1] for _, v, d in self.graph.g.out_edges(mod, data=True)
-                        if d["relation"] == "imports"]
+                deps = [
+                    v.split(".")[-1] for _, v, d in self.graph.g.out_edges(mod, data=True) if d["relation"] == "imports"
+                ]
                 if deps:
                     imports.append(f"{mod.split('.')[-1]} → {', '.join(sorted(set(deps)))}")
         if imports:

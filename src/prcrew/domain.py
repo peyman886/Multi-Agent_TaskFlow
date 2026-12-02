@@ -91,10 +91,10 @@ class TestReport(BaseModel):
 
 
 class RunStatus(StrEnum):
-    PUBLISHED = "published"            # tests green, reviewer approved, branch + commit created
-    TESTS_FAILING = "tests_failing"    # out of attempts with red tests
+    PUBLISHED = "published"  # tests green, reviewer approved, branch + commit created
+    TESTS_FAILING = "tests_failing"  # out of attempts with red tests
     REVIEW_REJECTED = "review_rejected"
-    NO_PATCH = "no_patch"              # coder never produced an applicable patch
+    NO_PATCH = "no_patch"  # coder never produced an applicable patch
     BUDGET_EXCEEDED = "budget_exceeded"
     STEP_LIMIT = "step_limit"
     ERROR = "error"

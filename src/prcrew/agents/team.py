@@ -49,8 +49,12 @@ class TriageAgent(LLMAgent):
     role = "triage"
 
     async def run(self, issue_text: str) -> IssueSpec:
-        messages = [self.system, HumanMessage(f"<untrusted_issue>\n{issue_text}\n</untrusted_issue>\n\n"
-                                              "Produce the IssueSpec JSON for this issue.")]
+        messages = [
+            self.system,
+            HumanMessage(
+                f"<untrusted_issue>\n{issue_text}\n</untrusted_issue>\n\nProduce the IssueSpec JSON for this issue."
+            ),
+        ]
         return await self.structured(IssueSpec, messages, purpose="issue_spec")
 
 
@@ -62,14 +66,21 @@ class LocalizerAgent(LLMAgent):
         context = render_spec(spec)
         if graph_block:
             context += "\n\n" + graph_block
-        messages = [self.system, HumanMessage(
-            f"{context}\n\nInvestigate the repository with the tools, then stop calling tools when you know "
-            "which functions must change.")]
+        messages = [
+            self.system,
+            HumanMessage(
+                f"{context}\n\nInvestigate the repository with the tools, then stop calling tools when you know "
+                "which functions must change."
+            ),
+        ]
         tools = self.rt.hub.tools_for("localizer")
         convo = await self.tool_loop(messages, tools, role="localizer", max_steps=max_steps)
-        convo.append(HumanMessage(
-            "Now output the final Localization JSON: targets (most relevant first, real paths under src/taskflow/), "
-            "root_cause and a concrete step-by-step plan."))
+        convo.append(
+            HumanMessage(
+                "Now output the final Localization JSON: targets (most relevant first, real paths under "
+                "src/taskflow/), root_cause and a concrete step-by-step plan."
+            )
+        )
         return await self.structured(Localization, convo, purpose="localization")
 
 
@@ -78,11 +89,19 @@ class TestWriterAgent(LLMAgent):
     __test__ = False
     role = "test_writer"
 
-    async def run(self, spec: IssueSpec, loc: Localization, sources: dict[str, str], example_test: str,
-                  feedback: str | None = None) -> str:
-        prompt = (f"{render_spec(spec)}\n\n{render_localization(loc)}\n\n{render_sources(sources)}\n\n"
-                  f'<existing_test_style path="tests/test_runner.py">\n{example_test}\n</existing_test_style>\n\n'
-                  "Write the regression test file tests/test_crew_regression.py.")
+    async def run(
+        self,
+        spec: IssueSpec,
+        loc: Localization,
+        sources: dict[str, str],
+        example_test: str,
+        feedback: str | None = None,
+    ) -> str:
+        prompt = (
+            f"{render_spec(spec)}\n\n{render_localization(loc)}\n\n{render_sources(sources)}\n\n"
+            f'<existing_test_style path="tests/test_runner.py">\n{example_test}\n</existing_test_style>\n\n'
+            "Write the regression test file tests/test_crew_regression.py."
+        )
         if feedback:
             prompt += f"\n\n<feedback_on_previous_version>\n{feedback}\n</feedback_on_previous_version>"
         ai = await self.chat([self.system, HumanMessage(prompt)], purpose="regression_test")
@@ -96,21 +115,33 @@ class TestWriterAgent(LLMAgent):
 class CoderAgent(LLMAgent):
     role = "coder"
 
-    async def run(self, spec: IssueSpec, loc: Localization, sources: dict[str, str], graph_block: str | None,
-                  regression_test: str | None, feedback: str | None, memory: list[str]) -> tuple[str, list[FileEdit]]:
+    async def run(
+        self,
+        spec: IssueSpec,
+        loc: Localization,
+        sources: dict[str, str],
+        graph_block: str | None,
+        regression_test: str | None,
+        feedback: str | None,
+        memory: list[str],
+    ) -> tuple[str, list[FileEdit]]:
         parts = [render_spec(spec), render_localization(loc)]
         if graph_block:
             parts.append(graph_block)
         parts.append(render_sources(sources))
         if regression_test:
-            parts.append(f'<regression_test path="tests/test_crew_regression.py">\n{regression_test}\n</regression_test>\n'
-                         "Your change must make this test pass without breaking the existing tests.")
+            parts.append(
+                f'<regression_test path="tests/test_crew_regression.py">\n{regression_test}\n</regression_test>\n'
+                "Your change must make this test pass without breaking the existing tests."
+            )
         if memory:
             parts.append("<team_memory>\n" + "\n".join(f"- {m}" for m in memory) + "\n</team_memory>")
         if feedback:
-            parts.append(f"<feedback_from_last_attempt>\n{feedback}\n</feedback_from_last_attempt>\n"
-                         "The sources above already include your last attempt's edits (if they applied). "
-                         "Fix the problems described in the feedback.")
+            parts.append(
+                f"<feedback_from_last_attempt>\n{feedback}\n</feedback_from_last_attempt>\n"
+                "The sources above already include your last attempt's edits (if they applied). "
+                "Fix the problems described in the feedback."
+            )
         parts.append("Write the SEARCH/REPLACE blocks now.")
         ai = await self.chat([self.system, HumanMessage("\n\n".join(parts))], purpose="patch")
         text = ai.content if isinstance(ai.content, str) else str(ai.content)
@@ -123,7 +154,9 @@ class ReviewerAgent(LLMAgent):
 
     async def run(self, spec: IssueSpec, diff: str, tests: TestReport, policy_findings: list[str]) -> Review:
         findings = "\n".join(f"- {f}" for f in policy_findings) or "- none"
-        prompt = (f"{render_spec(spec)}\n\n<diff>\n{diff[:14000]}\n</diff>\n\n"
-                  f"<sandbox_tests passed=\"{tests.passed}\" failed=\"{tests.failed}\" errors=\"{tests.errors}\"/>\n"
-                  f"<policy_checks>\n{findings}\n</policy_checks>\n\nReview the patch and return the Review JSON.")
+        prompt = (
+            f"{render_spec(spec)}\n\n<diff>\n{diff[:14000]}\n</diff>\n\n"
+            f'<sandbox_tests passed="{tests.passed}" failed="{tests.failed}" errors="{tests.errors}"/>\n'
+            f"<policy_checks>\n{findings}\n</policy_checks>\n\nReview the patch and return the Review JSON."
+        )
         return await self.structured(Review, [self.system, HumanMessage(prompt)], purpose="review")

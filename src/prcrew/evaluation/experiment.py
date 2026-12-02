@@ -27,7 +27,7 @@ class Experiment(BaseModel):
     name: str
     description: str = ""
     question: str = ""
-    hypothesis: str = ""   # written down BEFORE running (Little Scientist)
+    hypothesis: str = ""  # written down BEFORE running (Little Scientist)
     arms: list[Arm]
     issues: list[int]
     repetitions: int = 3
@@ -38,13 +38,15 @@ class Experiment(BaseModel):
 
     def plan(self) -> list[tuple[int, int, Arm]]:
         """Interleave (rep → issue → arm) so drift (GPU heat, API load) does not hit one arm only."""
-        return [(rep, issue, arm) for rep in range(1, self.repetitions + 1) for issue in self.issues
-                for arm in self.arms]
+        return [
+            (rep, issue, arm) for rep in range(1, self.repetitions + 1) for issue in self.issues for arm in self.arms
+        ]
 
 
 class ExperimentRunner:
-    def __init__(self, settings: Settings, runner: CrewRunner, oracle: Oracle,
-                 log: Callable[[str], None] = print) -> None:
+    def __init__(
+        self, settings: Settings, runner: CrewRunner, oracle: Oracle, log: Callable[[str], None] = print
+    ) -> None:
         self.settings = settings
         self.runner = runner
         self.oracle = oracle
@@ -63,15 +65,24 @@ class ExperimentRunner:
                 continue
             self.log(f"[{i}/{len(plan)}] {arm.id} ISSUE-{issue:02d} rep {rep} ...")
             try:
-                result = await self.runner.run(RunRequest(issue_id=issue, crew=arm.crew, profile=arm.profile,
-                                                          run_dir=rdir, seed=1000 + rep,
-                                                          tags=[exp.name, arm.id, f"rep-{rep}"]))
+                result = await self.runner.run(
+                    RunRequest(
+                        issue_id=issue,
+                        crew=arm.crew,
+                        profile=arm.profile,
+                        run_dir=rdir,
+                        seed=1000 + rep,
+                        tags=[exp.name, arm.id, f"rep-{rep}"],
+                    )
+                )
                 ev = self.oracle.evaluate(rdir)
             except Exception as exc:  # noqa: BLE001 - infrastructure failure: no eval.json, retried on resume
                 self.log(f"    infrastructure error, will retry on resume: {type(exc).__name__}: {exc}")
                 continue
             evaluations.append(ev)
-            self.log(f"    status={result['status']} L1..L4={ev['L1']},{ev['L2']},{ev['L3']},{ev['L4']} "
-                     f"tokens={result['total']['prompt_tokens'] + result['total']['completion_tokens']} "
-                     f"cost=${result['total']['cost_usd']:.4f} {result['seconds']}s")
+            self.log(
+                f"    status={result['status']} L1..L4={ev['L1']},{ev['L2']},{ev['L3']},{ev['L4']} "
+                f"tokens={result['total']['prompt_tokens'] + result['total']['completion_tokens']} "
+                f"cost=${result['total']['cost_usd']:.4f} {result['seconds']}s"
+            )
         return evaluations

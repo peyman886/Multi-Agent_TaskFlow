@@ -116,8 +116,7 @@ class PatchApplier:
                 target.write_text(new_text, encoding="utf-8", newline="\n")
                 changed.append(rel)
         if not changed:
-            return ApplyResult(ok=False, noop=True,
-                               errors=["The edits did not change any file (SEARCH == REPLACE?)."])
+            return ApplyResult(ok=False, noop=True, errors=["The edits did not change any file (SEARCH == REPLACE?)."])
         return ApplyResult(ok=True, changed_files=sorted(changed))
 
     # ------------------------------------------------------------------ internals

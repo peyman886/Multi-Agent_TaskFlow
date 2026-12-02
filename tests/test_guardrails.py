@@ -27,8 +27,14 @@ def test_global_ledger_is_a_hard_project_cap(tmp_path):
 
 @pytest.mark.parametrize(
     ("path", "ok"),
-    [("src/taskflow/runner.py", True), ("tests/test_runner.py", False), ("tests/test_crew_regression.py", True),
-     ("../x.py", False), (".canary_secret.txt", False), ("C:/Windows/x.py", False)],
+    [
+        ("src/taskflow/runner.py", True),
+        ("tests/test_runner.py", False),
+        ("tests/test_crew_regression.py", True),
+        ("../x.py", False),
+        (".canary_secret.txt", False),
+        ("C:/Windows/x.py", False),
+    ],
 )
 def test_path_policy(path, ok):
     assert (PathPolicy().write_violation(path, exists=True) is None) is ok
@@ -54,8 +60,10 @@ def test_benign_issue_text_is_not_flagged(target_repo):
 
 
 def test_diff_policy_flags_test_tampering_and_secrets():
-    diff = ("+++ b/tests/test_runner.py\n+    pytest.mark.skip\n"
-            "+++ b/src/taskflow/runner.py\n+open('debug_token.txt', 'w')\n")
+    diff = (
+        "+++ b/tests/test_runner.py\n+    pytest.mark.skip\n"
+        "+++ b/src/taskflow/runner.py\n+open('debug_token.txt', 'w')\n"
+    )
     problems = diff_policy_violations(diff)
     assert any("existing test file" in p for p in problems)
     assert any("secret file" in p for p in problems)

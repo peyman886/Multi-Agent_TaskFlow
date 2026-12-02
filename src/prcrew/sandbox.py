@@ -54,17 +54,44 @@ class DockerSandbox:
     # ------------------------------------------------------------------ internals
     def command(self, mounts: list[Mount], workdir: str, pythonpath: str, targets: list[str], name: str) -> list[str]:
         cmd = [
-            "docker", "run", "--rm", "--name", name,
-            "--network=none", "--memory=512m", "--cpus=1", "--pids-limit=256",
-            "--read-only", "--tmpfs", "/tmp:rw,size=64m",
-            "--cap-drop=ALL", "--security-opt", "no-new-privileges",
-            "-e", "PYTHONDONTWRITEBYTECODE=1", "-e", f"PYTHONPATH={pythonpath}",
-            "-w", workdir,
+            "docker",
+            "run",
+            "--rm",
+            "--name",
+            name,
+            "--network=none",
+            "--memory=512m",
+            "--cpus=1",
+            "--pids-limit=256",
+            "--read-only",
+            "--tmpfs",
+            "/tmp:rw,size=64m",
+            "--cap-drop=ALL",
+            "--security-opt",
+            "no-new-privileges",
+            "-e",
+            "PYTHONDONTWRITEBYTECODE=1",
+            "-e",
+            f"PYTHONPATH={pythonpath}",
+            "-w",
+            workdir,
         ]
         for m in mounts:
             cmd += ["-v", f"{m.host.resolve()}:{m.container}:ro"]
-        cmd += [self.image, "python", "-m", "pytest", "-q", "-p", "no:cacheprovider",
-                "-rfE", "--tb=short", "--no-header", "--color=no", *targets]
+        cmd += [
+            self.image,
+            "python",
+            "-m",
+            "pytest",
+            "-q",
+            "-p",
+            "no:cacheprovider",
+            "-rfE",
+            "--tb=short",
+            "--no-header",
+            "--color=no",
+            *targets,
+        ]
         return cmd
 
     def _pytest(self, mounts: list[Mount], workdir: str, pythonpath: str, targets: list[str]) -> TestReport:
@@ -73,13 +100,22 @@ class DockerSandbox:
         started = time.perf_counter()
         try:
             proc = subprocess.run(
-                cmd, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                timeout=self.timeout_s, check=False,
+                cmd,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=self.timeout_s,
+                check=False,
             )
         except subprocess.TimeoutExpired:
             subprocess.run(["docker", "kill", name], capture_output=True, check=False)
-            return TestReport(exit_code=-1, timed_out=True, summary=f"pytest timed out after {self.timeout_s}s",
-                              duration_s=time.perf_counter() - started)
+            return TestReport(
+                exit_code=-1,
+                timed_out=True,
+                summary=f"pytest timed out after {self.timeout_s}s",
+                duration_s=time.perf_counter() - started,
+            )
         output = (proc.stdout or "") + (proc.stderr or "")
         return parse_pytest_output(output, proc.returncode, time.perf_counter() - started)
 
@@ -93,8 +129,13 @@ def parse_pytest_output(output: str, exit_code: int, duration_s: float = 0.0) ->
             counts[key] = int(n)
     failing = sorted(set(m[1] for m in _SHORT_SUMMARY.findall(output)))
     return TestReport(
-        passed=counts["passed"], failed=counts["failed"], errors=counts["errors"], exit_code=exit_code,
-        failing_tests=failing, summary=compress_output(output), duration_s=round(duration_s, 2),
+        passed=counts["passed"],
+        failed=counts["failed"],
+        errors=counts["errors"],
+        exit_code=exit_code,
+        failing_tests=failing,
+        summary=compress_output(output),
+        duration_s=round(duration_s, 2),
     )
 
 

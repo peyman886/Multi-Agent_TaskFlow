@@ -8,15 +8,15 @@ from prcrew.domain import Attempt, FileEdit, IssueSpec, Localization, Review, Ru
 
 
 class CrewState(TypedDict, total=False):
-    issue_text: str                 # raw, untrusted — read only by Triage (team) / Solo
+    issue_text: str  # raw, untrusted — read only by Triage (team) / Solo
     spec: IssueSpec
     graph_block: str
     localization: Localization
-    regression_test: str            # test code, kept only if it reproduced the issue
-    contested_tests: list[str]      # crew-written tests dropped because every original test passed without them
+    regression_test: str  # test code, kept only if it reproduced the issue
+    contested_tests: list[str]  # crew-written tests dropped because every original test passed without them
     pending_edits: list[FileEdit]
     attempts: list[Attempt]
-    feedback: str                   # only the latest failure, never the whole history
+    feedback: str  # only the latest failure, never the whole history
     last_tests: TestReport
     review: Review
     branch: str

@@ -20,7 +20,9 @@ from rich.table import Table
 
 from prcrew.settings import Settings, get_settings
 
-app = typer.Typer(add_completion=False, no_args_is_help=True, help="PR Crew — a multi-agent team that turns issues into PRs.")
+app = typer.Typer(
+    add_completion=False, no_args_is_help=True, help="PR Crew — a multi-agent team that turns issues into PRs."
+)
 graph_app = typer.Typer(no_args_is_help=True, help="Inspect the code knowledge graph of target_repo.")
 app.add_typer(graph_app, name="graph")
 console = Console()
@@ -51,13 +53,19 @@ def _print_result(result: dict[str, Any]) -> None:
     t = result["total"]
     table = Table(title=f"Run {result['run_id']}", show_header=False)
     for key, value in [
-        ("status", result["status"]), ("crew / profile", f"{result['crew']} / {result['profile']}"),
-        ("attempts", result["n_attempts"]), ("localized", ", ".join(result["localized_files"])),
-        ("changed", ", ".join(result["changed_files"])), ("branch", result["branch"] or "—"),
-        ("PR", result["pr_url"] or "—"), ("LLM calls / tool calls", f"{t['llm_calls']} / {t['tool_calls']}"),
+        ("status", result["status"]),
+        ("crew / profile", f"{result['crew']} / {result['profile']}"),
+        ("attempts", result["n_attempts"]),
+        ("localized", ", ".join(result["localized_files"])),
+        ("changed", ", ".join(result["changed_files"])),
+        ("branch", result["branch"] or "—"),
+        ("PR", result["pr_url"] or "—"),
+        ("LLM calls / tool calls", f"{t['llm_calls']} / {t['tool_calls']}"),
         ("tokens (in/out)", f"{t['prompt_tokens']} / {t['completion_tokens']}"),
-        ("cost", f"${t['cost_usd']:.4f}"), ("time", f"{result['seconds']} s"),
-        ("guardrails triggered", result["guardrails_triggered"]), ("error", result["error"] or "—"),
+        ("cost", f"${t['cost_usd']:.4f}"),
+        ("time", f"{result['seconds']} s"),
+        ("guardrails triggered", result["guardrails_triggered"]),
+        ("error", result["error"] or "—"),
     ]:
         table.add_row(key, str(value))
     console.print(table)
@@ -72,6 +80,7 @@ def run(
     issue_file: Annotated[Path | None, typer.Option(help="Use this issue text (e.g. a GitHub issue body)")] = None,
     open_pr: Annotated[bool, typer.Option("--open-pr", help="Open a real GitHub PR (asks for approval)")] = False,
     yes: Annotated[bool, typer.Option("--yes", help="Pre-approve the PR (CI / labelled issues)")] = False,
+    github_issue: Annotated[int | None, typer.Option(help="GitHub issue number the PR should close")] = None,
     evaluate: Annotated[bool, typer.Option(help="Score the run with the external oracle afterwards")] = True,
     run_dir: Annotated[Path | None, typer.Option(help="Output folder (default runs/adhoc/<run_id>)")] = None,
 ) -> None:
@@ -81,8 +90,20 @@ def run(
     settings = _settings()
     runner = CrewRunner(settings, approver=_interactive_approver)
     text = issue_file.read_text(encoding="utf-8") if issue_file else None
-    result = asyncio.run(runner.run(RunRequest(issue_id=issue, crew=crew, profile=profile, run_dir=run_dir,
-                                               issue_text=text, open_pr=open_pr, auto_approve=yes)))
+    result = asyncio.run(
+        runner.run(
+            RunRequest(
+                issue_id=issue,
+                crew=crew,
+                profile=profile,
+                run_dir=run_dir,
+                issue_text=text,
+                open_pr=open_pr,
+                auto_approve=yes,
+                github_issue=github_issue,
+            )
+        )
+    )
     _print_result(result)
     out = run_dir or settings.runs_dir / "adhoc" / result["run_id"]
     if evaluate:
@@ -98,8 +119,10 @@ def _evaluate(settings: Settings, run_dir: Path) -> dict[str, Any]:
 
     ev = Oracle(settings).evaluate(run_dir)
     marks = " ".join(f"{lvl}={'✔' if ev[lvl] else '✘'}" for lvl in ("L1", "L2", "L3", "L4"))
-    console.print(f"[bold]oracle[/bold] level {ev['level']}  {marks}  "
-                  f"hidden {ev['hidden']['passed']} passed / {ev['hidden']['failed'] + ev['hidden']['errors']} failed")
+    console.print(
+        f"[bold]oracle[/bold] level {ev['level']}  {marks}  "
+        f"hidden {ev['hidden']['passed']} passed / {ev['hidden']['failed'] + ev['hidden']['errors']} failed"
+    )
     return ev
 
 
@@ -149,9 +172,18 @@ def report(name: Annotated[str, typer.Argument(help="Experiment name")]) -> None
         table.add_column(col)
     for a, s in rep["per_arm"].items():
         lr = s["level_rates"]
-        table.add_row(a, str(s["runs"]), f"{s['solve_rate']:.2f}", f"{s['solve_ci95'][0]:.2f}–{s['solve_ci95'][1]:.2f}",
-                      f"{s['issues_solved_any']}/{len(rep['issues'])}", f"{lr['L1']:.2f}", f"{lr['L2']:.2f}",
-                      f"{lr['L3']:.2f}", str(s["tokens_median"]), f"{s['cost_total_usd']:.4f}")
+        table.add_row(
+            a,
+            str(s["runs"]),
+            f"{s['solve_rate']:.2f}",
+            f"{s['solve_ci95'][0]:.2f}–{s['solve_ci95'][1]:.2f}",
+            f"{s['issues_solved_any']}/{len(rep['issues'])}",
+            f"{lr['L1']:.2f}",
+            f"{lr['L2']:.2f}",
+            f"{lr['L3']:.2f}",
+            str(s["tokens_median"]),
+            f"{s['cost_total_usd']:.4f}",
+        )
     console.print(table)
     console.print(f"[dim]{exp_dir / 'summary.md'}[/dim]")
 
@@ -210,11 +242,18 @@ def doctor() -> None:
 
     settings = get_settings()
     checks: list[tuple[str, bool, str]] = []
-    docker_ok = shutil.which("docker") is not None and subprocess.run(
-        ["docker", "info"], capture_output=True, check=False).returncode == 0
+    docker_ok = (
+        shutil.which("docker") is not None
+        and subprocess.run(["docker", "info"], capture_output=True, check=False).returncode == 0
+    )
     checks.append(("docker daemon", docker_ok, ""))
-    checks.append(("sandbox image", docker_ok and DockerSandbox(settings.sandbox_image).image_exists(),
-                   f"docker compose build sandbox  ({settings.sandbox_image})"))
+    checks.append(
+        (
+            "sandbox image",
+            docker_ok and DockerSandbox(settings.sandbox_image).image_exists(),
+            f"docker compose build sandbox  ({settings.sandbox_image})",
+        )
+    )
     checks.append(("phoenix", _http_ok(settings.phoenix_collector_endpoint), settings.phoenix_collector_endpoint))
     checks.append(("gh CLI", shutil.which("gh") is not None, "needed only for --open-pr"))
     catalog = ProfileCatalog.from_yaml(settings.config_dir / "llm_profiles.yaml")
@@ -231,7 +270,7 @@ def doctor() -> None:
 def _http_ok(url: str) -> bool:
     """Is a server answering at all? (401/404 still mean "up" — this only probes reachability.)"""
     try:
-        with urllib.request.urlopen(url, timeout=2) as resp:  # noqa: S310 - local health checks only
+        with urllib.request.urlopen(url, timeout=2) as resp:
             return resp.status < 500
     except urllib.error.HTTPError as exc:
         return exc.code < 500
