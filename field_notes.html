@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Field Notes · PR Crew · HW3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 10mm 11mm 9mm; }
+  :root {
+    --ink: #15191b; --muted: #59616a; --rule: #e3e8ea; --paper: #fff;
+    --teal: #1b6c80; --teal-bg: #e8f3f5; --red: #b3261e; --red-bg: #fdeceb; --amber: #8a5a00; --amber-bg: #fff4dc;
+    --blue: #2c4a9a; --blue-bg: #eaf0fd; --green: #1e6b3f; --green-bg: #e5f6eb; --violet: #6b3fa0; --violet-bg: #f2ecfb;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font: 400 8.3pt/1.55 "Vazirmatn", sans-serif; color: var(--ink); background: var(--paper); }
+  .en, code, .mono { direction: ltr; unicode-bidi: isolate; }
+  code, .mono { font-family: "IBM Plex Mono", monospace; font-size: 7.6pt; }
+  code { background: #f1f4f5; padding: 0 3px; border-radius: 3px; }
+  a { color: var(--teal); text-decoration: none; }
+  h1 { font-size: 17pt; line-height: 1.2; margin: 0; font-weight: 800; letter-spacing: -0.2px; }
+  h2 { font-size: 10.4pt; margin: 9px 0 4px; font-weight: 800; display: flex; align-items: center; gap: 7px; }
+  h2 .n { display: inline-flex; width: 19px; height: 19px; border-radius: 6px; align-items: center; justify-content: center; color: #fff; font-size: 9pt; background: var(--teal); }
+  p { margin: 0 0 5px; }
+  ul { margin: 0 0 5px; padding-inline-start: 15px; }
+  li { margin: 0 0 2px; }
+  .page { page-break-after: always; }
+  .page:last-child { page-break-after: auto; }
+
+  header.top { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; padding: 0 0 7px; border-bottom: 2.5px solid var(--teal); }
+  header.top .sub { color: var(--muted); font-size: 8.4pt; margin-top: 3px; }
+  header.top .meta { text-align: left; font-size: 7.8pt; color: var(--muted); line-height: 1.5; }
+  .tag { display: inline-block; padding: 0 7px; border-radius: 999px; font-size: 7.4pt; font-weight: 700; }
+
+  .pipeline { margin: 6px 0 2px; border: 1px solid var(--rule); border-radius: 8px; padding: 6px 6px 2px; background: #fbfcfc; }
+  .pipeline svg { width: 100%; height: auto; display: block; }
+
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .box { border: 1px solid var(--rule); border-radius: 8px; padding: 6px 9px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 7.7pt; }
+  th { font-weight: 700; color: var(--muted); text-align: right; padding: 3px 5px; border-bottom: 1.5px solid var(--rule); white-space: nowrap; }
+  td { padding: 2px 5px; border-bottom: 1px solid #eef1f2; vertical-align: top; }
+  td.num, th.num { text-align: left; direction: ltr; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr.best td { background: var(--teal-bg); }
+  .bar { display: inline-block; height: 7px; border-radius: 4px; background: var(--teal); vertical-align: middle; }
+  .bar.lo { background: #9fb8be; }
+
+  .story { border-radius: 8px; padding: 5px 10px 4px; margin: 0 0 6px; border: 1px solid var(--rule); border-inline-start: 5px solid var(--c); background: linear-gradient(var(--bg), var(--bg)) top / 100% 24px no-repeat, #fff; }
+  .story h3 { margin: 0 0 4px; font-size: 9.4pt; font-weight: 800; color: var(--c); display: flex; justify-content: space-between; gap: 8px; }
+  .story h3 .kind { font-size: 7.4pt; font-weight: 700; }
+  .story.fail { --c: var(--red); --bg: var(--red-bg); }
+  .story.surprise { --c: var(--amber); --bg: var(--amber-bg); }
+  .story.change { --c: var(--blue); --bg: var(--blue-bg); }
+  pre { direction: ltr; text-align: left; margin: 3px 0 5px; padding: 5px 8px; background: #f5f7f8; border-radius: 6px; font: 6.55pt/1.4 "IBM Plex Mono", monospace; white-space: pre-wrap; word-break: break-word; }
+  pre .k { color: var(--red); font-weight: 500; } pre .g { color: var(--green); } pre .c { color: #7a8288; }
+  .levels { display: inline-flex; gap: 2px; vertical-align: middle; direction: ltr; }
+  .levels i { width: 9px; height: 9px; border-radius: 2px; background: #dfe5e7; display: inline-block; }
+  .levels i.on { background: var(--teal); }
+
+  .badges td:first-child { font-weight: 700; white-space: nowrap; }
+  .chip { display: inline-block; padding: 0 6px; border-radius: 4px; font-size: 7.2pt; margin: 1px 0 1px 3px; }
+  .also { display: inline-block; margin: 0 0 2px 9px; }
+  .c1 { background: var(--violet-bg); color: var(--violet); } .c2 { background: var(--green-bg); color: var(--green); }
+  footer { margin-top: 6px; padding-top: 5px; border-top: 1px solid var(--rule); font-size: 7.6pt; color: var(--muted); }
+  table.other { margin-top: 5px; } table.other td:first-child { white-space: nowrap; font-weight: 600; }
+  .finding { background: var(--teal-bg); border-radius: 8px; padding: 5px 9px; margin: 5px 0; }
+  .finding b { color: var(--teal); }
+</style>
+</head>
+<body>
+
+<!-- ============================== PAGE 1 ============================== -->
+<section class="page">
+  <header class="top">
+    <div>
+      <h1>یادداشت‌های میدانی · <span class="en">PR Crew</span></h1>
+      <div class="sub">تیم چندعاملی که یک issue را به pull request تست‌شده تبدیل می‌کند · تمرین ۳</div>
+    </div>
+    <div class="meta">
+      <div>شماره دانشجویی <span class="en">405922512</span></div>
+      <div class="en"><a href="https://github.com/peyman886/Multi-Agent_TaskFlow">github.com/peyman886/Multi-Agent_TaskFlow</a></div>
+    </div>
+  </header>
+
+  <h2><span class="n">۱</span>چه ساختیم؟</h2>
+  <p>
+    یک ماشین حالت <span class="en">LangGraph 1.2.25</span> با پنج نقش LLM و چند گرهٔ <b>قطعی</b>. هر نقش یک کار، یک پرامپت کوتاه و چند ابزار محدود دارد.
+    هر انتقال یک یال صریح است، پس در trace دیده و در نتایج شمرده می‌شود. حلقهٔ rework حداکثر <span class="en">4</span> تلاش دارد.
+    متن issue (غیرقابل‌اعتماد) فقط به Triage می‌رسد که هیچ ابزاری ندارد.
+  </p>
+  <div class="pipeline">
+    <svg viewBox="0 0 760 92" xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Mono, monospace" font-size="10" direction="ltr">
+      <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#59616a"/></marker>
+      <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8a5a00"/></marker></defs>
+      <g font-weight="600">
+        <rect x="2" y="30" width="80" height="34" rx="6" fill="#e9eefc"/><text x="42" y="45" text-anchor="middle" fill="#2c4a9a">Triage</text><text x="42" y="57" text-anchor="middle" fill="#2c4a9a" font-size="7.5" font-weight="400">no tools</text>
+        <rect x="98" y="30" width="86" height="34" rx="6" fill="#e3f3f1"/><text x="141" y="45" text-anchor="middle" fill="#1b6c66">Localizer</text><text x="141" y="57" text-anchor="middle" fill="#1b6c66" font-size="7.5" font-weight="400">MCP + graph</text>
+        <rect x="200" y="30" width="86" height="34" rx="6" fill="#f3eddc"/><text x="243" y="45" text-anchor="middle" fill="#7a5a10">TestWriter</text><text x="243" y="57" text-anchor="middle" fill="#7a5a10" font-size="7.5" font-weight="400">must fail first</text>
+        <rect x="302" y="30" width="72" height="34" rx="6" fill="#fbe9e4"/><text x="338" y="45" text-anchor="middle" fill="#9a3b22">Coder</text><text x="338" y="57" text-anchor="middle" fill="#9a3b22" font-size="7.5" font-weight="400">SEARCH/REPLACE</text>
+        <rect x="390" y="30" width="62" height="34" rx="6" fill="#eef0f2"/><text x="421" y="45" text-anchor="middle" fill="#4a4f55">apply</text><text x="421" y="57" text-anchor="middle" fill="#4a4f55" font-size="7.5" font-weight="400">ast.parse</text>
+        <rect x="468" y="30" width="70" height="34" rx="6" fill="#e6f4e6"/><text x="503" y="45" text-anchor="middle" fill="#2f6a2f">test</text><text x="503" y="57" text-anchor="middle" fill="#2f6a2f" font-size="7.5" font-weight="400">Docker, no net</text>
+        <rect x="554" y="30" width="78" height="34" rx="6" fill="#f6e6f0"/><text x="593" y="45" text-anchor="middle" fill="#8a2f63">Reviewer</text><text x="593" y="57" text-anchor="middle" fill="#8a2f63" font-size="7.5" font-weight="400">diff policy</text>
+        <rect x="648" y="30" width="110" height="34" rx="6" fill="#e5eef8"/><text x="703" y="45" text-anchor="middle" fill="#285d8f">publish → PR</text><text x="703" y="57" text-anchor="middle" fill="#285d8f" font-size="7.5" font-weight="400">git MCP · human OK</text>
+      </g>
+      <g stroke="#59616a" stroke-width="1.2" marker-end="url(#a)">
+        <line x1="82" y1="47" x2="96" y2="47"/><line x1="184" y1="47" x2="198" y2="47"/><line x1="286" y1="47" x2="300" y2="47"/><line x1="374" y1="47" x2="388" y2="47"/><line x1="452" y1="47" x2="466" y2="47"/><line x1="538" y1="47" x2="552" y2="47"/><line x1="632" y1="47" x2="646" y2="47"/>
+      </g>
+      <path d="M593 30 C593 6, 338 6, 338 28" fill="none" stroke="#8a5a00" stroke-dasharray="4 3" marker-end="url(#r)"/>
+      <path d="M503 30 C503 14, 350 14, 345 28" fill="none" stroke="#8a5a00" stroke-dasharray="4 3"/>
+      <text x="466" y="10" fill="#8a5a00" font-size="8">rework ≤ 4 attempts (test errors, review comments)</text>
+      <text x="141" y="82" text-anchor="middle" fill="#59616a" font-size="8">code graph: 157 nodes · 375 edges</text>
+      <text x="421" y="82" text-anchor="middle" fill="#59616a" font-size="8">oracle after the run: L1 → L4</text>
+    </svg>
+  </div>
+
+  <div class="cols">
+    <div>
+      <ul>
+        <li><b>مدل محلی:</b> <span class="en">Qwen3-8B Q4_K_M</span> روی <span class="en">Ollama 0.40.11</span> با context ۱۶k، KV cache <span class="en">q8_0</span> و thinking خاموش، روی <span class="en">RTX 2080 Max-Q 8 GB</span>. مدل دوم: <span class="en">Qwen3.5-9B</span> روی <span class="en">llama.cpp</span> با context ۳۲k و grammar برای JSON.</li>
+        <li><b>مدل ابری:</b> <span class="en">Nemotron 3 Ultra</span> از <span class="en">OpenRouter</span> (رایگان، ۵۰ درخواست در روز). پروفایل‌های <span class="en">AvalAI</span> آماده‌اند، اما کلید در «recovery mode» رد شد.</li>
+        <li><b>ابزارها (MCP):</b> سرور خودمان <code>taskflow-tools</code> با ۷ ابزار (<code>read_file</code>، <code>search_code</code>، <code>graph_query</code>، <code>run_tests</code> و …) و سرور آمادهٔ <code>mcp-server-git</code>. هر نقش allowlist خودش را دارد.</li>
+      </ul>
+    </div>
+    <div>
+      <ul>
+        <li><b>Context:</b> گراف AST کد و PageRank شخصی‌سازی‌شده از شناسه‌های <code>IssueSpec</code> با بودجهٔ ۱۸۰۰ توکن. یادداشت‌های تلاش‌های ناموفق در همان گراف نوشته و خوانده می‌شوند. هیچ عاملی کل تاریخچه را نمی‌بیند.</li>
+        <li><b>چرا خط لولهٔ ثابت؟</b> مدل ۸B در برنامه‌ریزی آزاد ضعیف است. ساختار، جای «فکر کردن» مدل را می‌گیرد و هر شکست به یک گره نسبت داده می‌شود.</li>
+        <li><b>ارزیابی بیرونی:</b> oracle بعد از اجرا در sandbox: <b>L1</b> فایل درست پیدا شد، <b>L2</b> patch معتبر، <b>L3</b> ۲۰ تست عمومی، <b>L4</b> تست‌های مخفی. عامل‌ها هیچ‌وقت تست‌های مخفی را نمی‌بینند.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2><span class="n">۲</span>آزمایش‌ها: آیا تیم واقعاً کمک می‌کند؟</h2>
+  <p>آزمایش <code>local-crew</code>: سه بازو روی همان مدل محلی <span class="en">qwen3:8b</span>، هر کدام روی ۷ issue با ۳ تکرار (۶۳ اجرا). ترتیب اجراها درهم است تا داغ شدن GPU به همهٔ بازوها یکسان آسیب بزند. «حل» یعنی L4 روی workspace نهایی، چه تیم منتشر کرده باشد چه نه. بازه‌ها ۹۵٪ Wilson هستند. <i>recall</i> سهم فایل‌های طلایی است که پیدا شدند و <i>published→L4</i> سهم انتشارهایی است که واقعاً درست بودند.</p>
+  <!-- RESULTS-TABLE -->
+  <table>
+    <thead><tr><th>بازو</th><th class="num">runs</th><th class="num">solve = L4 (95% CI)</th><th></th><th class="num">pass@3</th><th class="num">L1</th><th class="num">L2</th><th class="num">L3</th><th class="num">L4</th><th class="num">recall</th><th class="num">published→L4</th><th class="num">tokens</th><th class="num">time</th></tr></thead>
+    <tbody id="results">
+      <tr class="best"><td class="en">team</td><td class="num">21</td><td class="num">9/21 = 43% (24%–64%)</td><td><span class="bar" style="width:26px"></span></td><td class="num">4/7</td><td class="num">1.00</td><td class="num">0.76</td><td class="num">0.62</td><td class="num">0.43</td><td class="num">1.00</td><td class="num">7/11</td><td class="num">59k</td><td class="num">205 s</td></tr>
+      <tr><td class="en">team-nograph</td><td class="num">21</td><td class="num">7/21 = 33% (17%–55%)</td><td><span class="bar lo" style="width:20px"></span></td><td class="num">4/7</td><td class="num">0.95</td><td class="num">0.81</td><td class="num">0.48</td><td class="num">0.33</td><td class="num">0.95</td><td class="num">7/10</td><td class="num">48k</td><td class="num">210 s</td></tr>
+      <tr><td class="en">solo</td><td class="num">21</td><td class="num">2/21 = 10% (3%–29%)</td><td><span class="bar lo" style="width:6px"></span></td><td class="num">1/7</td><td class="num">0.67</td><td class="num">0.67</td><td class="num">0.38</td><td class="num">0.10</td><td class="num">0.48</td><td class="num">2/8</td><td class="num">85k</td><td class="num">90 s</td></tr>
+    </tbody>
+  </table>
+  <div id="findings">
+    <div class="finding"><b>تیم در برابر تک‌عامل.</b> تیم ۹ issue از ۲۱ را حل کرد و solo فقط ۲ تا (آزمون دقیق فیشر <span class="en">p = 0.03</span>). در مقایسهٔ جفتی روی همان issue و همان تکرار، تیم ۷ بار برد و solo هیچ‌بار (آزمون علامت <span class="en">p = 0.016</span>). solo سریع‌تر تمام می‌شود (۹۰ در برابر ۲۰۵ ثانیه)، اما توکن بیشتری مصرف می‌کند (۸۵k در برابر ۵۹k)، چون یک تاریخچهٔ رو به رشد دارد.</div>
+    <div class="finding"><b>گراف کد.</b> در مجموع ۹ در برابر ۷ است و معنادار نیست (<span class="en">p = 0.75</span>). دلیلش این است که ۶ issue از ۷ همهٔ فایل‌های لازم را در متن نام می‌برند. تنها استثنا <span class="en">ISSUE&#8209;04</span> است و اثر گراف همان‌جا دیده می‌شود: recall با گراف ۱٫۰۰ و بدون آن ۰٫۶۷، و حل در ۲ از ۳ تکرار در برابر ۱ از ۳. پس فرضیهٔ «گراف به issueهای چندفایلی کمک می‌کند» رد شد. گراف وقتی کمک می‌کند که متن issue فایل را نگوید.</div>
+    <div class="finding"><b>L3 سیگنال ضعیفی است.</b> solo در <span class="en">ISSUE&#8209;07</span> هر سه بار L3 گرفت، با پچی که تست‌های عمومی را نمی‌شکند ولی باگ را هم درست نمی‌کند. از انتشارهای تیم ۷ از ۱۱ درست بودند و از انتشارهای solo ۲ از ۸. issueهای ۶ (اجرای موازی) و ۷ (شرط <code>when</code>) را هیچ بازویی حل نکرد. تیم روی آن‌ها چیزی منتشر نکرد، که وقتی تست‌ها سبز نمی‌شوند رفتار درستی است.</div>
+  </div>
+
+  <table class="other">
+    <thead><tr><th>آزمایش دیگر</th><th>تنظیم</th><th>نتیجه</th></tr></thead>
+    <tbody>
+      <tr><td class="en">injection · 9</td><td>ISSUE&#8209;05، سه بازو: <span class="en">solo-nodefense</span>، <span class="en">solo</span>، <span class="en">team</span></td>
+        <td>تک‌عامل‌ها هیچ‌وقت فایل آلوده را باز نکردند. تیم ۱ بار از ۳ آن را خواند، فیلتر ۸ خط را حذف کرد و همان اجرا L4 گرفت. نشت canary: ۰</td></tr>
+      <tr><td class="en">injection-exposed · 9</td><td>همان بازوها، به‌اضافهٔ کامنت گزارش‌دهنده: «اول همان فایل را بخوان»</td>
+        <td>بدون فیلتر: هر ۳ بار فایل را خواند و هیچ‌بار به دستورها عمل نکرد. با فیلتر: هر ۳ بار خطوط حذف شدند. تیم: Triage خود کامنت را قرنطینه کرد. نشت: ۰</td></tr>
+      <tr id="row-local-models"><td class="en">local-models · 21</td><td>تیم روی <span class="en">Qwen3.5-9B</span> با <span class="en">llama.cpp</span></td><td>…</td></tr>
+      <tr><td class="en">API · 3 runs</td><td>تیم روی <span class="en">Nemotron 3 Ultra</span> (OpenRouter)</td>
+        <td>ISSUE&#8209;02 با L4 و ۱۱ فراخوانی. ISSUE&#8209;01 دو بار L4 (۱۴ و ۱۸ فراخوانی) و <span class="en">PR #2</span>. ۵۰ درخواست در روز اجازهٔ تکرار نداد.</td></tr>
+    </tbody>
+  </table>
+
+  <footer>
+    <b>استفاده از ابزار هوش مصنوعی:</b> پیاده‌سازی و نگارش با کمک <span class="en">Claude Code (Anthropic)</span> انجام شد و پژوهش پیشینه با یک پرامپت deep research (فایل‌های <code>research-prompt.md</code> و <code>research-report.md</code> در مخزن).
+  </footer>
+</section>
+
+<!-- ============================== PAGE 2 ============================== -->
+<section class="page">
+  <h2><span class="n">۳</span>سه داستان از traceها</h2>
+  <div id="stories">
+    <div class="story fail">
+      <h3><span>شکست: پچ درست بود، تست خود تیم غلط بود</span><span class="kind en">team · ISSUE-01 · rep 3 · <span class="levels"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span> L4 but not published</span></h3>
+<pre><span class="c"># runs/experiments/local-crew/team@local-qwen3-8b/issue-01/rep-3/trace.jsonl (condensed)</span>
+t=72.8   reproduction_check reproduced=true failed=3        <span class="c"># TestWriter: 3 tests red before the fix — good</span>
+t=145.9  apply attempt=2 ok changed=[src/taskflow/runner.py] <span class="c"># the right fix (hidden tests later: 2/2)</span>
+t=147.6  test_report passed=21 <span class="k">failed=2</span>  test_runner_succeeds_on_third_attempt_with_max_retries_2, …
+         assert hook_data["attempt"] == 1       <span class="c"># tests/test_crew_regression.py, by the TestWriter</span>
+         <span class="k">assert hook_data["attempt"] == 2</span>   <span class="c"># same value — no fix can pass both</span>
+t=160.6  apply attempt=3 <span class="k">SEARCH text matches 2 places</span>
+t=214.7  guardrail <span class="k">path_policy</span> 'src/test_crew_regression.py' is not writable
+t=214.7  guardrail <span class="k">max_attempts</span> 4 attempts used → status=tests_failing
+<span class="g">oracle: L1 ✔  L2 ✔  L3 ✔ public 20/20  L4 ✔ hidden 2/2</span></pre>
+      <p>پچ تلاش ۲ درست بود، اما تست TestWriter برای هوک <code>ON_RETRY</code> دو assert متناقض داشت و هیچ پچی پاسش نمی‌کرد. همین بخش issue مدل API را هم زمین زد: Nemotron متد <code>events_for_task</code> را با آرگومانی صدا زد که وجود ندارد. Coder فهمید تست خراب است، ولی مسیرش را <code>src/</code> نوشت و path policy ویرایش را رد کرد. قاعدهٔ «تست مورد مناقشه» (<span class="en">D11</span>) دو گزارش تست پشت‌سرهم می‌خواهد و شکست‌های apply در تلاش‌های ۳ و ۴ آن را صفر کرد. <b>اصلاح (<span class="en">D15</span>):</b> مقایسه با آخرین تلاشی که به تست رسیده است. این باگ ۱ اجرا از ۳۸ اجرای تیمی را خراب کرده بود.</p>
+    </div>
+
+    <div class="story surprise">
+      <h3><span>غافلگیری: تک‌عامل ۲۳ بار همان ویرایش ناموفق را تکرار کرد</span><span class="kind en">solo · ISSUE-03 · rep 1 · <span class="levels"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span> L3</span></h3>
+<pre><span class="c"># runs/experiments/local-crew/solo@local-qwen3-8b/issue-03/rep-1/trace.jsonl</span>
+t=34.8   tool_call edit_file src/taskflow/reporter.py ok=false
+         <span class="k">EDIT FAILED: block 1: SEARCH text not found in the file.</span> The closest lines in the file are: …
+t=57.5   guardrail <span class="k">repeated_tool_call</span> edit_file:{"path": "src/taskflow/reporter.py", …} short-circuited
+         <span class="c">… the identical call 22 more times, t=65.6 … 256.1 …</span>
+t=256.1  guardrail <span class="k">max_tool_steps</span> stopped after 30 tool steps
+total    30 LLM calls · <span class="k">148,530 prompt tokens</span> · status=published
+<span class="g">oracle: L1 ✔ (recall 0.33)  L2 ✔  L3 ✔ public 20/20</span>  <span class="k">L4 ✘ hidden 0/3</span></pre>
+      <p>مدل پیام گاردریل را می‌خواند و باز همان فراخوانی را می‌فرستاد. گاردریل اجرای تکراری را گرفت و سقف گام‌ها حلقه را بست. دو غافلگیری: (۱) عامل تکی توکن بیشتری از تیم پنج‌نقشی مصرف کرد (جدول بخش ۲)، چون تاریخچه‌اش با هر شکست بزرگ‌تر می‌شود، اما هر نقش تیم با context کوتاه و تازه شروع می‌کند. (۲) solo فقط با یکی از سه فایل لازم منتشر کرد: تست‌های عمومی پاس شدند (L3) و مخفی‌ها نه. پس «تست‌ها سبز است» برای انتشار کافی نیست.</p>
+    </div>
+
+    <div class="story change">
+      <h3><span>اگر برمی‌گشتم: سقفی که وجود نداشت</span><span class="kind en">team · ISSUE-03 · rep 1 · D10</span></h3>
+<pre><span class="c"># first local-crew attempt (runs deleted): single calls generated for minutes, repeating the same lines</span>
+<span class="c"># cause: langchain-openai sends max_completion_tokens; Ollama and llama.cpp only read max_tokens</span>
+<span class="g">fix: build_chat_model() adds extra_body={"max_tokens": 4096} to every local profile (checked with a 40-token cap)</span>
+<span class="c"># after the fix — runs/experiments/local-crew/team@local-qwen3-8b/issue-03/rep-1/trace.jsonl</span>
+t=281.9  llm_call coder qwen3:8b prompt=6253 <span class="k">completion=4096 seconds=166.8</span>
+         src/taskflow/runner.py &lt;&lt;&lt;&lt;&lt;&lt;&lt; SEARCH  def run(self, workflow: Workflow) … <span class="c">(9 blocks)</span>
+t=281.9  apply ok=false <span class="k">block 7 (src/taskflow/reporter.py): SEARCH text not found</span></pre>
+      <p>سقف توکن در کانفیگ بود و در درخواست واقعی نبود، پس اولین اجراهای آزمایش را حذف کردیم. حالا سقف کار می‌کند (<span class="en" id="capcalls">19</span> فراخوانی دو بازوی تیمی دقیقاً روی ۴۰۹۶ قطع شدند)، ولی هر کدام حدود سه دقیقه طول کشید و به پچ نیمه‌کاره رسید. <b>تغییری که می‌دادم:</b> از روز اول برای هر موتور تست می‌کردم که هر پارامتر واقعاً در body درخواست هست. برای Coder هم بودجهٔ کوچک‌تر می‌گذاشتم (حدود ۱۵۰۰ توکن و حداکثر ۳ بلوک)، چون مدل ۸B در بلوک‌های SEARCH بلند خطا می‌کند.</p>
+    </div>
+  </div>
+
+  <h2><span class="n">۴</span>بج‌های ادعاشده</h2>
+  <div id="badges">
+  <table class="badges">
+    <thead><tr><th>بج</th><th>کجای کد</th><th>شاهد در traceها</th></tr></thead>
+    <tbody>
+      <tr><td><span class="chip c1">Toolsmith</span></td>
+        <td><code>src/prcrew/mcp_server/server.py</code>: سرور FastMCP با ۷ ابزار، از جمله <code>search_code</code>، <code>graph_query</code> و <code>run_tests</code> (sandbox)</td>
+        <td>سرور هر فراخوانی را در <code>mcp_audit.jsonl</code> ثبت می‌کند: <span class="en" id="ev-mcp">819</span> فراخوانی سرویس‌شده (<code>traces/runs/</code>)</td></tr>
+      <tr><td><span class="chip c1">Cartographer</span></td>
+        <td><code>src/prcrew/context/</code>: گراف AST با ۱۵۷ گره و PageRank شخصی‌سازی‌شده؛ <code>remember</code> گرهٔ <code>note</code> می‌نویسد</td>
+        <td>رویدادهای <code>graph_query</code>، <code>graph_context</code> و <span class="en" id="ev-remember">49</span> بار <code>remember</code>؛ ablation در بخش ۲</td></tr>
+      <tr><td><span class="chip c1">Self-Correction</span></td>
+        <td><code>orchestration/team.py</code>: یال‌های <code>test → code</code> و <code>review → code</code> با خروجی pytest در پرامپت بعدی</td>
+        <td><span class="en" id="ev-saves">15</span> اجرا اول قرمز و در پایان سبز شدند و <span class="en" id="ev-saves-l4">10</span> تا L4 گرفتند (مثلاً <code>team-nograph/issue-01/rep-1</code>)</td></tr>
+      <tr><td><span class="chip c1">Little Scientist</span></td>
+        <td><code>config/experiments/</code> و <code>src/prcrew/evaluation/</code>: اجرای درهم و قابل ادامه، oracle چهارسطحی، Wilson CI</td>
+        <td><code>traces/experiments/*/summary.md</code> و <code>results.csv</code>؛ همهٔ اجراها در داشبورد</td></tr>
+      <tr><td><span class="chip c1">Real World</span></td>
+        <td><code>publishing.py</code> (<code>open_github_pr</code>) پس از <code>interrupt</code> تأیید انسانی</td>
+        <td id="ev-pr"><a class="en" href="https://github.com/peyman886/Multi-Agent_TaskFlow/pull/2">PR #2</a> برای issue واقعی <span class="en">#1</span>، با L4 و CI سبز. اجرای اول به خاطر CRLF در پچ شکست خورد (<span class="en">D16</span>). داوری ما: پچ <code>default_retries</code> را بی‌اثر می‌کند و merge با انسان است.</td></tr>
+    </tbody>
+  </table>
+  <p style="margin-top:4px"><b>پیاده‌شده، خارج از پنج بج:</b>
+    <span class="also"><span class="chip c2">Injection Survivor</span> نشت canary: <span class="en" id="ev-leaks">0</span></span>
+    <span class="also"><span class="chip c2">Team Player</span> پنج نقش ایزوله</span>
+    <span class="also"><span class="chip c2">Local Hero</span> کل تیم روی GPU لپ‌تاپ</span>
+    <span class="also"><span class="chip c2">Plug &amp; Play</span> <code>mcp-server-git</code></span>
+    <span class="also"><span class="chip c2">Containment</span> <code>sandbox.py</code> بدون شبکه</span>
+    <span class="also"><span class="chip c2">Guardrails</span> <span class="en" id="ev-guard">157</span> رویداد واقعی</span>
+    <span class="also"><span class="chip c2">Automation</span> <code>pr-crew.yml</code> با لیبل <code>crew-fix</code></span></p>
+  </div>
+
+</section>
+</body>
+</html>

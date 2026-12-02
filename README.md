@@ -19,7 +19,25 @@ issue (untrusted) → Triage → Localizer ⇄ code graph → TestWriter → Cod
 <!-- RESULTS:START -->
 ## Results
 
-*(filled in from `runs/experiments/*/summary.md`; see the dashboard's Experiments page for every run)*
+All numbers come from `traces/experiments/*/summary.md`; every run is browsable on the dashboard. "Solved" means
+the oracle's hidden tests pass (L4) on the crew's final workspace. Intervals are 95 % Wilson.
+
+**`local-crew`: team vs single agent vs team without the code graph** (qwen3:8b on Ollama, 7 issues × 3 repetitions, interleaved, 63 runs)
+
+| arm | solved (95% CI) | pass@3 | L1 | L2 | L3 | L4 | published → L4 | median tokens | median time |
+|---|---|---|---|---|---|---|---|---|---|
+| **team** | **9/21 = 43 %** (24–64 %) | 4/7 | 1.00 | 0.76 | 0.62 | 0.43 | 7/11 | 59k | 205 s |
+| team-nograph | 7/21 = 33 % (17–55 %) | 4/7 | 0.95 | 0.81 | 0.48 | 0.33 | 7/10 | 48k | 210 s |
+| solo | 2/21 = 10 % (3–29 %) | 1/7 | 0.67 | 0.67 | 0.38 | 0.10 | 2/8 | 85k | 90 s |
+
+* The team beats the single agent: Fisher exact p = 0.03; paired by issue and repetition the team wins 7 cells and
+  solo none (sign test p = 0.016). Solo finishes faster but spends more tokens (its history keeps growing).
+* The code graph's overall effect is not significant (9 vs 7, p = 0.75) because 6 of the 7 issues name every file
+  to change. On ISSUE-04, the one issue that names no file, the graph lifts localisation recall from 0.67 to 1.00
+  and solves 2/3 instead of 1/3.
+* ISSUE-06 (parallel execution) and ISSUE-07 (`when` conditions) were solved by no arm.
+
+<!-- MORE-RESULTS -->
 <!-- RESULTS:END -->
 
 ## Quick start (clone → run)
@@ -42,6 +60,7 @@ docker compose --profile ollama up -d ollama && docker exec pr-crew-ollama ollam
 #       docker compose --profile llm up -d llamacpp
 
 uv run crew doctor                                 # checks Docker, sandbox, Phoenix, gh and every profile
+uv run python scripts/bench_engine.py local-qwen3-8b                  # tokens/s, first-token latency, VRAM
 uv run crew run --issue 1 --crew team --profile local-qwen3-8b        # one run, scored by the oracle
 uv run crew run --issue 1 --crew team --profile openrouter-free --open-pr   # real PR after your approval
 uv run crew experiment local-crew                  # 3 arms × 7 issues × 3 repetitions, resumable
