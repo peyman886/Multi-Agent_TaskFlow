@@ -1,0 +1,102 @@
+# LLM profiles. Every provider speaks the OpenAI Chat Completions API, so a profile is only
+# "where + which model + how much it costs". Agents never see provider names (see docs/DECISIONS.md D4).
+#
+#   structured_output: json_schema  -> response_format=json_schema (llama.cpp turns it into a grammar)
+#                      function_calling -> forced tool call (for gateways without response_schema)
+#   pricing: USD per 1M tokens (AvalAI public catalog, https://api.avalai.ir/public/models, 2026-12-02)
+
+profiles:
+  # ---------------------------------------------------------------- local (RTX 2080 Max-Q, 8 GB)
+  local-qwen35-9b:
+    description: "Qwen3.5-9B Q4_K_M on llama.cpp server-cuda12 v1.1.0 (docker compose --profile llm)"
+    base_url: http://localhost:8080/v1
+    api_key_env: LOCAL_LLM_API_KEY
+    model: qwen3.5-9b
+    local: true
+    context_window: 32768
+    max_tokens: 4096
+    temperature: 0.2
+    timeout_s: 600
+    structured_output: json_schema
+    extra_body:
+      chat_template_kwargs: {enable_thinking: false}
+    pricing: {input: 0.0, output: 0.0}
+
+  local-qwen3-8b:
+    description: "Qwen3-8B Q4_K_M on Ollama 0.40.11 (docker compose --profile ollama)"
+    base_url: http://localhost:11437/v1
+    api_key_env: LOCAL_LLM_API_KEY
+    model: qwen3:8b
+    local: true
+    context_window: 16384
+    max_tokens: 4096
+    temperature: 0.2
+    timeout_s: 600
+    structured_output: json_schema
+    extra_body:
+      reasoning_effort: none
+    pricing: {input: 0.0, output: 0.0}
+
+  # ---------------------------------------------------------------- API (AvalAI)
+  avalai-deepseek-flash:
+    description: "DeepSeek V4.1 Flash via AvalAI — cheapest strong coder"
+    base_url: https://api.avalai.ir/v1
+    api_key_env: AVALAI_API_KEY
+    model: deepseek-v4.1-flash
+    context_window: 131072
+    max_tokens: 8192
+    temperature: 0.2
+    timeout_s: 300
+    structured_output: json_schema
+    pricing: {input: 0.15, output: 0.60}
+
+  avalai-claude-haiku:
+    description: "Claude Haiku 5.5 via AvalAI"
+    base_url: https://api.avalai.ir/v1
+    api_key_env: AVALAI_API_KEY
+    model: claude-haiku-5-5
+    context_window: 200000
+    max_tokens: 8192
+    temperature: 0.2
+    timeout_s: 300
+    structured_output: function_calling
+    pricing: {input: 0.10, output: 0.50}
+
+  avalai-gpt-luna:
+    description: "GPT-5.6 Luna via AvalAI"
+    base_url: https://api.avalai.ir/v1
+    api_key_env: AVALAI_API_KEY
+    model: gpt-5.6-luna
+    context_window: 272000
+    max_tokens: 8192
+    temperature: null          # reasoning models reject a custom temperature
+    timeout_s: 300
+    structured_output: json_schema
+    pricing: {input: 0.20, output: 1.20}
+
+  avalai-qwen35-27b:
+    description: "Qwen3.5-27B via AvalAI — same family as the local 9B (size ablation)"
+    base_url: https://api.avalai.ir/v1
+    api_key_env: AVALAI_API_KEY
+    model: qwen3.5-27b
+    context_window: 131072
+    max_tokens: 8192
+    temperature: 0.2
+    timeout_s: 300
+    structured_output: function_calling
+    extra_body:
+      enable_thinking: false
+    pricing: {input: 0.30, output: 2.40}
+
+  # ---------------------------------------------------------------- fallback (OpenRouter free tier)
+  openrouter-free:
+    description: "OpenRouter free model (rate limited; only for smoke tests / CI fallback)"
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    model: qwen/qwen3-coder:free
+    context_window: 131072
+    max_tokens: 8192
+    temperature: 0.2
+    timeout_s: 300
+    structured_output: function_calling
+    pricing: {input: 0.0, output: 0.0}

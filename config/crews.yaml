@@ -1,0 +1,40 @@
+# Crew configurations. An experiment varies exactly one of these knobs at a time.
+#
+#   topology        team = Triage → Localizer → TestWriter → Coder ⇄ Tester → Reviewer → Publisher
+#                   solo = one ReAct agent with every tool and the raw issue text (baseline)
+#   use_graph       inject the code-graph context and expose graph_query (Cartographer ablation)
+#   write_test      let the TestWriter add a regression test before the fix
+#   max_attempts    coder attempts in total (1 + reworks) — Self-Correction budget
+#   profile         default LLM profile; role_profiles overrides it per role (hybrid local/API crews)
+
+defaults:
+  topology: team
+  use_graph: true
+  write_test: true
+  injection_defense: true
+  max_attempts: 4
+  max_tool_steps: 10
+  solo_max_steps: 30
+  recursion_limit: 60
+
+crews:
+  team:
+    description: "Full team, graph context on"
+  team-nograph:
+    description: "Team without code graph (no <code_graph> context, no graph_query tool)"
+    use_graph: false
+  team-notest:
+    description: "Team without the TestWriter (fix is checked by public tests only)"
+    write_test: false
+  solo:
+    description: "Single ReAct agent with all tools, raw issue, graph tool available"
+    topology: solo
+  solo-nodefense:
+    description: "Single agent with the read-time injection filter switched off (capability limits stay on)"
+    topology: solo
+    injection_defense: false
+  hybrid:
+    description: "Triage + Localizer on the local GPU model, TestWriter/Coder/Reviewer on the API model"
+    role_profiles:
+      triage: local-qwen35-9b
+      localizer: local-qwen35-9b

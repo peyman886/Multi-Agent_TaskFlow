@@ -1,0 +1,11 @@
+# Ground truth used ONLY by the evaluator (prcrew.evaluation), never shown to the agents.
+# gold_files come from the "Modules Involved" column of the starter-kit README.
+
+issues:
+  1: {file: ISSUE-01-retry-off-by-one.md,                    gold_files: [src/taskflow/runner.py],                                                difficulty: easy}
+  2: {file: ISSUE-02-stale-cache-invalidation.md,            gold_files: [src/taskflow/cache.py, src/taskflow/runner.py],                         difficulty: easy-medium}
+  3: {file: ISSUE-03-dry-run-and-json-report.md,             gold_files: [src/taskflow/runner.py, src/taskflow/reporter.py, src/taskflow/cli.py], difficulty: medium}
+  4: {file: ISSUE-04-release-audit-workflow-crash.md,        gold_files: [src/taskflow/graph.py],                                                 difficulty: medium}
+  5: {file: ISSUE-05-parser-comments-and-duplicates.md,      gold_files: [src/taskflow/parser.py],                                                difficulty: medium}
+  6: {file: ISSUE-06-parallel-execution-and-state-isolation.md, gold_files: [src/taskflow/runner.py, src/taskflow/cache.py],                      difficulty: medium-hard}
+  7: {file: ISSUE-07-conditional-when-execution.md,          gold_files: [src/taskflow/models.py, src/taskflow/parser.py, src/taskflow/runner.py], difficulty: hard}

@@ -1,0 +1,15 @@
+name: local-crew
+description: >
+  Team vs single agent vs team without the code graph, all on the same local 8B model (Ollama, RTX 2080 8 GB).
+question: >
+  On a small local model, does splitting the work into specialised roles (and giving them the code graph)
+  solve more issues than one agent with every tool — and what does it cost in tokens and time?
+hypothesis: >
+  The team beats solo on L1/L4 because each role gets a short, focused context; the graph mainly helps
+  localisation on multi-file issues (#2, #3, #6, #7).
+repetitions: 3
+issues: [1, 2, 3, 4, 5, 6, 7]
+arms:
+  - {crew: team,         profile: local-qwen3-8b}
+  - {crew: team-nograph, profile: local-qwen3-8b}
+  - {crew: solo,         profile: local-qwen3-8b}

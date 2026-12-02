@@ -1,0 +1,13 @@
+name: api-crew
+description: >
+  Team vs single agent on a strong API model (AvalAI), same issues and repetitions as the local runs.
+question: >
+  Does the team structure still pay off when the model is strong, or does a single capable agent catch up?
+hypothesis: >
+  With a strong model the gap shrinks: solo solves most single-file issues, the team keeps an edge on
+  multi-file issues and on cost per solved issue because its contexts stay small.
+repetitions: 3
+issues: [1, 2, 3, 4, 5, 6, 7]
+arms:
+  - {crew: team, profile: avalai-deepseek-flash}
+  - {crew: solo, profile: avalai-deepseek-flash}
