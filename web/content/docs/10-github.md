@@ -3,7 +3,7 @@
 ## PR واقعی از خط فرمان
 
 ```bash
-uv run crew run --issue 1 --crew team --profile avalai-deepseek-flash --open-pr
+uv run crew run --issue 1 --crew team --profile openrouter-free \n  --issue-file runs/github-issue-1.md --github-issue 1 --open-pr
 ```
 
 1. تیم مثل همیشه کار می‌کند و در گرهٔ `publish` با git MCP یک branch `crew/issue-01-...` و یک commit می‌سازد.
@@ -12,11 +12,19 @@ uv run crew run --issue 1 --crew team --profile avalai-deepseek-flash --open-pr
 
 `--yes` تأیید را خودکار می‌کند، و فقط در CI استفاده می‌شود که در آن خود برچسب‌گذاری issue نقش تأیید انسانی را دارد.
 
+## آنچه واقعاً اتفاق افتاد: PR #2
+
+issue شمارهٔ ۱ مخزن (متن `ISSUE-01`) با مدل Nemotron 3 Ultra از OpenRouter اجرا شد.
+
+1. **اجرای اول** (`runs/real-world/issue-1`): تیم باگ را حل کرد و oracle سطح L4 داد. اما گرهٔ `github_pr` شکست خورد، چون `git apply` پچ را نپذیرفت. پایتون روی ویندوز فایل `changes.patch` را در حالت متنی با CRLF نوشته بود. اصلاح: نوشتن پچ با `newline="\n"` (تصمیم D16).
+2. **اجرای دوم** (`runs/real-world/issue-1-pr`): از تلاش ۱ همهٔ تست‌های اصلی سبز بودند و فقط سه تست خود تیم دربارهٔ `ON_RETRY` قرمز ماندند. این تست‌ها متد `events_for_task` را با آرگومانی صدا می‌زدند که وجود ندارد. تلاش ۲ اصلاً بلوکی نداشت و همین شکست apply قاعدهٔ «دو تلاش پشت‌سرهم» را صفر کرد (همان باگ D15). در تلاش ۴، Coder یکی از تست‌ها را درست کرد، دو تست دیگر قرمز ماندند و قاعده آن‌ها را حذف کرد (`contested_tests_dropped`). branch ساخته شد و [PR #2](https://github.com/peyman886/Multi-Agent_TaskFlow/pull/2) با `Closes #1` باز شد. CI مخزن روی همان PR سبز شد.
+3. **داوری انسانی:** پچ شرط `task.max_retries > 0` را به `>= 0` تغییر داده است. چون `max_retries` منفی نمی‌شود، `default_retries` دیگر هیچ اثری ندارد. تست‌های مخفی این را نمی‌بینند. به همین دلیل merge همیشه دست انسان است.
+
 ## GitHub Action (`.github/workflows/pr-crew.yml`)
 
 * **ماشه**: برچسب `crew-fix` روی یک issue، یا اجرای دستی (`workflow_dispatch`).
 * **مجوزها**: فقط `contents`، `pull-requests` و `issues` با دسترسی write.
-* **اسرار**: `AVALAI_API_KEY` از `secrets` خوانده می‌شود. سقف هزینه در CI سخت‌گیرانه‌تر است: ۰٫۳۰ دلار برای هر اجرا و ۱ دلار در کل.
+* **اسرار**: `OPENROUTER_API_KEY` (پروفایل پیش‌فرض `openrouter-free`) یا `AVALAI_API_KEY` همراه با متغیر `CREW_CI_PROFILE` از `secrets` خوانده می‌شود. سقف هزینه در CI سخت‌گیرانه‌تر است: ۰٫۳۰ دلار برای هر اجرا و ۱ دلار در کل.
 * **ایمنی در برابر injection در shell**: متن issue هرگز با `${{ }}` داخل دستور shell درج نمی‌شود. ابتدا در یک متغیر محیطی قرار می‌گیرد و سپس در فایل `issue.md` نوشته می‌شود. این همان الگوی توصیه‌شدهٔ GitHub برای ورودی غیرقابل‌اعتماد است.
 * **مراحل**: نصب uv، ساخت ایمیج sandbox، اجرای `crew run --issue-file ... --github-issue N --open-pr --yes`، کامنت روی issue با وضعیت، لینک PR، توکن و هزینه، و آپلود پوشهٔ اجرا به‌عنوان artifact.
 * PR ساخته‌شده برچسب `pr-crew` و عبارت `Closes #N` دارد تا با merge، issue بسته شود.

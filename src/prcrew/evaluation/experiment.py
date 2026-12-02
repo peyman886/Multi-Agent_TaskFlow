@@ -31,6 +31,7 @@ class Experiment(BaseModel):
     arms: list[Arm]
     issues: list[int]
     repetitions: int = 3
+    issue_note: str = ""  # appended to every issue text (e.g. a reporter's comment in an exposure test)
 
     @classmethod
     def load(cls, path: Path) -> Experiment:
@@ -71,6 +72,7 @@ class ExperimentRunner:
                         crew=arm.crew,
                         profile=arm.profile,
                         run_dir=rdir,
+                        issue_text=self.runner.issue_text(issue) + exp.issue_note if exp.issue_note else None,
                         seed=1000 + rep,
                         tags=[exp.name, arm.id, f"rep-{rep}"],
                     )
