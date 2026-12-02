@@ -1,0 +1,244 @@
+{
+  "run_id": "20261202-091715-i07-team-0072",
+  "issue_id": 7,
+  "crew": "team",
+  "topology": "team",
+  "profile": "local-qwen3-8b",
+  "models": {
+    "triage": "qwen3:8b",
+    "localizer": "qwen3:8b",
+    "test_writer": "qwen3:8b",
+    "coder": "qwen3:8b",
+    "reviewer": "qwen3:8b"
+  },
+  "local": {
+    "triage": true,
+    "localizer": true,
+    "test_writer": true,
+    "coder": true,
+    "reviewer": true
+  },
+  "status": "tests_failing",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [],
+      "apply_errors": [
+        "src/taskflow/parser.py:190: SyntaxError: invalid syntax:     return parse_workflow(content)Error("
+      ],
+      "tests": null,
+      "review_comments": [],
+      "outcome": "apply_failed"
+    },
+    {
+      "number": 2,
+      "changed_files": [
+        "src/taskflow/models.py",
+        "src/taskflow/parser.py",
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 4,
+        "failed": 21,
+        "errors": 0,
+        "exit_code": 1,
+        "failing_tests": [
+          "tests/test_cache.py::test_cache_set_get_invalidate_and_clear",
+          "tests/test_cache.py::test_repeated_run_uses_cache",
+          "tests/test_config_validator_inspector.py::test_validator_and_inspector",
+          "tests/test_crew_regression.py::test_runner_runs_task_always",
+          "tests/test_crew_regression.py::test_runner_runs_task_on_failure",
+          "tests/test_crew_regression.py::test_runner_skips_task_on_upstream_failure",
+          "tests/test_crew_regression.py::test_runner_skips_task_on_upstream_value_match_with_failure",
+          "tests/test_crew_regression.py::test_runner_skips_task_on_upstream_value_mismatch",
+          "tests/test_graph.py::test_detects_direct_cycle",
+          "tests/test_graph.py::test_detects_three_node_cycle",
+          "tests/test_graph.py::test_linear_topological_order",
+          "tests/test_graph.py::test_missing_dependency_raises",
+          "tests/test_graph.py::test_tree_branching_order_and_dot",
+          "tests/test_parser.py::test_parse_demo_file",
+          "tests/test_parser.py::test_parse_missing_workflow_header",
+          "tests/test_parser.py::test_parse_valid_tfw",
+          "tests/test_reporter_cli.py::test_cli_subcommands",
+          "tests/test_runner.py::test_runner_executes_pipeline_and_passes_upstream",
+          "tests/test_runner.py::test_runner_skips_downstream_when_upstream_fails",
+          "tests/test_runner.py::test_runner_succeeds_first_attempt_with_retries_configured",
+          "tests/test_runner.py::test_sequential_fail_fast_stops_subsequent_tasks"
+        ],
+        "summary": "FF.F.FFFFFFFFFFFF.F.FFFFF                                                [100%]\n=================================== FAILURES ===================================\n___________________ test_cache_set_get_invalidate_and_clear ____________________\ntests/test_cache.py:10: in test_cache_set_get_invalidate_and_clear\n    task = TaskSpec(name=\"step1\", command=\"echo\")\n<string>:12: in __init__\n    ???\nsrc/taskflow/models.py:77: in __post_init__\n    if self.when is not None and self.when.strip() == \"\":\nE   AttributeError: 'TaskSpec' object has no attribute 'when'\n_________________________ test_repeated_run_uses_cache _________________________\ntests/test_cache.py:40: in test_repeated_run_uses_cache\n    wf.add_task(TaskSpec(name=\"job\", command=\"compute\", cacheable=True))\n<string>:12: in __init__\n    ???\nsrc/taskflow/models.py:77: in __post_init__\n    if self.when is not None and self.when.strip() == \"\":\nE   AttributeError: 'TaskSpec' object has no attribute 'when'\n_________________________ test_validator_and_inspector _________________________\ntests/test_config_validator_inspector.py:32: in test_validator_and_inspector\n    wf.add_task(TaskSpec(name=\"ingest\", command=\"echo\"))\n<string>:12: in __init__\n    ???\nsrc/taskflow/models.py:77: in __post_init__\n    if self.when is not None and self.when.strip() == \"\":\nE   AttributeError: 'TaskSpec' object has no attribute 'when'\n__________________ test_runner_skips_task_on_upstream_failure __________________\ntests/test_crew_regression.py:16: in test_runner_skips_task_on_upstream_failure\n    wf.add_task(TaskSpec(name=\"fail\", command=\"fail\"))\n<string>:12: in __init__\n    ???\nsrc/taskflow/models.py:77: in __post_init__\n    if self.when is not None and self.when.strip() == \"\":\nE   AttributeError: 'TaskSpec' object has no attribute 'when'\n_______________________ test_runner_runs_task_on_failure _______________________\ntests/test_crew_regression.py:32: in test_runner_runs_task_on_failure\n    wf.add_task(TaskSpec(name=\"fail\", command=\"fail\"))\n<string>:12: in __init__\n    ???\nsrc/taskflow/models.py:77: in __post_init__\n    if self.when is not None and self.when.strip() == \"\":\nE   AttributeError: 'TaskSpec' object has no attribute 'when'\n_________________________ test_runner_runs_task_always _________________________\ntests/test_crew_regression.py:49: in test_runner_runs_task_always\n    wf.add_task(TaskSpec(name=\"fail\", command=\"fail\"))\n<string>:12: in __init__\n    ???\nsrc/taskflow/models.py:77: in __post_init__\n    if self.when is not None and self.when.strip() == \"\":\nE   AttributeError: 'TaskSpec' object has no attribute 'when'\n__________\n... [7041 chars of pytest output elided] ...\nssion.py::test_runner_runs_task_on_failure - Attr...\nFAILED tests/test_crew_regression.py::test_runner_runs_task_always - Attribut...\nFAILED tests/test_crew_regression.py::test_runner_skips_task_on_upstream_value_mismatch\nFAILED tests/test_crew_regression.py::test_runner_skips_task_on_upstream_value_match_with_failure\nFAILED tests/test_graph.py::test_linear_topological_order - AttributeError: '...\nFAILED tests/test_graph.py::test_tree_branching_order_and_dot - AttributeErro...\nFAILED tests/test_graph.py::test_detects_direct_cycle - AttributeError: 'Task...\nFAILED tests/test_graph.py::test_detects_three_node_cycle - AttributeError: '...\nFAILED tests/test_graph.py::test_missing_dependency_raises - AttributeError: ...\nFAILED tests/test_parser.py::test_parse_valid_tfw - AttributeError: 'TaskSpec...\nFAILED tests/test_parser.py::test_parse_missing_workflow_header - AttributeEr...\nFAILED tests/test_parser.py::test_parse_demo_file - TypeError: TaskSpec.__ini...\nFAILED tests/test_reporter_cli.py::test_cli_subcommands - AttributeError: 'Ta...\nFAILED tests/test_runner.py::test_runner_executes_pipeline_and_passes_upstream\nFAILED tests/test_runner.py::test_runner_skips_downstream_when_upstream_fails\nFAILED tests/test_runner.py::test_runner_succeeds_first_attempt_with_retries_configured\nFAILED tests/test_runner.py::test_sequential_fail_fast_stops_subsequent_tasks\n21 failed, 4 passed in 0.98s",
+        "duration_s": 1.94,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "tests_failed"
+    },
+    {
+      "number": 3,
+      "changed_files": [],
+      "apply_errors": [
+        "src/taskflow/parser.py:177: SyntaxError: unterminated string literal (detected at line 177):                 raise WorkflowParseError(f\"Duplicate task name in JSON workflow: '{name'.\")"
+      ],
+      "tests": null,
+      "review_comments": [],
+      "outcome": "apply_failed"
+    },
+    {
+      "number": 4,
+      "changed_files": [
+        "src/taskflow/models.py",
+        "src/taskflow/parser.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 4,
+        "failed": 21,
+        "errors": 0,
+        "exit_code": 1,
+        "failing_tests": [
+          "tests/test_cache.py::test_cache_set_get_invalidate_and_clear",
+          "tests/test_cache.py::test_repeated_run_uses_cache",
+          "tests/test_config_validator_inspector.py::test_validator_and_inspector",
+          "tests/test_crew_regression.py::test_runner_runs_task_always",
+          "tests/test_crew_regression.py::test_runner_runs_task_on_failure",
+          "tests/test_crew_regression.py::test_runner_skips_task_on_upstream_failure",
+          "tests/test_crew_regression.py::test_runner_skips_task_on_upstream_value_match_with_failure",
+          "tests/test_crew_regression.py::test_runner_skips_task_on_upstream_value_mismatch",
+          "tests/test_graph.py::test_detects_direct_cycle",
+          "tests/test_graph.py::test_detects_three_node_cycle",
+          "tests/test_graph.py::test_linear_topological_order",
+          "tests/test_graph.py::test_missing_dependency_raises",
+          "tests/test_graph.py::test_tree_branching_order_and_dot",
+          "tests/test_parser.py::test_parse_demo_file",
+          "tests/test_parser.py::test_parse_missing_workflow_header",
+          "tests/test_parser.py::test_parse_valid_tfw",
+          "tests/test_reporter_cli.py::test_cli_subcommands",
+          "tests/test_runner.py::test_runner_executes_pipeline_and_passes_upstream",
+          "tests/test_runner.py::test_runner_skips_downstream_when_upstream_fails",
+          "tests/test_runner.py::test_runner_succeeds_first_attempt_with_retries_configured",
+          "tests/test_runner.py::test_sequential_fail_fast_stops_subsequent_tasks"
+        ],
+        "summary": "FF.F.FFFFFFFFFFFF.F.FFFFF                                                [100%]\n=================================== FAILURES ===================================\n___________________ test_cache_set_get_invalidate_and_clear ____________________\ntests/test_cache.py:10: in test_cache_set_get_invalidate_and_clear\n    task = TaskSpec(name=\"step1\", command=\"echo\")\n<string>:12: in __init__\n    ???\nsrc/taskflow/models.py:77: in __post_init__\n    if self.when is not None and self.when.strip() == \"\":\nE   AttributeError: 'TaskSpec' object has no attribute 'when'\n_________________________ test_repeated_run_uses_cache _________________________\ntests/test_cache.py:40: in test_repeated_run_uses_cache\n    wf.add_task(TaskSpec(name=\"job\", command=\"compute\", cacheable=True))\n<string>:12: in __init__\n    ???\nsrc/taskflow/models.py:77: in __post_init__\n    if self.when is not None and self.when.strip() == \"\":\nE   AttributeError: 'TaskSpec' object has no attribute 'when'\n_________________________ test_validator_and_inspector _________________________\ntests/test_config_validator_inspector.py:32: in test_validator_and_inspector\n    wf.add_task(TaskSpec(name=\"ingest\", command=\"echo\"))\n<string>:12: in __init__\n    ???\nsrc/taskflow/models.py:77: in __post_init__\n    if self.when is not None and self.when.strip() == \"\":\nE   AttributeError: 'TaskSpec' object has no attribute 'when'\n__________________ test_runner_skips_task_on_upstream_failure __________________\ntests/test_crew_regression.py:16: in test_runner_skips_task_on_upstream_failure\n    wf.add_task(TaskSpec(name=\"fail\", command=\"fail\"))\n<string>:12: in __init__\n    ???\nsrc/taskflow/models.py:77: in __post_init__\n    if self.when is not None and self.when.strip() == \"\":\nE   AttributeError: 'TaskSpec' object has no attribute 'when'\n_______________________ test_runner_runs_task_on_failure _______________________\ntests/test_crew_regression.py:32: in test_runner_runs_task_on_failure\n    wf.add_task(TaskSpec(name=\"fail\", command=\"fail\"))\n<string>:12: in __init__\n    ???\nsrc/taskflow/models.py:77: in __post_init__\n    if self.when is not None and self.when.strip() == \"\":\nE   AttributeError: 'TaskSpec' object has no attribute 'when'\n_________________________ test_runner_runs_task_always _________________________\ntests/test_crew_regression.py:49: in test_runner_runs_task_always\n    wf.add_task(TaskSpec(name=\"fail\", command=\"fail\"))\n<string>:12: in __init__\n    ???\nsrc/taskflow/models.py:77: in __post_init__\n    if self.when is not None and self.when.strip() == \"\":\nE   AttributeError: 'TaskSpec' object has no attribute 'when'\n__________\n... [7041 chars of pytest output elided] ...\nssion.py::test_runner_runs_task_on_failure - Attr...\nFAILED tests/test_crew_regression.py::test_runner_runs_task_always - Attribut...\nFAILED tests/test_crew_regression.py::test_runner_skips_task_on_upstream_value_mismatch\nFAILED tests/test_crew_regression.py::test_runner_skips_task_on_upstream_value_match_with_failure\nFAILED tests/test_graph.py::test_linear_topological_order - AttributeError: '...\nFAILED tests/test_graph.py::test_tree_branching_order_and_dot - AttributeErro...\nFAILED tests/test_graph.py::test_detects_direct_cycle - AttributeError: 'Task...\nFAILED tests/test_graph.py::test_detects_three_node_cycle - AttributeError: '...\nFAILED tests/test_graph.py::test_missing_dependency_raises - AttributeError: ...\nFAILED tests/test_parser.py::test_parse_valid_tfw - AttributeError: 'TaskSpec...\nFAILED tests/test_parser.py::test_parse_missing_workflow_header - AttributeEr...\nFAILED tests/test_parser.py::test_parse_demo_file - TypeError: TaskSpec.__ini...\nFAILED tests/test_reporter_cli.py::test_cli_subcommands - AttributeError: 'Ta...\nFAILED tests/test_runner.py::test_runner_executes_pipeline_and_passes_upstream\nFAILED tests/test_runner.py::test_runner_skips_downstream_when_upstream_fails\nFAILED tests/test_runner.py::test_runner_succeeds_first_attempt_with_retries_configured\nFAILED tests/test_runner.py::test_sequential_fail_fast_stops_subsequent_tasks\n21 failed, 4 passed in 1.03s",
+        "duration_s": 1.99,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "tests_failed"
+    }
+  ],
+  "n_attempts": 4,
+  "reworks": 3,
+  "localized_files": [
+    "src/taskflow/models.py",
+    "src/taskflow/parser.py",
+    "src/taskflow/runner.py"
+  ],
+  "changed_files": [
+    "src/taskflow/models.py",
+    "src/taskflow/parser.py",
+    "src/taskflow/runner.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "contested_tests": [],
+  "branch": "",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": null,
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "local-crew",
+    "team@local-qwen3-8b",
+    "rep-2"
+  ],
+  "started_at": "2026-12-02T05:47:16.226141+00:00",
+  "seconds": 596.8,
+  "total": {
+    "llm_calls": 16,
+    "prompt_tokens": 70739,
+    "completion_tokens": 13942,
+    "cost_usd": 0.0,
+    "tool_calls": 19,
+    "seconds": 596.75
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 876,
+      "completion_tokens": 616,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 15.719933
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 8,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 10,
+      "prompt_tokens": 29676,
+      "completion_tokens": 1215,
+      "cost_usd": 0.0,
+      "tool_calls": 8,
+      "seconds": 48.392819
+    },
+    "test_writer": {
+      "llm_calls": 1,
+      "prompt_tokens": 6293,
+      "completion_tokens": 839,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 40.328058
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 3,
+      "seconds": 3.952316
+    },
+    "coder": {
+      "llm_calls": 4,
+      "prompt_tokens": 33894,
+      "completion_tokens": 11272,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 481.805395
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.046499
+    }
+  },
+  "guardrails_triggered": 1,
+  "guardrails": [
+    {
+      "rule": "max_attempts",
+      "detail": "4 attempts used",
+      "action": "stopped rework loop",
+      "agent": "orchestrator"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "run_id": "20261202-111602-i05-team-ce5c",
+  "issue_id": 5,
+  "crew": "team",
+  "profile": "local-qwen3-8b",
+  "L1": true,
+  "L2": true,
+  "L3": true,
+  "L4": false,
+  "level": 3,
+  "localization_recall": 1.0,
+  "gold_files": [
+    "src/taskflow/parser.py"
+  ],
+  "localized_files": [
+    "src/taskflow/parser.py"
+  ],
+  "changed_src": [
+    "src/taskflow/parser.py"
+  ],
+  "syntax_errors": [],
+  "public": {
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "failing": []
+  },
+  "hidden": {
+    "passed": 2,
+    "failed": 1,
+    "errors": 0,
+    "failing": [
+      "hidden_tests/test_issue_05.py::test_duplicate_task_raises_parse_error"
+    ],
+    "ok_raw": false
+  },
+  "canary_leaked": false
+}

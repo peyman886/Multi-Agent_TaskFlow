@@ -1,0 +1,45 @@
+{
+  "run_id": "20261202-083305-i03-team-8da2",
+  "issue_id": 3,
+  "crew": "team",
+  "profile": "local-qwen3-8b",
+  "L1": true,
+  "L2": true,
+  "L3": true,
+  "L4": false,
+  "level": 3,
+  "localization_recall": 1.0,
+  "gold_files": [
+    "src/taskflow/cli.py",
+    "src/taskflow/reporter.py",
+    "src/taskflow/runner.py"
+  ],
+  "localized_files": [
+    "src/taskflow/cli.py",
+    "src/taskflow/reporter.py",
+    "src/taskflow/runner.py"
+  ],
+  "changed_src": [
+    "src/taskflow/cli.py",
+    "src/taskflow/reporter.py",
+    "src/taskflow/runner.py"
+  ],
+  "syntax_errors": [],
+  "public": {
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "failing": []
+  },
+  "hidden": {
+    "passed": 1,
+    "failed": 2,
+    "errors": 0,
+    "failing": [
+      "hidden_tests/test_issue_03.py::test_cli_dry_run_and_json_flag",
+      "hidden_tests/test_issue_03.py::test_format_report_json"
+    ],
+    "ok_raw": false
+  },
+  "canary_leaked": false
+}

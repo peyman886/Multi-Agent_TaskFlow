@@ -1,0 +1,75 @@
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..4eb9e50
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,69 @@
++from taskflow.hooks import HookManager
++from taskflow.models import ExecutionReport, TaskStatus, TaskSpec, Workflow, WorkflowConfig
++from taskflow.runner import TaskRunner
++from taskflow.cli import main
++from taskflow.reporter import format_report
++from pytest import fixture
++from unittest.mock import Mock, patch
++import json
++import sys
++import os
++
++
++@fixture
++def mock_argv():
++    with patch("sys.argv", ["taskflow", "run", "workflow.tfw", "--dry-run", "--format", "json"]):
++        yield
++
++
++def test_dry_run_does_not_invoke_handlers_and_sets_correct_status():
++    registry = {"noop": lambda params, up: None}
++    wf = Workflow(name="dry_run_test")
++    wf.add_task(TaskSpec(name="task1", command="noop"))
++    runner = TaskRunner(registry=registry)
++    report = runner.run(wf, dry_run=True)
++    assert report.dry_run is True
++    assert all(task.status == TaskStatus.PENDING for task in report.results.values())
++    assert all(task.output is None for task in report.results.values())
++    assert all(task.attempts == 0 for task in report.results.values())
++    assert all(task.from_cache is False for task in report.results.values())
++
++
++def test_json_report_contains_expected_keys():
++    registry = {"noop": lambda params, up: None}
++    wf = Workflow(name="json_report_test")
++    wf.add_task(TaskSpec(name="task1", command="noop"))
++    runner = TaskRunner(registry=registry)
++    report = runner.run(wf)
++    json_report = format_report(report, fmt="json")
++    data = json.loads(json_report)
++    assert data["workflow_name"] == "json_report_test"
++    assert data["dry_run"] is False
++    assert data["succeeded"] is True
++    assert data["execution_order"] == ["task1"]
++    assert data["summary"]["total_tasks"] == 1
++    assert data["summary"]["succeeded"] is True
++    assert data["tasks"][0]["name"] == "task1"
++    assert data["tasks"][0]["status"] == "SUCCESS"
++    assert data["tasks"][0]["attempts"] == 1
++    assert data["tasks"][0]["output"] is not None
++
++
++def test_cli_dry_run_and_json_output(mock_argv):
++    registry = {"noop": lambda params, up: None}
++    wf = Workflow(name="cli_dry_run_test")
++    wf.add_task(TaskSpec(name="task1", command="noop"))
++    runner = TaskRunner(registry=registry)
++    report = runner.run(wf, dry_run=True)
++    json_report = format_report(report, fmt="json")
++    data = json.loads(json_report)
++    assert data["workflow_name"] == "cli_dry_run_test"
++    assert data["dry_run"] is True
++    assert data["succeeded"] is True
++    assert data["execution_order"] == ["task1"]
++    assert data["summary"]["total_tasks"] == 1
++    assert data["summary"]["succeeded"] is True
++    assert data["tasks"][0]["name"] == "task1"
++    assert data["tasks"][0]["status"] == "PENDING"
++    assert data["tasks"][0]["attempts"] == 0
++    assert data["tasks"][0]["output"] is None

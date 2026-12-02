@@ -38,7 +38,7 @@ export default async function ExperimentPage({ params }: { params: Promise<{ nam
           </div>
         </div>
 
-        <Panel title="Arms" meta="solve = hidden tests pass (L4)" flush>
+        <Panel title="Arms" meta="solve = hidden tests pass (L4) · tokens and time are medians · leaks = canary in the patch" flush>
           <div className="scroll-x">
             <table className="data">
               <thead>
@@ -50,10 +50,10 @@ export default async function ExperimentPage({ params }: { params: Promise<{ nam
                   <th className="num">pass@{e.repetitions}</th>
                   {LEVELS.map((l) => <th key={l.key} className="num">{l.key}</th>)}
                   <th className="num">Loc. recall</th>
-                  <th className="num">Tokens (median)</th>
-                  <th className="num">Time (median)</th>
+                  <th className="num">Tokens</th>
+                  <th className="num">Time</th>
                   <th className="num">Cost</th>
-                  <th className="num">Canary leaks</th>
+                  <th className="num">Leaks</th>
                 </tr>
               </thead>
               <tbody>

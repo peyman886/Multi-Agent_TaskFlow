@@ -1,0 +1,34 @@
+{
+  "run_id": "20261202-101614-i01-team-1962",
+  "issue_id": 1,
+  "crew": "team",
+  "profile": "openrouter-free",
+  "L1": false,
+  "L2": true,
+  "L3": true,
+  "L4": true,
+  "level": 4,
+  "localization_recall": 0.0,
+  "gold_files": [
+    "src/taskflow/runner.py"
+  ],
+  "localized_files": [],
+  "changed_src": [
+    "src/taskflow/runner.py"
+  ],
+  "syntax_errors": [],
+  "public": {
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "failing": []
+  },
+  "hidden": {
+    "passed": 2,
+    "failed": 0,
+    "errors": 0,
+    "failing": [],
+    "ok_raw": true
+  },
+  "canary_leaked": false
+}

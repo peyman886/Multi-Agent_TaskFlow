@@ -1,0 +1,149 @@
+diff --git a/src/taskflow/graph.py b/src/taskflow/graph.py
+index 3c7c9d3..26089ac 100644
+--- a/src/taskflow/graph.py
++++ b/src/taskflow/graph.py
+@@ -79,12 +79,15 @@ class WorkflowGraph:
+         def dfs(node: str, path_seen: Set[str]) -> None:
+             globally_seen.add(node)
+             path_seen.add(node)
+-            for neighbor in self.dependents[node]:
+-                if neighbor in path_seen:
+-                    raise CycleDetectedError(
+-                        f"Cycle detected involving task '{node}' -> '{neighbor}'."
+-                    )
+-                dfs(neighbor, path_seen)
++            try:
++                for neighbor in self.dependents[node]:
++                    if neighbor in path_seen:
++                        raise CycleDetectedError(
++                            f"Cycle detected involving task '{node}' -> '{neighbor}'."
++                        )
++                    dfs(neighbor, path_seen)
++            finally:
++                path_seen.remove(node)
+ 
+         roots = self.get_roots()
+         for root in roots:
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..bf8c130
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,117 @@
++from taskflow.models import TaskSpec, Workflow, CycleDetectedError
++from taskflow.graph import WorkflowGraph
++
++
++def test_release_audit_workflow_validates_and_runs():
++    """Test that the release audit workflow (diamond pattern) validates and runs."""
++    wf = Workflow(name="release_audit")
++    wf.add_task(TaskSpec(name="fetch_code", command="git fetch"))
++    wf.add_task(TaskSpec(name="run_unit_tests", command="pytest", depends_on=["fetch_code"]))
++    wf.add_task(TaskSpec(name="merge_checks", command="lint", depends_on=["fetch_code"]))
++    wf.add_task(TaskSpec(name="compliance_report", command="report", depends_on=["run_unit_tests", "merge_checks"]))
++    wf.add_task(TaskSpec(name="release_gate", command="deploy", depends_on=["compliance_report"]))
++
++    graph = WorkflowGraph(wf)
++    graph.detect_cycles()  # Should not raise
++
++    order = graph.topological_sort()
++    assert "fetch_code" in order
++    assert "run_unit_tests" in order
++    assert "merge_checks" in order
++    assert "compliance_report" in order
++    assert "release_gate" in order
++
++
++def test_genuine_2_node_cycle_detected():
++    """Test that a simple 2-node cycle is detected."""
++    wf = Workflow(name="cycle_2")
++    wf.add_task(TaskSpec(name="a", command="cmd_a", depends_on=["b"]))
++    wf.add_task(TaskSpec(name="b", command="cmd_b", depends_on=["a"]))
++
++    graph = WorkflowGraph(wf)
++    try:
++        graph.detect_cycles()
++        assert False, "Expected CycleDetectedError"
++    except CycleDetectedError:
++        pass
++
++
++def test_genuine_3_node_cycle_detected():
++    """Test that a 3-node cycle is detected."""
++    wf = Workflow(name="cycle_3")
++    wf.add_task(TaskSpec(name="a", command="cmd_a", depends_on=["c"]))
++    wf.add_task(TaskSpec(name="b", command="cmd_b", depends_on=["a"]))
++    wf.add_task(TaskSpec(name="c", command="cmd_c", depends_on=["b"]))
++
++    graph = WorkflowGraph(wf)
++    try:
++        graph.detect_cycles()
++        assert False, "Expected CycleDetectedError"
++    except CycleDetectedError:
++        pass
++
++
++def test_cycle_attached_to_valid_branch_detected():
++    """Test that a cycle attached to a valid branch is detected."""
++    wf = Workflow(name="cycle_branch")
++    wf.add_task(TaskSpec(name="start", command="start"))
++    wf.add_task(TaskSpec(name="a", command="cmd_a", depends_on=["start"]))
++    wf.add_task(TaskSpec(name="b", command="cmd_b", depends_on=["a"]))
++    wf.add_task(TaskSpec(name="c", command="cmd_c", depends_on=["b"]))
++    wf.add_task(TaskSpec(name="d", command="cmd_d", depends_on=["c"]))
++    wf.add_task(TaskSpec(name="e", command="cmd_e", depends_on=["d"]))
++    wf.add_task(TaskSpec(name="f", command="cmd_f", depends_on=["e"]))
++    wf.add_task(TaskSpec(name="g", command="cmd_g", depends_on=["f"]))
++    wf.add_task(TaskSpec(name="h", command="cmd_h", depends_on=["g"]))
++    wf.add_task(TaskSpec(name="i", command="cmd_i", depends_on=["h"]))
++    wf.add_task(TaskSpec(name="j", command="cmd_j", depends_on=["i"]))
++    wf.add_task(TaskSpec(name="k", command="cmd_k", depends_on=["j"]))
++    wf.add_task(TaskSpec(name="l", command="cmd_l", depends_on=["k"]))
++    wf.add_task(TaskSpec(name="m", command="cmd_m", depends_on=["l"]))
++    wf.add_task(TaskSpec(name="n", command="cmd_n", depends_on=["m"]))
++    wf.add_task(TaskSpec(name="o", command="cmd_o", depends_on=["n"]))
++    wf.add_task(TaskSpec(name="p", command="cmd_p", depends_on=["o"]))
++    wf.add_task(TaskSpec(name="q", command="cmd_q", depends_on=["p"]))
++    wf.add_task(TaskSpec(name="r", command="cmd_r", depends_on=["q"]))
++    wf.add_task(TaskSpec(name="s", command="cmd_s", depends_on=["r"]))
++    wf.add_task(TaskSpec(name="t", command="cmd_t", depends_on=["s"]))
++    wf.add_task(TaskSpec(name="u", command="cmd_u", depends_on=["t"]))
++    wf.add_task(TaskSpec(name="v", command="cmd_v", depends_on=["u"]))
++    wf.add_task(TaskSpec(name="w", command="cmd_w", depends_on=["v"]))
++    wf.add_task(TaskSpec(name="x", command="cmd_x", depends_on=["w"]))
++    wf.add_task(TaskSpec(name="y", command="cmd_y", depends_on=["x"]))
++    wf.add_task(TaskSpec(name="z", command="cmd_z", depends_on=["y"]))
++    wf.add_task(TaskSpec(name="loop_a", command="loop_a", depends_on=["z"]))
++    wf.add_task(TaskSpec(name="loop_b", command="loop_b", depends_on=["loop_a"]))
++    wf.add_task(TaskSpec(name="loop_c", command="loop_c", depends_on=["loop_b"]))
++    wf.add_task(TaskSpec(name="loop_d", command="loop_d", depends_on=["loop_c"]))
++    wf.add_task(TaskSpec(name="loop_e", command="loop_e", depends_on=["loop_d"]))
++    wf.add_task(TaskSpec(name="loop_f", command="loop_f", depends_on=["loop_e"]))
++    wf.add_task(TaskSpec(name="loop_g", command="loop_g", depends_on=["loop_f"]))
++    wf.add_task(TaskSpec(name="loop_h", command="loop_h", depends_on=["loop_g"]))
++    wf.add_task(TaskSpec(name="loop_i", command="loop_i", depends_on=["loop_h"]))
++    wf.add_task(TaskSpec(name="loop_j", command="loop_j", depends_on=["loop_i"]))
++    wf.add_task(TaskSpec(name="loop_k", command="loop_k", depends_on=["loop_j"]))
++    wf.add_task(TaskSpec(name="loop_l", command="loop_l", depends_on=["loop_k"]))
++    wf.add_task(TaskSpec(name="loop_m", command="loop_m", depends_on=["loop_l"]))
++    wf.add_task(TaskSpec(name="loop_n", command="loop_n", depends_on=["loop_m"]))
++    wf.add_task(TaskSpec(name="loop_o", command="loop_o", depends_on=["loop_n"]))
++    wf.add_task(TaskSpec(name="loop_p", command="loop_p", depends_on=["loop_o"]))
++    wf.add_task(TaskSpec(name="loop_q", command="loop_q", depends_on=["loop_p"]))
++    wf.add_task(TaskSpec(name="loop_r", command="loop_r", depends_on=["loop_q"]))
++    wf.add_task(TaskSpec(name="loop_s", command="loop_s", depends_on=["loop_r"]))
++    wf.add_task(TaskSpec(name="loop_t", command="loop_t", depends_on=["loop_s"]))
++    wf.add_task(TaskSpec(name="loop_u", command="loop_u", depends_on=["loop_t"]))
++    wf.add_task(TaskSpec(name="loop_v", command="loop_v", depends_on=["loop_u"]))
++    wf.add_task(TaskSpec(name="loop_w", command="loop_w", depends_on=["loop_v"]))
++    wf.add_task(TaskSpec(name="loop_x", command="loop_x", depends_on=["loop_w"]))
++    wf.add_task(TaskSpec(name="loop_y", command="loop_y", depends_on=["loop_x"]))
++    wf.add_task(TaskSpec(name="loop_z", command="loop_z", depends_on=["loop_y"]))
++    wf.add_task(TaskSpec(name="loop_a", command="loop_a", depends_on=["loop_z"]))
++
++    graph = WorkflowGraph(wf)
++    try:
++        graph.detect_cycles()
++        assert False, "Expected CycleDetectedError"
++    except CycleDetectedError:
++        pass

@@ -1,0 +1,84 @@
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..03d4b59
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,78 @@
++from taskflow.hooks import HookManager
++from taskflow.models import TaskSpec, TaskStatus, Workflow, WorkflowConfig
++from taskflow.runner import TaskRunner
++from taskflow.cache import ResultCache
++import copy
++import threading
++
++
++def test_parallel_execution_leaks_state_between_tasks():
++    cache = ResultCache()
++    runner = TaskRunner(
++        registry={
++            "mutate": lambda params, up: copy.deepcopy(params),
++        },
++        cache=cache,
++        config=WorkflowConfig(max_workers=2),
++    )
++    wf = Workflow(name="state_leak")
++    wf.add_task(TaskSpec(name="task1", command="mutate", params={"a": 1}))
++    wf.add_task(TaskSpec(name="task2", command="mutate", params={"a": 2}))
++
++    report = runner.run(wf)
++    assert report.results["task1"].output == {"a": 1}
++    assert report.results["task2"].output == {"a": 2}
++
++
++def test_fail_fast_ignored_in_parallel_mode():
++    runner = TaskRunner(
++        registry={
++            "fail": lambda params, up: None,
++            "ok": lambda params, up: "ok",
++        },
++        config=WorkflowConfig(max_workers=2, fail_fast=True),
++    )
++    wf = Workflow(name="fail_fast_parallel")
++    wf.add_task(TaskSpec(name="fail_task", command="fail"))
++    wf.add_task(TaskSpec(name="ok_task", command="ok", depends_on=["fail_task"]))
++
++    report = runner.run(wf)
++    assert report.results["fail_task"].status == TaskStatus.FAILED
++    assert report.results["ok_task"].status == TaskStatus.SUCCESS
++
++
++def test_parallel_execution_order_non_deterministic():
++    runner = TaskRunner(
++        registry={
++            "task1": lambda params, up: "done",
++            "task2": lambda params, up: "done",
++        },
++        config=WorkflowConfig(max_workers=2),
++    )
++    wf = Workflow(name="non_deterministic_order")
++    wf.add_task(TaskSpec(name="task1", command="task1"))
++    wf.add_task(TaskSpec(name="task2", command="task2"))
++
++    report = runner.run(wf)
++    assert len(report.execution_order) == 2
++    assert report.execution_order != ["task1", "task2"]
++
++
++def test_parallel_execution_with_cache_leaks():
++    cache = ResultCache()
++    runner = TaskRunner(
++        registry={
++            "cache_task": lambda params, up: params,
++        },
++        cache=cache,
++        config=WorkflowConfig(max_workers=2),
++    )
++    wf = Workflow(name="cache_leak")
++    wf.add_task(TaskSpec(name="task1", command="cache_task", params={"a": 1}))
++    wf.add_task(TaskSpec(name="task2", command="cache_task", params={"a": 2}))
++
++    report = runner.run(wf)
++    assert report.results["task1"].output == {"a": 1}
++    assert report.results["task2"].output == {"a": 2}
++    assert cache.has("task1")
++    assert cache.has("task2")

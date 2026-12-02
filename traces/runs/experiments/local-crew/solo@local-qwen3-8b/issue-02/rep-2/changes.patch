@@ -1,0 +1,70 @@
+diff --git a/src/taskflow/cache.py b/src/taskflow/cache.py
+index 4b2f2cc..5421ba3 100644
+--- a/src/taskflow/cache.py
++++ b/src/taskflow/cache.py
+@@ -31,7 +31,11 @@ class ResultCache:
+         `upstream_outputs` is accepted as an optional mapping of upstream
+         task names to their produced outputs.
+         """
+-        payload = f"{task.name}:{task.command}"
++        payload = json.dumps(
++            {"task": task, "upstream_outputs": upstream_outputs},
++            sort_keys=True,
++            default=str,
++        )
+         return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
+ 
+     def has(self, key: str) -> bool:
+diff --git a/src/taskflow/runner.py b/src/taskflow/runner.py
+index e256b8a..8023189 100644
+--- a/src/taskflow/runner.py
++++ b/src/taskflow/runner.py
+@@ -124,28 +124,26 @@ class TaskRunner:
+             {"task_name": task.name, "command": task.command},
+         )
+ 
+-        cache_key: Optional[str] = None
+-        if self.cache is not None and self.config.enable_cache and task.cacheable:
+-            cache_key = self.cache.compute_key(task)
+-            if self.cache.has(cache_key):
+-                cached_val = self.cache.get(cache_key)
+-                self.hooks.emit(
+-                    HookEvent.ON_CACHE_HIT,
+-                    {"task_name": task.name, "cache_key": cache_key},
+-                )
+-                result = TaskResult(
+-                    task_name=task.name,
+-                    status=TaskStatus.CACHED,
+-                    output=cached_val,
+-                    attempts=0,
+-                    duration_ms=0.0,
+-                    from_cache=True,
+-                )
+-                self.hooks.emit(
+-                    HookEvent.AFTER_TASK,
+-                    {"task_name": task.name, "status": result.status.value},
+-                )
+-                return result
++        cache_key = self.cache.compute_key(task, upstream_outputs=upstream_outputs)
++        if self.cache.has(cache_key):
++            cached_val = self.cache.get(cache_key)
++            self.hooks.emit(
++                HookEvent.ON_CACHE_HIT,
++                {"task_name": task.name, "cache_key": cache_key},
++            )
++            result = TaskResult(
++                task_name=task.name,
++                status=TaskStatus.CACHED,
++                output=cached_val,
++                attempts=0,
++                duration_ms=0.0,
++                from_cache=True,
++            )
++            self.hooks.emit(
++                HookEvent.AFTER_TASK,
++                {"task_name": task.name, "status": result.status.value},
++            )
++            return result
+ 
+         result = self._execute_with_retries(task, upstream_outputs)
+ 

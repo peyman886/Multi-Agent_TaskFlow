@@ -1,0 +1,97 @@
+diff --git a/src/taskflow/parser.py b/src/taskflow/parser.py
+index 94e088d..faf43d5 100644
+--- a/src/taskflow/parser.py
++++ b/src/taskflow/parser.py
+@@ -67,13 +67,22 @@ def parse_workflow(text: str) -> Workflow:
+ 
+         if stripped.startswith("workflow:"):
+             flush_task()
+-            workflow_name = stripped.split(":", 1)[1].strip()
++            # Strip inline comments and whitespace
++            line = stripped.split("#", 1)[0].strip()
++            if not line:
++                continue
++            parts = line.split(":", 1)
++            if len(parts) < 2:
++                raise WorkflowParseError(f"Line {line_no}: invalid workflow syntax '{stripped}'.")
++            workflow_name = parts[1].strip()
+             if not workflow_name:
+                 raise WorkflowParseError(f"Line {line_no}: workflow name cannot be empty.")
+             continue
+ 
+         if stripped.startswith("meta ") and current_task_name is None:
+-            assignment = stripped[len("meta ") :].strip()
++            # Strip inline comments and whitespace
++            line = stripped.split("#", 1)[0].strip()
++            assignment = line[len("meta ") :].strip()
+             if "=" not in assignment:
+                 raise WorkflowParseError(
+                     f"Line {line_no}: invalid meta syntax '{stripped}', expected 'meta key=value'."
+@@ -84,7 +93,11 @@ def parse_workflow(text: str) -> Workflow:
+ 
+         if stripped.startswith("task ") and stripped.endswith(":"):
+             flush_task()
+-            name = stripped[len("task ") : -1].strip()
++            # Strip inline comments and whitespace
++            line = stripped.split("#", 1)[0].strip()
++            if not line:
++                continue
++            name = line[len("task ") : -1].strip()
+             if not name:
+                 raise WorkflowParseError(f"Line {line_no}: task name cannot be empty.")
+             current_task_name = name
+@@ -97,7 +110,11 @@ def parse_workflow(text: str) -> Workflow:
+             )
+ 
+         if stripped.startswith("param "):
+-            assignment = stripped[len("param ") :].strip()
++            # Strip inline comments and whitespace
++            line = stripped.split("#", 1)[0].strip()
++            if not line:
++                continue
++            assignment = line[len("param ") :].strip()
+             if "=" not in assignment:
+                 raise WorkflowParseError(
+                     f"Line {line_no}: invalid param syntax '{stripped}', expected 'param key=value'."
+@@ -109,7 +126,11 @@ def parse_workflow(text: str) -> Workflow:
+         if ":" not in stripped:
+             raise WorkflowParseError(f"Line {line_no}: invalid field line '{stripped}'.")
+ 
+-        field_name, field_val = stripped.split(":", 1)
++        # Strip inline comments and whitespace
++        line = stripped.split("#", 1)[0].strip()
++        if not line:
++            continue
++        field_name, field_val = line.split(":", 1)
+         field_name = field_name.strip()
+         field_val = field_val.strip()
+ 
+@@ -149,6 +170,14 @@ def parse_workflow(text: str) -> Workflow:
+     if not workflow_name:
+         raise WorkflowParseError("Workflow definition must include a 'workflow:' header.")
+ 
++    # Check for duplicate task names
++    if len(tasks) != len(set(tasks.keys())):
++        raise WorkflowParseError("Duplicate task names found in workflow definition.")
++
++    # Check for duplicate task names
++    if len(tasks) != len(set(tasks.keys())):
++        raise WorkflowParseError("Duplicate task names found in workflow definition.")
++
+     return Workflow(name=workflow_name, tasks=tasks, metadata=metadata)
+ 
+ 
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..5cb50f1
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,8 @@
++from taskflow.parser import parse_workflow, WorkflowParseError
++from taskflow.models import Workflow
++from pathlib import Path
++
++def test_comment_in_workflow_header_is_stripped():
++    content = 'workflow: example # this is a comment\ntask example:\ncommand: echo\n'
++    workflow = parse_workflow(content)
++    assert workflow.name == 'example'

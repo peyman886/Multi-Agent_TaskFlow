@@ -1,0 +1,8 @@
+{
+  "profile": "local-qwen35-9b",
+  "model": "qwen3.5-9b",
+  "tokens_per_s": 47.2,
+  "first_token_s": 0.18,
+  "gpu_mem_mib": 5823,
+  "runs": 3
+}

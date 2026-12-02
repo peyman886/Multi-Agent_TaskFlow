@@ -218,7 +218,8 @@ def web_data() -> None:
 # ====================================================================== traces
 @app.command("export-traces")
 def export_traces(limit: int = 20000) -> None:
-    """Write the submission's traces/: every run's artefacts plus the Phoenix project's spans (JSONL)."""
+    """Write the submission's traces/: every run's artefacts plus the Phoenix project's spans (gzipped JSONL)."""
+    import gzip
     import json
 
     from phoenix.client import Client
@@ -230,9 +231,10 @@ def export_traces(limit: int = 20000) -> None:
     console.print(f"copied {collect_run_artefacts(settings)} runs → {settings.traces_dir / 'runs'}")
     client = Client(base_url=settings.phoenix_collector_endpoint)
     spans = client.spans.get_spans(project_identifier=settings.phoenix_project_name, limit=limit, timeout=120)
-    out = settings.traces_dir / "phoenix_spans.jsonl"
+    out = settings.traces_dir / "phoenix_spans.jsonl.gz"  # gzip: full prompts make the plain file ~65 MB
     lines = (json.dumps(s, ensure_ascii=False, default=str) for s in spans)
-    out.write_text(scrub("\n".join(lines), settings.root) + "\n", encoding="utf-8")
+    with gzip.open(out, "wt", encoding="utf-8") as f:
+        f.write(scrub("\n".join(lines), settings.root) + "\n")
     console.print(f"exported {len(spans)} Phoenix spans → {out}")
 
 

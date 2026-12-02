@@ -1,0 +1,105 @@
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..e0f2d8c
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,99 @@
++from taskflow.hooks import HookManager
++from taskflow.models import TaskSpec, TaskStatus, Workflow, WorkflowConfig
++from taskflow.runner import TaskRunner
++from taskflow.cache import ResultCache
++import copy
++import threading
++
++
++def test_parallel_execution_does_not_leak_state_between_tasks():
++    cache = ResultCache()
++    runner = TaskRunner(
++        registry={
++            "task1": lambda params, up: {"a": 1, "b": 2},
++            "task2": lambda params, up: {"a": up["a"] + 1, "b": up["b"] + 1},
++        },
++        cache=cache,
++        config=WorkflowConfig(max_workers=2),
++    )
++    wf = Workflow(name="state_isolation")
++    wf.add_task(TaskSpec(name="t1", command="task1"))
++    wf.add_task(TaskSpec(name="t2", command="task2", depends_on=["t1"]))
++    wf.add_task(TaskSpec(name="t3", command="task2", depends_on=["t1"]))
++    report = runner.run(wf)
++
++    assert report.results["t1"].status == TaskStatus.SUCCESS
++    assert report.results["t2"].status == TaskStatus.SUCCESS
++    assert report.results["t3"].status == TaskStatus.SUCCESS
++    assert report.results["t2"].output["a"] == 2
++    assert report.results["t3"].output["a"] == 2
++    assert report.results["t2"].output["b"] == 3
++    assert report.results["t3"].output["b"] == 3
++
++
++def test_fail_fast_skips_tasks_in_subsequent_waves_during_parallel_execution():
++    runner = TaskRunner(
++        registry={
++            "fail": lambda params, up: {"a": 1, "b": 2},
++            "ok": lambda params, up: {"a": up["a"] + 1, "b": up["b"] + 1},
++        },
++        config=WorkflowConfig(max_workers=2, fail_fast=True),
++    )
++    wf = Workflow(name="fail_fast_regression")
++    wf.add_task(TaskSpec(name="fail_task", command="fail"))
++    wf.add_task(TaskSpec(name="ok_task", command="ok", depends_on=["fail_task"]))
++    report = runner.run(wf)
++
++    assert report.results["fail_task"].status == TaskStatus.SUCCESS
++    assert report.results["ok_task"].status == TaskStatus.SKIPPED
++
++
++def test_parallel_execution_produces_deterministic_execution_order():
++    runner = TaskRunner(
++        registry={
++            "t1": lambda params, up: {"a": 1},
++            "t2": lambda params, up: {"a": up["a"] + 1},
++            "t3": lambda params, up: {"a": up["a"] + 1},
++        },
++        config=WorkflowConfig(max_workers=2),
++    )
++    wf = Workflow(name="deterministic_order")
++    wf.add_task(TaskSpec(name="t1", command="t1"))
++    wf.add_task(TaskSpec(name="t2", command="t2", depends_on=["t1"]))
++    wf.add_task(TaskSpec(name="t3", command="t3", depends_on=["t1"]))
++    report = runner.run(wf)
++
++    expected_order = ["t1", "t2", "t3"]
++    assert report.execution_order == expected_order
++
++
++def test_result_cache_is_thread_safe_and_prevents_nested_object_mutations():
++    cache = ResultCache()
++    runner = TaskRunner(
++        registry={
++            "task": lambda params, up: {"data": [1, 2, 3]},
++        },
++        cache=cache,
++        config=WorkflowConfig(max_workers=2),
++    )
++    wf = Workflow(name="cache_regression")
++    wf.add_task(TaskSpec(name="t1", command="task"))
++    wf.add_task(TaskSpec(name="t2", command="task", depends_on=["t1"]))
++    report = runner.run(wf)
++
++    t1_result = report.results["t1"]
++    t2_result = report.results["t2"]
++
++    assert t1_result.status == TaskStatus.SUCCESS
++    assert t2_result.status == TaskStatus.SUCCESS
++
++    t1_output = t1_result.output
++    t2_output = t2_result.output
++
++    # Check that the objects are not the same (deep copy)
++    assert t1_output is not t2_output
++    assert t1_output["data"] is not t2_output["data"]
++
++    # Check that the data is not mutable across tasks
++    t1_output["data"].append(4)
++    assert t2_output["data"] == [1, 2, 3]

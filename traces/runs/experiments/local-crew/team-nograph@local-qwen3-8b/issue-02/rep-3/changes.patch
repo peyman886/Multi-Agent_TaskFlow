@@ -1,0 +1,28 @@
+diff --git a/src/taskflow/cache.py b/src/taskflow/cache.py
+index 4b2f2cc..c0658bd 100644
+--- a/src/taskflow/cache.py
++++ b/src/taskflow/cache.py
+@@ -32,6 +32,10 @@ class ResultCache:
+         task names to their produced outputs.
+         """
+         payload = f"{task.name}:{task.command}"
++        if task.params:
++            payload += f":{json.dumps(task.params, sort_keys=True, default=str)}"
++        if upstream_outputs:
++            payload += f":{json.dumps(upstream_outputs, sort_keys=True, default=str)}"
+         return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
+ 
+     def has(self, key: str) -> bool:
+diff --git a/src/taskflow/runner.py b/src/taskflow/runner.py
+index e256b8a..e21706f 100644
+--- a/src/taskflow/runner.py
++++ b/src/taskflow/runner.py
+@@ -126,7 +126,7 @@ class TaskRunner:
+ 
+         cache_key: Optional[str] = None
+         if self.cache is not None and self.config.enable_cache and task.cacheable:
+-            cache_key = self.cache.compute_key(task)
++            cache_key = self.cache.compute_key(task, upstream_outputs=upstream_outputs)
+             if self.cache.has(cache_key):
+                 cached_val = self.cache.get(cache_key)
+                 self.hooks.emit(

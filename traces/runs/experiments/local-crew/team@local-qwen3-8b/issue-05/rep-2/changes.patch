@@ -1,0 +1,99 @@
+diff --git a/src/taskflow/parser.py b/src/taskflow/parser.py
+index 94e088d..2d36fce 100644
+--- a/src/taskflow/parser.py
++++ b/src/taskflow/parser.py
+@@ -80,13 +80,22 @@ def parse_workflow(text: str) -> Workflow:
+                 )
+             key, val = assignment.split("=", 1)
+             metadata[key.strip()] = _coerce_value(val)
++            # Strip inline comments from the line
++            line = stripped
++            if '#' in line:
++                line = line.split('#')[0].strip()
+             continue
+ 
+         if stripped.startswith("task ") and stripped.endswith(":"):
+             flush_task()
+-            name = stripped[len("task ") : -1].strip()
++            line = stripped
++            if '#' in line:
++                line = line.split('#')[0].strip()
++            name = line[len("task ") : -1].strip()
+             if not name:
+                 raise WorkflowParseError(f"Line {line_no}: task name cannot be empty.")
++            if name in tasks:
++                raise WorkflowParseError(f"Line {line_no}: duplicate task name '{name}' detected.")
+             current_task_name = name
+             current_fields = {"params": {}, "depends_on": [], "tags": []}
+             continue
+@@ -97,7 +106,10 @@ def parse_workflow(text: str) -> Workflow:
+             )
+ 
+         if stripped.startswith("param "):
+-            assignment = stripped[len("param ") :].strip()
++            line = stripped
++            if '#' in line:
++                line = line.split('#')[0].strip()
++            assignment = line[len("param ") :].strip()
+             if "=" not in assignment:
+                 raise WorkflowParseError(
+                     f"Line {line_no}: invalid param syntax '{stripped}', expected 'param key=value'."
+@@ -106,10 +118,13 @@ def parse_workflow(text: str) -> Workflow:
+             current_fields["params"][key.strip()] = _coerce_value(val)
+             continue
+ 
+-        if ":" not in stripped:
++        line = stripped
++        if '#' in line:
++            line = line.split('#')[0].strip()
++        if ":" not in line:
+             raise WorkflowParseError(f"Line {line_no}: invalid field line '{stripped}'.")
+ 
+-        field_name, field_val = stripped.split(":", 1)
++        field_name, field_val = line.split(":", 1)
+         field_name = field_name.strip()
+         field_val = field_val.strip()
+ 
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..f8b9cbf
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,37 @@
++from taskflow.parser import parse_workflow
++from taskflow.models import WorkflowParseError
++from pathlib import Path
++import pytest
++
++
++def test_inline_comments_are_stripped_from_param_lines():
++    content = """task example:\n  param key=value # this is a comment\n  command echo hello"""
++    workflow = parse_workflow(content)
++    task = workflow.tasks["example"]
++    assert task.params["key"] == "value"
++
++
++def test_inline_comments_are_stripped_from_key_value_fields():
++    content = """task example:\n  command echo hello # comment\n  depends_on another-task"""
++    workflow = parse_workflow(content)
++    task = workflow.tasks["example"]
++    assert task.depends_on == ["another-task"]
++
++
++def test_duplicate_task_names_raise_workflow_parse_error():
++    content = """task example:\n  command echo hello
++task example:\n  command echo world"""
++    with pytest.raises(WorkflowParseError):
++        parse_workflow(content)
++
++
++def test_duplicate_task_names_in_json_file_raise_error():
++    content = """{
++  "name": "test",
++  "tasks": [
++    {"name": "task1", "command": "cmd1"},
++    {"name": "task1", "command": "cmd2"}
++  ]
++}"""
++    with pytest.raises(WorkflowParseError):
++        parse_workflow(content)

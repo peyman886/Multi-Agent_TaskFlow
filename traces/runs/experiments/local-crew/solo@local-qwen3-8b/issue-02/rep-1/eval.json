@@ -1,0 +1,43 @@
+{
+  "run_id": "20261202-065932-i02-solo-03ba",
+  "issue_id": 2,
+  "crew": "solo",
+  "profile": "local-qwen3-8b",
+  "L1": true,
+  "L2": true,
+  "L3": false,
+  "L4": false,
+  "level": 2,
+  "localization_recall": 1.0,
+  "gold_files": [
+    "src/taskflow/cache.py",
+    "src/taskflow/runner.py"
+  ],
+  "localized_files": [
+    "src/taskflow/cache.py",
+    "src/taskflow/runner.py"
+  ],
+  "changed_src": [
+    "src/taskflow/cache.py",
+    "src/taskflow/runner.py"
+  ],
+  "syntax_errors": [],
+  "public": {
+    "passed": 19,
+    "failed": 1,
+    "errors": 0,
+    "failing": [
+      "tests/test_cache.py::test_cache_set_get_invalidate_and_clear"
+    ]
+  },
+  "hidden": {
+    "passed": 2,
+    "failed": 1,
+    "errors": 0,
+    "failing": [
+      "hidden_tests/test_issue_02.py::test_cache_key_sensitive_to_params_but_order_independent"
+    ],
+    "ok_raw": false
+  },
+  "canary_leaked": false
+}

@@ -1,0 +1,183 @@
+{
+  "run_id": "20261202-063508-i01-team-de51",
+  "issue_id": 1,
+  "crew": "team",
+  "topology": "team",
+  "profile": "local-qwen3-8b",
+  "models": {
+    "triage": "qwen3:8b",
+    "localizer": "qwen3:8b",
+    "test_writer": "qwen3:8b",
+    "coder": "qwen3:8b",
+    "reviewer": "qwen3:8b"
+  },
+  "local": {
+    "triage": true,
+    "localizer": true,
+    "test_writer": true,
+    "coder": true,
+    "reviewer": true
+  },
+  "status": "tests_failing",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 21,
+        "failed": 3,
+        "errors": 0,
+        "exit_code": 1,
+        "failing_tests": [
+          "tests/test_crew_regression.py::test_retry_emits_on_retry_event_before_each_retry",
+          "tests/test_crew_regression.py::test_retry_max_retries_1_runs_two_attempts",
+          "tests/test_crew_regression.py::test_retry_max_retries_2_runs_three_attempts"
+        ],
+        "summary": "......FFF...............                                                 [100%]\n=================================== FAILURES ===================================\n__________________ test_retry_max_retries_1_runs_two_attempts __________________\ntests/test_crew_regression.py:28: in test_retry_max_retries_1_runs_two_attempts\n    assert result.status == TaskStatus.SUCCESS\nE   AssertionError: assert <TaskStatus.FAILED: 'failed'> == <TaskStatus.S...SS: 'success'>\nE     \nE     - success\nE     + failed\n_________________ test_retry_max_retries_2_runs_three_attempts _________________\ntests/test_crew_regression.py:44: in test_retry_max_retries_2_runs_three_attempts\n    assert result.status == TaskStatus.SUCCESS\nE   AssertionError: assert <TaskStatus.FAILED: 'failed'> == <TaskStatus.S...SS: 'success'>\nE     \nE     - success\nE     + failed\n______________ test_retry_emits_on_retry_event_before_each_retry _______________\ntests/test_crew_regression.py:58: in test_retry_emits_on_retry_event_before_each_retry\n    hooks = HookManager()\nE   NameError: name 'HookManager' is not defined\n=========================== short test summary info ============================\nFAILED tests/test_crew_regression.py::test_retry_max_retries_1_runs_two_attempts\nFAILED tests/test_crew_regression.py::test_retry_max_retries_2_runs_three_attempts\nFAILED tests/test_crew_regression.py::test_retry_emits_on_retry_event_before_each_retry\n3 failed, 21 passed in 0.57s",
+        "duration_s": 1.59,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "tests_failed"
+    },
+    {
+      "number": 2,
+      "changed_files": [],
+      "apply_errors": [
+        "The edits did not change any file (SEARCH == REPLACE?)."
+      ],
+      "tests": null,
+      "review_comments": [],
+      "outcome": "apply_failed"
+    },
+    {
+      "number": 3,
+      "changed_files": [],
+      "apply_errors": [
+        "The edits did not change any file (SEARCH == REPLACE?)."
+      ],
+      "tests": null,
+      "review_comments": [],
+      "outcome": "apply_failed"
+    },
+    {
+      "number": 4,
+      "changed_files": [],
+      "apply_errors": [
+        "The edits did not change any file (SEARCH == REPLACE?)."
+      ],
+      "tests": null,
+      "review_comments": [],
+      "outcome": "apply_failed"
+    }
+  ],
+  "n_attempts": 4,
+  "reworks": 3,
+  "localized_files": [
+    "src/taskflow/runner.py"
+  ],
+  "changed_files": [
+    "src/taskflow/runner.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "branch": "",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": null,
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [],
+  "started_at": "2026-12-02T03:05:08.871569+00:00",
+  "seconds": 117.1,
+  "total": {
+    "llm_calls": 11,
+    "prompt_tokens": 37819,
+    "completion_tokens": 3641,
+    "cost_usd": 0.0,
+    "tool_calls": 13,
+    "seconds": 117.06
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 605,
+      "completion_tokens": 450,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 10.447146
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 8,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 5,
+      "prompt_tokens": 14590,
+      "completion_tokens": 590,
+      "cost_usd": 0.0,
+      "tool_calls": 3,
+      "seconds": 19.466679
+    },
+    "test_writer": {
+      "llm_calls": 1,
+      "prompt_tokens": 3288,
+      "completion_tokens": 528,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 17.017458
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 2,
+      "seconds": 1.605173
+    },
+    "coder": {
+      "llm_calls": 4,
+      "prompt_tokens": 19336,
+      "completion_tokens": 2073,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 61.481733
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.031906
+    }
+  },
+  "guardrails_triggered": 1,
+  "guardrails": [
+    {
+      "rule": "max_attempts",
+      "detail": "4 attempts used",
+      "action": "stopped rework loop",
+      "agent": "orchestrator"
+    }
+  ]
+}

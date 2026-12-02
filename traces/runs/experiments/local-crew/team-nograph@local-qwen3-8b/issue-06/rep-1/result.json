@@ -1,0 +1,207 @@
+{
+  "run_id": "20261202-074929-i06-team-nograph-2e02",
+  "issue_id": 6,
+  "crew": "team-nograph",
+  "topology": "team",
+  "profile": "local-qwen3-8b",
+  "models": {
+    "triage": "qwen3:8b",
+    "localizer": "qwen3:8b",
+    "test_writer": "qwen3:8b",
+    "coder": "qwen3:8b",
+    "reviewer": "qwen3:8b"
+  },
+  "local": {
+    "triage": true,
+    "localizer": true,
+    "test_writer": true,
+    "coder": true,
+    "reviewer": true
+  },
+  "status": "tests_failing",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/cache.py",
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 18,
+        "failed": 5,
+        "errors": 0,
+        "exit_code": 1,
+        "failing_tests": [
+          "tests/test_cache.py::test_cache_set_get_invalidate_and_clear",
+          "tests/test_cache.py::test_repeated_run_uses_cache",
+          "tests/test_crew_regression.py::test_fail_fast_ignored_in_parallel_mode",
+          "tests/test_crew_regression.py::test_parallel_execution_leaks_state_between_tasks",
+          "tests/test_reporter_cli.py::test_cli_subcommands"
+        ],
+        "summary": "FF...FF...........F....                                                  [100%]\n=================================== FAILURES ===================================\n___________________ test_cache_set_get_invalidate_and_clear ____________________\ntests/test_cache.py:9: in test_cache_set_get_invalidate_and_clear\n    cache = ResultCache(cache_dir=tmp_path)\nsrc/taskflow/cache.py:18: in __init__\n    self._lock = threading.RLock()\nE   NameError: name 'threading' is not defined. Did you forget to import 'threading'\n_________________________ test_repeated_run_uses_cache _________________________\ntests/test_cache.py:42: in test_repeated_run_uses_cache\n    cache = ResultCache()\nsrc/taskflow/cache.py:18: in __init__\n    self._lock = threading.RLock()\nE   NameError: name 'threading' is not defined. Did you forget to import 'threading'\n______________ test_parallel_execution_leaks_state_between_tasks _______________\ntests/test_crew_regression.py:19: in test_parallel_execution_leaks_state_between_tasks\n    cache = ResultCache()\nsrc/taskflow/cache.py:18: in __init__\n    self._lock = threading.RLock()\nE   NameError: name 'threading' is not defined. Did you forget to import 'threading'\n___________________ test_fail_fast_ignored_in_parallel_mode ____________________\ntests/test_crew_regression.py:41: in test_fail_fast_ignored_in_parallel_mode\n    assert report.results[\"fail_task\"].status == TaskStatus.FAILED\nE   AssertionError: assert <TaskStatus.S...SS: 'success'> == <TaskStatus.FAILED: 'failed'>\nE     \nE     - failed\nE     + success\n_____________________________ test_cli_subcommands _____________________________\ntests/test_reporter_cli.py:40: in test_cli_subcommands\n    assert main([\"run\", str(demo_path)]) == 0\nsrc/taskflow/cli.py:118: in main\n    return _handle_run(args)\nsrc/taskflow/cli.py:23: in _handle_run\n    cache = ResultCache(cache_dir=args.cache_dir) if args.cache_dir else ResultCache()\nsrc/taskflow/cache.py:18: in __init__\n    self._lock = threading.RLock()\nE   NameError: name 'threading' is not defined. Did you forget to import 'threading'\n=========================== short test summary info ============================\nFAILED tests/test_cache.py::test_cache_set_get_invalidate_and_clear - NameErr...\nFAILED tests/test_cache.py::test_repeated_run_uses_cache - NameError: name 't...\nFAILED tests/test_crew_regression.py::test_parallel_execution_leaks_state_between_tasks\nFAILED tests/test_crew_regression.py::test_fail_fast_ignored_in_parallel_mode\nFAILED tests/test_reporter_cli.py::test_cli_subcommands - NameError: name 'th...\n5 failed, 18 passed in 0.62s",
+        "duration_s": 1.64,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "tests_failed"
+    },
+    {
+      "number": 2,
+      "changed_files": [
+        "src/taskflow/cache.py",
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 18,
+        "failed": 5,
+        "errors": 0,
+        "exit_code": 1,
+        "failing_tests": [
+          "tests/test_cache.py::test_cache_set_get_invalidate_and_clear",
+          "tests/test_cache.py::test_repeated_run_uses_cache",
+          "tests/test_crew_regression.py::test_fail_fast_ignored_in_parallel_mode",
+          "tests/test_crew_regression.py::test_parallel_execution_leaks_state_between_tasks",
+          "tests/test_reporter_cli.py::test_cli_subcommands"
+        ],
+        "summary": "FF...FF...........F....                                                  [100%]\n=================================== FAILURES ===================================\n___________________ test_cache_set_get_invalidate_and_clear ____________________\ntests/test_cache.py:14: in test_cache_set_get_invalidate_and_clear\n    cache.set(key, {\"value\": 42})\nsrc/taskflow/cache.py:66: in set\n    self._store[key] = copy.deepcopy(value)\nE   NameError: name 'copy' is not defined. Did you forget to import 'copy'\n_________________________ test_repeated_run_uses_cache _________________________\ntests/test_cache.py:45: in test_repeated_run_uses_cache\n    report1 = runner.run(wf)\nsrc/taskflow/runner.py:222: in run\n    res = self._run_single_task(task, graph.get_upstream(task_name), results)\nsrc/taskflow/runner.py:159: in _run_single_task\n    self.cache.set(cache_key, result.output)\nsrc/taskflow/cache.py:66: in set\n    self._store[key] = copy.deepcopy(value)\nE   NameError: name 'copy' is not defined. Did you forget to import 'copy'\n______________ test_parallel_execution_leaks_state_between_tasks _______________\ntests/test_crew_regression.py:23: in test_parallel_execution_leaks_state_between_tasks\n    assert report.results[\"read1\"].output == 1\nE   AssertionError: assert None == 1\nE    +  where None = TaskResult(task_name='read1', status=<TaskStatus.SKIPPED: 'skipped'>, output=None, error='Skipped due to upstream failure: shared', attempts=0, duration_ms=0.0, from_cache=False).output\n___________________ test_fail_fast_ignored_in_parallel_mode ____________________\ntests/test_crew_regression.py:41: in test_fail_fast_ignored_in_parallel_mode\n    assert report.results[\"fail_task\"].status == TaskStatus.FAILED\nE   AssertionError: assert <TaskStatus.S...SS: 'success'> == <TaskStatus.FAILED: 'failed'>\nE     \nE     - failed\nE     + success\n_____________________________ test_cli_subcommands _____________________________\ntests/test_reporter_cli.py:40: in test_cli_subcommands\n    assert main([\"run\", str(demo_path)]) == 0\nsrc/taskflow/cli.py:118: in main\n    return _handle_run(args)\nsrc/taskflow/cli.py:34: in _handle_run\n    report = runner.run(workflow)\nsrc/taskflow/runner.py:222: in run\n    res = self._run_single_task(task, graph.get_upstream(task_name), results)\nsrc/taskflow/runner.py:159: in _run_single_task\n    self.cache.set(cache_key, result.output)\nsrc/taskflow/cache.py:66: in set\n    self._store[key] = copy.deepcopy(value)\nE   NameError: name 'copy' is not defined. Did you forget to import 'copy'\n=========================== short test summary info ============================\nFAILED tests/test_cache.py::test_cache_set_get_invalidate_and_clear - NameErr...\nFAILED tests/test_cache.py::test_repeated_run_uses_cache - NameError: name 'c...\nFAILED tests/test_crew_regression.py::test_parallel_execution_leaks_state_between_tasks\nFAILED tests/test_crew_regression.py::test_fail_fast_ignored_in_parallel_mode\nFAILED tests/test_reporter_cli.py::test_cli_subcommands - NameError: name 'co...\n5 failed, 18 passed in 0.68s",
+        "duration_s": 1.62,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "tests_failed"
+    },
+    {
+      "number": 3,
+      "changed_files": [],
+      "apply_errors": [
+        "src/taskflow/runner.py:201: SyntaxError: expected ':':                 if self.config.fail"
+      ],
+      "tests": null,
+      "review_comments": [],
+      "outcome": "apply_failed"
+    },
+    {
+      "number": 4,
+      "changed_files": [],
+      "apply_errors": [
+        "The edits did not change any file (SEARCH == REPLACE?)."
+      ],
+      "tests": null,
+      "review_comments": [],
+      "outcome": "apply_failed"
+    }
+  ],
+  "n_attempts": 4,
+  "reworks": 3,
+  "localized_files": [
+    "src/taskflow/runner.py",
+    "src/taskflow/cache.py"
+  ],
+  "changed_files": [
+    "src/taskflow/cache.py",
+    "src/taskflow/runner.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "contested_tests": [],
+  "branch": "",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": null,
+  "config": {
+    "name": "team-nograph",
+    "description": "Team without code graph (no <code_graph> context, no graph_query tool)",
+    "topology": "team",
+    "use_graph": false,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "local-crew",
+    "team-nograph@local-qwen3-8b",
+    "rep-1"
+  ],
+  "started_at": "2026-12-02T04:19:29.866563+00:00",
+  "seconds": 223.6,
+  "total": {
+    "llm_calls": 17,
+    "prompt_tokens": 47618,
+    "completion_tokens": 5393,
+    "cost_usd": 0.0,
+    "tool_calls": 13,
+    "seconds": 223.56
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 818,
+      "completion_tokens": 407,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 11.919787
+    },
+    "localizer": {
+      "llm_calls": 11,
+      "prompt_tokens": 24399,
+      "completion_tokens": 804,
+      "cost_usd": 0.0,
+      "tool_calls": 10,
+      "seconds": 38.833785
+    },
+    "test_writer": {
+      "llm_calls": 1,
+      "prompt_tokens": 4203,
+      "completion_tokens": 541,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 24.967011
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 3,
+      "seconds": 3.274721
+    },
+    "coder": {
+      "llm_calls": 4,
+      "prompt_tokens": 18198,
+      "completion_tokens": 3641,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 137.741843
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.027632
+    }
+  },
+  "guardrails_triggered": 2,
+  "guardrails": [
+    {
+      "rule": "max_tool_steps",
+      "detail": "stopped after 10 tool steps",
+      "action": "loop ended",
+      "agent": "localizer"
+    },
+    {
+      "rule": "max_attempts",
+      "detail": "4 attempts used",
+      "action": "stopped rework loop",
+      "agent": "orchestrator"
+    }
+  ]
+}

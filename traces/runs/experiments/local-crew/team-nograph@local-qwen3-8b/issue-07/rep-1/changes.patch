@@ -1,0 +1,101 @@
+diff --git a/src/taskflow/models.py b/src/taskflow/models.py
+index 15f9013..366c31f 100644
+--- a/src/taskflow/models.py
++++ b/src/taskflow/models.py
+@@ -74,6 +74,8 @@ class TaskSpec:
+             raise ValueError(f"Task '{self.name}' max_retries cannot be negative.")
+         if self.timeout_s is not None and self.timeout_s <= 0:
+             raise ValueError(f"Task '{self.name}' timeout_s must be positive.")
++        if not hasattr(self, "when"):
++            self.when = None
+ 
+ 
+ @dataclass
+diff --git a/src/taskflow/parser.py b/src/taskflow/parser.py
+index 94e088d..c1b0516 100644
+--- a/src/taskflow/parser.py
++++ b/src/taskflow/parser.py
+@@ -55,6 +55,7 @@ def parse_workflow(text: str) -> Workflow:
+             tags=list(current_fields.get("tags", [])),
+             timeout_s=current_fields.get("timeout_s"),
+             description=str(current_fields.get("description", "")),
++            when=current_fields.get("when", None)
+         )
+         tasks[current_task_name] = spec
+         current_task_name = None
+@@ -179,6 +180,7 @@ def parse_workflow_file(path: Path | str) -> Workflow:
+                     tags=item.get("tags", []),
+                     timeout_s=item.get("timeout_s"),
+                     description=item.get("description", ""),
++                    when=item.get("when", None)
+                 )
+             )
+         return wf
+diff --git a/src/taskflow/runner.py b/src/taskflow/runner.py
+index e256b8a..a2de021 100644
+--- a/src/taskflow/runner.py
++++ b/src/taskflow/runner.py
+@@ -104,6 +104,63 @@ class TaskRunner:
+         results: Dict[str, TaskResult],
+     ) -> TaskResult:
+         """Execute, cache-hit, or skip a single task node."""
++        if task.when is not None and task.when != "always" and task.when != "on_failure" and not task.when.startswith("upstream."):
++            if task.when == "always":
++                pass  # Always run
++            elif task.when == "on_failure":
++                failed_deps = [
++                    dep
++                    for dep in upstream_names
++                    if results[dep].status not in (TaskStatus.SUCCESS, TaskStatus.CACHED)
++                ]
++                if failed_deps:
++                    return TaskResult(
++                        task_name=task.name,
++                        status=TaskStatus.SKIPPED,
++                        error=f"Skipped due to upstream failure: {', '.join(failed_deps)}",
++                        attempts=0,
++                    )
++            elif task.when.startswith("upstream."):
++                dep_name = task.when.split("upstream.", 1)[1].split(" == ", 1)[0]
++                expected_value = task.when.split(" == ", 1)[1]
++                expected_value = _coerce_value(expected_value)
++                if dep_name not in upstream_names:
++                    return TaskResult(
++                        task_name=task.name,
++                        status=TaskStatus.SKIPPED,
++                        error=f"Dependency '{dep_name}' not found for upstream condition.",
++                        attempts=0,
++                    )
++                dep_result = results[dep_name]
++                if dep_result.status not in (TaskStatus.SUCCESS, TaskStatus.CACHED):
++                    return TaskResult(
++                        task_name=task.name,
++                        status=TaskStatus.SKIPPED,
++                        error=f"Skipped due to upstream failure: {dep_name}",
++                        attempts=0,
++                    )
++                if dep_result.output != expected_value:
++                    return TaskResult(
++                        task_name=task.name,
++                        status=TaskStatus.SKIPPED,
++                        error=f"Skipped: upstream '{dep_name}' output {dep_result.output} != expected {expected_value}",
++                        attempts=0,
++                    )
++            else:
++                # Default behavior: skip if any upstream failed
++                failed_deps = [
++                    dep
++                    for dep in upstream_names
++                    if results[dep].status not in (TaskStatus.SUCCESS, TaskStatus.CACHED)
++                ]
++                if failed_deps:
++                    return TaskResult(
++                        task_name=task.name,
++                        status=TaskStatus.SKIPPED,
++                        error=f"Skipped due to upstream failure: {', '.join(failed_deps)}",
++                        attempts=0,
++                    )
++
+         failed_deps = [
+             dep
+             for dep in upstream_names

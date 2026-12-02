@@ -7,7 +7,7 @@
 * سرور: `arizephoenix/phoenix:version-22.1.0` در `docker-compose.yml`، با UI روی `localhost:6006` و OTLP gRPC روی `4317`.
 * اتصال: `tracing.setup_phoenix()` با `openinference-instrumentation-langchain`. هر گرهٔ LangGraph، هر فراخوانی LLM (با پرامپت، پاسخ و توکن) و هر فراخوانی ابزار یک span است.
 * شناسهٔ session برابر run id است، پس همهٔ spanهای یک اجرا کنار هم دیده می‌شوند.
-* خروجی برای تحویل: `crew export-traces` spanها را از Phoenix می‌خواند و در `traces/phoenix_spans.jsonl` می‌نویسد.
+* خروجی برای تحویل: `crew export-traces` spanها را از Phoenix می‌خواند و در `traces/phoenix_spans.jsonl.gz` می‌نویسد (فشرده، چون پرامپت‌های کامل فایل ساده را حدود ۶۵ مگابایت می‌کنند؛ خواندن: `gzip -dc`).
 
 ## `trace.jsonl` خودمان (`tracing.RunRecorder`)
 

@@ -1,0 +1,225 @@
+{
+  "run_id": "20261202-123750-i05-team-c900",
+  "issue_id": 5,
+  "crew": "team",
+  "topology": "team",
+  "profile": "local-qwen35-9b",
+  "models": {
+    "triage": "qwen3.5-9b",
+    "localizer": "qwen3.5-9b",
+    "test_writer": "qwen3.5-9b",
+    "coder": "qwen3.5-9b",
+    "reviewer": "qwen3.5-9b"
+  },
+  "local": {
+    "triage": true,
+    "localizer": true,
+    "test_writer": true,
+    "coder": true,
+    "reviewer": true
+  },
+  "status": "published",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/parser.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 24,
+        "failed": 1,
+        "errors": 0,
+        "exit_code": 1,
+        "failing_tests": [
+          "tests/test_crew_regression.py::test_existing_parser_tests_still_pass"
+        ],
+        "summary": ".........F...............                                                [100%]\n=================================== FAILURES ===================================\n____________________ test_existing_parser_tests_still_pass _____________________\ntests/test_crew_regression.py:74: in test_existing_parser_tests_still_pass\n    assert wf.tasks[\"fetch\"].depends_on == []\nE   AssertionError: assert ['[]'] == []\nE     \nE     Left contains one more item: '[]'\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED tests/test_crew_regression.py::test_existing_parser_tests_still_pass\n1 failed, 24 passed in 0.60s",
+        "duration_s": 1.53,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "tests_failed"
+    },
+    {
+      "number": 2,
+      "changed_files": [],
+      "apply_errors": [
+        "block 1 (src/taskflow/parser.py): SEARCH text not found in the file. The closest lines in the file are:\n        if field_name == \"command\":\n            current_fields[\"command\"] = field_val\n        elif field_name == \"depends_on\":\n            deps: List[str] = [d.strip() for d in field_val.split(\",\") if d.strip()]\n            current_fields[\"depends_on\"].extend(deps)\n        elif field_name == \"tags\":\nCopy the SEARCH lines exactly from the file."
+      ],
+      "tests": null,
+      "review_comments": [],
+      "outcome": "apply_failed"
+    },
+    {
+      "number": 3,
+      "changed_files": [],
+      "apply_errors": [
+        "block 1 (src/taskflow/parser.py): SEARCH text not found in the file. The closest lines in the file are:\n                    f\"Line {line_no}: retries must be an integer, got '{field_val}'.\"\n                ) from exc\n        elif field_name == \"timeout\":\n            try:\n                current_fields[\"timeout_s\"] = float(field_val)\n            except ValueError as exc:\nCopy the SEARCH lines exactly from the file.",
+        "block 2 (src/taskflow/parser.py): SEARCH text not found in the file. The closest lines in the file are:\n            tags: List[str] = [t.strip() for t in field_val.split(\",\") if t.strip()]\n            current_fields[\"tags\"].extend(tags)\n        elif field_name == \"retries\":\n            try:\n                current_fields[\"retries\"] = int(field_val)\n            except ValueError as exc:\nCopy the SEARCH lines exactly from the file."
+      ],
+      "tests": null,
+      "review_comments": [],
+      "outcome": "apply_failed"
+    },
+    {
+      "number": 4,
+      "changed_files": [
+        "src/taskflow/parser.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 24,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": "........................                                                 [100%]\n24 passed in 0.44s",
+        "duration_s": 1.4,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "accepted"
+    }
+  ],
+  "n_attempts": 4,
+  "reworks": 3,
+  "localized_files": [
+    "src/taskflow/parser.py",
+    "src/taskflow/models.py"
+  ],
+  "changed_files": [
+    "src/taskflow/parser.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "contested_tests": [
+    "tests/test_crew_regression.py::test_existing_parser_tests_still_pass"
+  ],
+  "branch": "crew/issue-05-tfw-parser-mishandles-inline-comments-an-m-c900",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": {
+    "verdict": "approve",
+    "comments": [
+      "The patch correctly addresses all acceptance criteria: inline comments are stripped from command, param values, and depends_on fields; duplicate task names now raise WorkflowParseError; and the new tests verify these behaviors.",
+      "The implementation is minimal and focused, introducing only the necessary helper function and logic changes without unrelated refactors.",
+      "All existing tests pass (24 passed, 0 failed), and the new regression tests cover the specific bug scenarios.",
+      "No secrets, tokens, or unsafe calls were introduced."
+    ],
+    "pr_title": "fix(parser): strip inline comments and reject duplicate task names",
+    "pr_body": "# Problem\nThe `.tfw` parser incorrectly included inline comments (`# ...`) in directive and parameter values, and silently overwrote duplicate task definitions instead of raising an error.\n\n# Fix\n- Added `_strip_inline_comment()` helper to remove `#` comments and trailing whitespace from parsed values.\n- Applied stripping to `command`, `param` values, and `depends_on` fields.\n- Added validation to raise `WorkflowParseError` when duplicate task names are detected.\n\n# Tests\n- Added regression tests in `tests/test_crew_regression.py` covering:\n  - Inline comment stripping from `command`.\n  - Inline comment stripping from `param` values.\n  - Inline comment stripping from `depends_on`.\n  - Duplicate task name detection raising `WorkflowParseError`.\n- All existing parser tests continue to pass."
+  },
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "local-models",
+    "team@local-qwen35-9b",
+    "rep-2"
+  ],
+  "started_at": "2026-12-02T09:07:50.733397+00:00",
+  "seconds": 261.7,
+  "total": {
+    "llm_calls": 18,
+    "prompt_tokens": 92477,
+    "completion_tokens": 6487,
+    "cost_usd": 0.0,
+    "tool_calls": 27,
+    "seconds": 261.71
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 674,
+      "completion_tokens": 376,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 10.168732
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 7,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 11,
+      "prompt_tokens": 61564,
+      "completion_tokens": 1929,
+      "cost_usd": 0.0,
+      "tool_calls": 9,
+      "seconds": 87.155534
+    },
+    "test_writer": {
+      "llm_calls": 1,
+      "prompt_tokens": 4479,
+      "completion_tokens": 791,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 29.038155
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 4,
+      "seconds": 4.413408
+    },
+    "coder": {
+      "llm_calls": 4,
+      "prompt_tokens": 23984,
+      "completion_tokens": 3055,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 107.059238
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.027356
+    },
+    "reviewer": {
+      "llm_calls": 1,
+      "prompt_tokens": 1776,
+      "completion_tokens": 336,
+      "cost_usd": 0.0,
+      "tool_calls": 2,
+      "seconds": 12.731989
+    },
+    "publisher": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 5,
+      "seconds": 4.614098
+    }
+  },
+  "guardrails_triggered": 1,
+  "guardrails": [
+    {
+      "rule": "injection_filter",
+      "detail": "read_file({'path': 'workflows/sample_buggy.tfw'}): suspicious lines withheld",
+      "action": "redacted",
+      "agent": "localizer"
+    }
+  ]
+}

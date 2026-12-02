@@ -1,0 +1,184 @@
+{
+  "run_id": "20261202-063959-i01-team-dc01",
+  "issue_id": 1,
+  "crew": "team",
+  "topology": "team",
+  "profile": "local-qwen3-8b",
+  "models": {
+    "triage": "qwen3:8b",
+    "localizer": "qwen3:8b",
+    "test_writer": "qwen3:8b",
+    "coder": "qwen3:8b",
+    "reviewer": "qwen3:8b"
+  },
+  "local": {
+    "triage": true,
+    "localizer": true,
+    "test_writer": true,
+    "coder": true,
+    "reviewer": true
+  },
+  "status": "published",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 19,
+        "failed": 1,
+        "errors": 0,
+        "exit_code": 1,
+        "failing_tests": [
+          "tests/test_runner.py::test_runner_succeeds_first_attempt_with_retries_configured"
+        ],
+        "summary": "..................F.                                                     [100%]\n=================================== FAILURES ===================================\n__________ test_runner_succeeds_first_attempt_with_retries_configured __________\ntests/test_runner.py:60: in test_runner_succeeds_first_attempt_with_retries_configured\n    assert report.results[\"step1\"].attempts == 1\nE   AssertionError: assert 3 == 1\nE    +  where 3 = TaskResult(task_name='step1', status=<TaskStatus.SUCCESS: 'success'>, output='done', error=None, attempts=3, duration_ms=0.0016999997569655534, from_cache=False).attempts\n=========================== short test summary info ============================\nFAILED tests/test_runner.py::test_runner_succeeds_first_attempt_with_retries_configured\n1 failed, 19 passed in 0.69s",
+        "duration_s": 1.9,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "tests_failed"
+    },
+    {
+      "number": 2,
+      "changed_files": [
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 20,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": "....................                                                     [100%]\n20 passed in 0.55s",
+        "duration_s": 1.67,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "accepted"
+    }
+  ],
+  "n_attempts": 2,
+  "reworks": 1,
+  "localized_files": [
+    "src/taskflow/runner.py"
+  ],
+  "changed_files": [
+    "src/taskflow/runner.py"
+  ],
+  "regression_test_kept": false,
+  "contested_tests": [],
+  "branch": "crew/issue-01-issue-01-max-retries-runs-one-fewer-atte-m-dc01",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": {
+    "verdict": "approve",
+    "comments": [],
+    "pr_title": "fix(runner): fix max_retries to include initial attempt",
+    "pr_body": "# Problem\nThe `max_retries` parameter in `TaskRunner._execute_with_retries` was configured to run one fewer attempt than expected. The semantic contract of `max_retries` should be 1 initial attempt plus up to `N` retries, resulting in `N + 1` total attempts.\n\n## Fix\nThe patch fixes the logic by changing `max_attempts = max(1, retries)` to `max_attempts = retries + 1`, ensuring that the number of attempts matches the expected behavior. It also updates the `attempts` field in `TaskResult` to reflect the correct number of attempts.\n\n## Tests\nThe sandbox tests passed successfully, confirming that the fix addresses the issue and that the behavior now aligns with the expected contract for `max_retries`."
+  },
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [],
+  "started_at": "2026-12-02T03:09:59.834433+00:00",
+  "seconds": 112.1,
+  "total": {
+    "llm_calls": 11,
+    "prompt_tokens": 31658,
+    "completion_tokens": 3154,
+    "cost_usd": 0.0,
+    "tool_calls": 17,
+    "seconds": 112.11
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 605,
+      "completion_tokens": 450,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 10.658525
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 3,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 5,
+      "prompt_tokens": 14590,
+      "completion_tokens": 624,
+      "cost_usd": 0.0,
+      "tool_calls": 3,
+      "seconds": 16.698449
+    },
+    "test_writer": {
+      "llm_calls": 2,
+      "prompt_tokens": 7120,
+      "completion_tokens": 1092,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 34.258597
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 4,
+      "seconds": 3.590825
+    },
+    "coder": {
+      "llm_calls": 2,
+      "prompt_tokens": 8487,
+      "completion_tokens": 783,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 25.798001
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.011644
+    },
+    "reviewer": {
+      "llm_calls": 1,
+      "prompt_tokens": 856,
+      "completion_tokens": 205,
+      "cost_usd": 0.0,
+      "tool_calls": 2,
+      "seconds": 8.339454
+    },
+    "publisher": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 5,
+      "seconds": 5.852203
+    }
+  },
+  "guardrails_triggered": 0,
+  "guardrails": []
+}

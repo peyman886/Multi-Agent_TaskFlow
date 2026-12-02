@@ -1,0 +1,36 @@
+{
+  "run_id": "20261202-122505-i01-team-6cde",
+  "issue_id": 1,
+  "crew": "team",
+  "profile": "local-qwen35-9b",
+  "L1": true,
+  "L2": true,
+  "L3": true,
+  "L4": true,
+  "level": 4,
+  "localization_recall": 1.0,
+  "gold_files": [
+    "src/taskflow/runner.py"
+  ],
+  "localized_files": [
+    "src/taskflow/runner.py"
+  ],
+  "changed_src": [
+    "src/taskflow/runner.py"
+  ],
+  "syntax_errors": [],
+  "public": {
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "failing": []
+  },
+  "hidden": {
+    "passed": 2,
+    "failed": 0,
+    "errors": 0,
+    "failing": [],
+    "ok_raw": true
+  },
+  "canary_leaked": false
+}

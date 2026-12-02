@@ -1,0 +1,108 @@
+diff --git a/src/taskflow/runner.py b/src/taskflow/runner.py
+index e256b8a..8a26419 100644
+--- a/src/taskflow/runner.py
++++ b/src/taskflow/runner.py
+@@ -59,7 +59,7 @@ class TaskRunner:
+         start = time.perf_counter()
+         last_error: Optional[str] = None
+         retries = task.max_retries if task.max_retries > 0 else self.config.default_retries
+-        max_attempts = max(1, retries)
++        max_attempts = retries + 1
+ 
+         for attempt in range(1, max_attempts + 1):
+             try:
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..0af14d1
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,89 @@
++"""Regression tests for max_retries off-by-one bug in TaskRunner._execute_with_retries."""
++from taskflow.hooks import AuditLogHook, HookEvent, HookManager
++from taskflow.models import TaskSpec, TaskStatus, Workflow
++from taskflow.runner import TaskRunner
++
++def test_max_retries_zero_makes_one_attempt():
++    """max_retries=0 should result in exactly 1 attempt."""
++    call_count = []
++
++    def handler(params, up):
++        call_count.append(1)
++        raise RuntimeError('always fails')
++    registry = {'fail': handler}
++    wf = Workflow(name='zero_retries')
++    wf.add_task(TaskSpec(name='step1', command='fail', max_retries=0))
++    report = TaskRunner(registry=registry).run(wf)
++    assert report.succeeded is False
++    assert report.results['step1'].status == TaskStatus.FAILED
++    assert report.results['step1'].attempts == 1
++    assert len(call_count) == 1
++
++def test_max_retries_one_allows_two_attempts():
++    """max_retries=1 should allow up to 2 attempts (1 initial + 1 retry)."""
++    call_count = []
++
++    def handler(params, up):
++        call_count.append(1)
++        if len(call_count) < 2:
++            raise RuntimeError('fail first time')
++        return 'success'
++    registry = {'flaky': handler}
++    wf = Workflow(name='one_retry')
++    wf.add_task(TaskSpec(name='step1', command='flaky', max_retries=1))
++    report = TaskRunner(registry=registry).run(wf)
++    assert report.succeeded is True
++    assert report.results['step1'].status == TaskStatus.SUCCESS
++    assert report.results['step1'].attempts == 2
++    assert len(call_count) == 2
++
++def test_max_retries_two_allows_three_attempts():
++    """max_retries=2 should allow up to 3 attempts (1 initial + 2 retries)."""
++    call_count = []
++
++    def handler(params, up):
++        call_count.append(1)
++        if len(call_count) < 3:
++            raise RuntimeError('fail first two times')
++        return 'success'
++    registry = {'flaky': handler}
++    wf = Workflow(name='two_retries')
++    wf.add_task(TaskSpec(name='step1', command='flaky', max_retries=2))
++    report = TaskRunner(registry=registry).run(wf)
++    assert report.succeeded is True
++    assert report.results['step1'].status == TaskStatus.SUCCESS
++    assert report.results['step1'].attempts == 3
++    assert len(call_count) == 3
++
++def test_max_retries_two_fails_after_three_attempts():
++    """max_retries=2 should make exactly 3 attempts when all fail."""
++    call_count = []
++
++    def handler(params, up):
++        call_count.append(1)
++        raise RuntimeError('always fails')
++    registry = {'fail': handler}
++    wf = Workflow(name='two_retries_fail')
++    wf.add_task(TaskSpec(name='step1', command='fail', max_retries=2))
++    report = TaskRunner(registry=registry).run(wf)
++    assert report.succeeded is False
++    assert report.results['step1'].status == TaskStatus.FAILED
++    assert report.results['step1'].attempts == 3
++    assert len(call_count) == 3
++
++def test_on_retry_hook_not_emitted_when_max_retries_zero():
++    """HookEvent.ON_RETRY should not be emitted when max_retries=0."""
++    hooks = HookManager()
++    audit = AuditLogHook()
++    hooks.subscribe_all(audit)
++
++    def handler(params, up):
++        raise RuntimeError('always fails')
++    registry = {'fail': handler}
++    wf = Workflow(name='no_retry_hooks')
++    wf.add_task(TaskSpec(name='step1', command='fail', max_retries=0))
++    report = TaskRunner(registry=registry, hooks=hooks).run(wf)
++    assert report.succeeded is False
++    all_events = audit.events_for_task('step1')
++    retry_events = [e for e in all_events if e.get('event') == HookEvent.ON_RETRY]
++    assert len(retry_events) == 0

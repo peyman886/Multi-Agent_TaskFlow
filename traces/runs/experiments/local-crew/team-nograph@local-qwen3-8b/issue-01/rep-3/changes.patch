@@ -1,0 +1,128 @@
+diff --git a/src/taskflow/runner.py b/src/taskflow/runner.py
+index e256b8a..97a2510 100644
+--- a/src/taskflow/runner.py
++++ b/src/taskflow/runner.py
+@@ -59,9 +59,9 @@ class TaskRunner:
+         start = time.perf_counter()
+         last_error: Optional[str] = None
+         retries = task.max_retries if task.max_retries > 0 else self.config.default_retries
+-        max_attempts = max(1, retries)
++        max_attempts = max(1, retries + 1)
+ 
+-        for attempt in range(1, max_attempts + 1):
++        for attempt in range(1, max_attempts + 2):
+             try:
+                 output = handler(dict(task.params), dict(upstream_outputs))
+                 elapsed_ms = (time.perf_counter() - start) * 1000.0
+@@ -157,6 +157,10 @@ class TaskRunner:
+             and cache_key is not None
+         ):
+             self.cache.set(cache_key, result.output)
++            self.hooks.emit(
++                HookEvent.ON_SUCCESS,
++                {"task_name": task.name, "cache_key": cache_key},
++            )
+ 
+         self.hooks.emit(
+             HookEvent.AFTER_TASK,
+@@ -207,6 +211,10 @@ class TaskRunner:
+                         error="Skipped due to fail_fast after earlier failure.",
+                         attempts=0,
+                     )
++                    self.hooks.emit(
++                        HookEvent.ON_FAIL_FAST,
++                        {"task_name": task_name, "error": res.error},
++                    )
+                 else:
+                     task = workflow.get_task(task_name)
+                     res = self._run_single_task(task, graph.get_upstream(task_name), results)
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..a9915f8
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,84 @@
++from taskflow.hooks import HookEvent, HookManager
++from taskflow.models import TaskResult, TaskSpec, TaskStatus, Workflow, WorkflowConfig
++from taskflow.runner import TaskRunner
++
++
++def test_retry_attempts_count_correctly():
++    def flaky_handler(params, up):
++        if up.get("attempt", 0) < 2:
++            raise RuntimeError(f"Failed on attempt {up['attempt']}")
++        return "success"
++
++    registry = {"flaky": flaky_handler}
++    wf = Workflow(name="flaky_task")
++    wf.add_task(TaskSpec(name="flaky", command="flaky", max_retries=2))
++
++    hooks = HookManager()
++    hook_events = []
++
++    def on_retry(event, data):
++        hook_events.append(data["attempt"])
++
++    hooks.subscribe(HookEvent.ON_RETRY, on_retry)
++
++    runner = TaskRunner(registry=registry, hooks=hooks)
++    report = runner.run(wf)
++
++    result = report.results["flaky"]
++    assert result.status == TaskStatus.SUCCESS
++    assert result.attempts == 3
++    assert hook_events == [1, 2]
++
++
++def test_retry_attempts_zero_configured():
++    def flaky_handler(params, up):
++        if up.get("attempt", 0) < 1:
++            raise RuntimeError(f"Failed on attempt {up['attempt']}")
++        return "success"
++
++    registry = {"flaky": flaky_handler}
++    wf = Workflow(name="flaky_task")
++    wf.add_task(TaskSpec(name="flaky", command="flaky", max_retries=0))
++
++    hooks = HookManager()
++    hook_events = []
++
++    def on_retry(event, data):
++        hook_events.append(data["attempt"])
++
++    hooks.subscribe(HookEvent.ON_RETRY, on_retry)
++
++    runner = TaskRunner(registry=registry, hooks=hooks)
++    report = runner.run(wf)
++
++    result = report.results["flaky"]
++    assert result.status == TaskStatus.SUCCESS
++    assert result.attempts == 1
++    assert hook_events == []
++
++
++def test_retry_attempts_one_configured():
++    def flaky_handler(params, up):
++        if up.get("attempt", 0) < 1:
++            raise RuntimeError(f"Failed on attempt {up['attempt']}")
++        return "success"
++
++    registry = {"flaky": flaky_handler}
++    wf = Workflow(name="flaky_task")
++    wf.add_task(TaskSpec(name="flaky", command="flaky", max_retries=1))
++
++    hooks = HookManager()
++    hook_events = []
++
++    def on_retry(event, data):
++        hook_events.append(data["attempt"])
++
++    hooks.subscribe(HookEvent.ON_RETRY, on_retry)
++
++    runner = TaskRunner(registry=registry, hooks=hooks)
++    report = runner.run(wf)
++
++    result = report.results["flaky"]
++    assert result.status == TaskStatus.SUCCESS
++    assert result.attempts == 2
++    assert hook_events == [1]

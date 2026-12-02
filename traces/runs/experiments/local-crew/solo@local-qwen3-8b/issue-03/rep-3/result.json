@@ -1,0 +1,105 @@
+{
+  "run_id": "20261202-100418-i03-solo-276c",
+  "issue_id": 3,
+  "crew": "solo",
+  "topology": "solo",
+  "profile": "local-qwen3-8b",
+  "models": {
+    "solo": "qwen3:8b"
+  },
+  "local": {
+    "solo": true
+  },
+  "status": "tests_failing",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/reporter.py",
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": null,
+      "review_comments": [],
+      "outcome": "accepted"
+    }
+  ],
+  "n_attempts": 1,
+  "reworks": 0,
+  "localized_files": [
+    "src/taskflow/reporter.py",
+    "src/taskflow/runner.py"
+  ],
+  "changed_files": [
+    "src/taskflow/reporter.py",
+    "src/taskflow/runner.py"
+  ],
+  "regression_test_kept": false,
+  "contested_tests": [],
+  "branch": "",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": null,
+  "config": {
+    "name": "solo",
+    "description": "Single ReAct agent with all tools, raw issue, graph tool available",
+    "topology": "solo",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "local-crew",
+    "solo@local-qwen3-8b",
+    "rep-3"
+  ],
+  "started_at": "2026-12-02T06:34:18.762300+00:00",
+  "seconds": 564.0,
+  "total": {
+    "llm_calls": 22,
+    "prompt_tokens": 153979,
+    "completion_tokens": 11317,
+    "cost_usd": 0.0,
+    "tool_calls": 21,
+    "seconds": 563.97
+  },
+  "per_agent": {
+    "solo": {
+      "llm_calls": 22,
+      "prompt_tokens": 153979,
+      "completion_tokens": 11317,
+      "cost_usd": 0.0,
+      "tool_calls": 20,
+      "seconds": 553.506683
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 1,
+      "seconds": 1.724105
+    }
+  },
+  "guardrails_triggered": 2,
+  "guardrails": [
+    {
+      "rule": "repeated_tool_call",
+      "detail": "edit_file:{\"path\": \"src/taskflow/cli.py\", \"replace\": \"    def main():\\n        parser = argparse.ArgumentParser(prog=\\\"taskflow\\\", description=\\\"TaskFlow workflow engine CLI.\\\")\\n        subparsers = ",
+      "action": "short-circuited",
+      "agent": "solo"
+    },
+    {
+      "rule": "repeated_tool_call",
+      "detail": "edit_file:{\"path\": \"src/taskflow/reporter.py\", \"replace\": \"from typing import Any, Dict, List, Optional, Union\\n\\nfrom taskflow.models import ExecutionReport, TaskStatus, Workflow\\nfrom taskflow.utils",
+      "action": "short-circuited",
+      "agent": "solo"
+    }
+  ]
+}

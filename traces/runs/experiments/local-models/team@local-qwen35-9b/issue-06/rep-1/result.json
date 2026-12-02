@@ -1,0 +1,170 @@
+{
+  "run_id": "20261202-121614-i06-team-9588",
+  "issue_id": 6,
+  "crew": "team",
+  "topology": "team",
+  "profile": "local-qwen35-9b",
+  "models": {
+    "triage": "qwen3.5-9b",
+    "localizer": "qwen3.5-9b",
+    "test_writer": "qwen3.5-9b",
+    "coder": "qwen3.5-9b",
+    "reviewer": "qwen3.5-9b"
+  },
+  "local": {
+    "triage": true,
+    "localizer": true,
+    "test_writer": true,
+    "coder": true,
+    "reviewer": true
+  },
+  "status": "published",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/cache.py",
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 20,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": "....................                                                     [100%]\n20 passed in 0.41s",
+        "duration_s": 1.38,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "accepted"
+    }
+  ],
+  "n_attempts": 1,
+  "reworks": 0,
+  "localized_files": [
+    "src/taskflow/cache.py",
+    "src/taskflow/runner.py"
+  ],
+  "changed_files": [
+    "src/taskflow/cache.py",
+    "src/taskflow/runner.py"
+  ],
+  "regression_test_kept": false,
+  "contested_tests": [],
+  "branch": "crew/issue-06-parallel-execution-max-workers-1-breaks--m-9588",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": {
+    "verdict": "approve",
+    "comments": [],
+    "pr_title": "fix(runner): ensure state isolation, fail_fast, and deterministic ordering",
+    "pr_body": "## Problem\n\nThree reliability bugs occurred in `src/taskflow/runner.py` and `src/taskflow/cache.py` when running workflows with `max_workers > 1` or nested data structures:\n1. **Shallow copies** caused nested state mutation leaks across tasks and cache.\n2. **`fail_fast=True`** was ignored across waves in parallel mode.\n3. **`ExecutionReport.execution_order`** was non-deterministic due to `as_completed` thread-finish order.\n\n## Fix\n\n- **State Isolation**: Updated `TaskRunner._execute_task` to use `copy.deepcopy` for `task.params` and `upstream_outputs` before passing them to handlers. Updated `ResultCache` to use `copy.deepcopy` on `get` and `set` operations to prevent external mutation of cached nested objects.\n- **Fail Fast**: Added logic in `TaskRunner._run_parallel` to check `self.config.fail_fast` and `scheduler.has_any_failure(results)` before submitting each wave. If a failure occurred in a previous wave, all tasks in the current wave are marked as `TaskStatus.SKIPPED` without execution.\n- **Deterministic Ordering**: Changed `ExecutionReport.execution_order` to use a deterministic topological order derived from `plan.topological_order` instead of the random order from `as_completed`.\n- **Thread Safety**: Guarded all `ResultCache` methods (`has`, `get`, `set`, `invalidate`, `clear`) with `threading.RLock` to ensure thread-safe access to the internal store.\n\n## Tests\n\nAll existing tests pass (20 passed, 0 failed, 0 errors). The changes are backward compatible and do not modify existing test logic."
+  },
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "local-models",
+    "team@local-qwen35-9b",
+    "rep-1"
+  ],
+  "started_at": "2026-12-02T08:46:15.251825+00:00",
+  "seconds": 314.2,
+  "total": {
+    "llm_calls": 11,
+    "prompt_tokens": 63882,
+    "completion_tokens": 8471,
+    "cost_usd": 0.0,
+    "tool_calls": 14,
+    "seconds": 314.16
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 837,
+      "completion_tokens": 776,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 19.347842
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 1,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 6,
+      "prompt_tokens": 45306,
+      "completion_tokens": 2058,
+      "cost_usd": 0.0,
+      "tool_calls": 5,
+      "seconds": 89.983329
+    },
+    "test_writer": {
+      "llm_calls": 2,
+      "prompt_tokens": 9909,
+      "completion_tokens": 2116,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 71.824089
+    },
+    "coder": {
+      "llm_calls": 1,
+      "prompt_tokens": 5255,
+      "completion_tokens": 3110,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 102.747945
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.005268
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 1,
+      "seconds": 1.392558
+    },
+    "reviewer": {
+      "llm_calls": 1,
+      "prompt_tokens": 2575,
+      "completion_tokens": 411,
+      "cost_usd": 0.0,
+      "tool_calls": 2,
+      "seconds": 17.867884
+    },
+    "publisher": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 5,
+      "seconds": 4.61676
+    }
+  },
+  "guardrails_triggered": 0,
+  "guardrails": []
+}

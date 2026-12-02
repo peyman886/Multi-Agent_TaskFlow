@@ -1,0 +1,100 @@
+{
+  "run_id": "20261202-120731-i04-team-611d",
+  "issue_id": 4,
+  "crew": "team",
+  "topology": "team",
+  "profile": "local-qwen35-9b",
+  "models": {
+    "triage": "qwen3.5-9b",
+    "localizer": "qwen3.5-9b",
+    "test_writer": "qwen3.5-9b",
+    "coder": "qwen3.5-9b",
+    "reviewer": "qwen3.5-9b"
+  },
+  "local": {
+    "triage": true,
+    "localizer": true,
+    "test_writer": true,
+    "coder": true,
+    "reviewer": true
+  },
+  "status": "error",
+  "error": "test_writer: no ```python block with test functions in the answer",
+  "attempts": [],
+  "n_attempts": 0,
+  "reworks": 0,
+  "localized_files": [
+    "src/taskflow/graph.py"
+  ],
+  "changed_files": [],
+  "regression_test_kept": false,
+  "contested_tests": [],
+  "branch": "",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": null,
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "local-models",
+    "team@local-qwen35-9b",
+    "rep-1"
+  ],
+  "started_at": "2026-12-02T08:37:31.949559+00:00",
+  "seconds": 367.8,
+  "total": {
+    "llm_calls": 12,
+    "prompt_tokens": 65663,
+    "completion_tokens": 10601,
+    "cost_usd": 0.0,
+    "tool_calls": 9,
+    "seconds": 367.84
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 585,
+      "completion_tokens": 539,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 13.729812
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 1,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 10,
+      "prompt_tokens": 61729,
+      "completion_tokens": 5966,
+      "cost_usd": 0.0,
+      "tool_calls": 8,
+      "seconds": 218.143249
+    },
+    "test_writer": {
+      "llm_calls": 1,
+      "prompt_tokens": 3349,
+      "completion_tokens": 4096,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 129.764031
+    }
+  },
+  "guardrails_triggered": 0,
+  "guardrails": []
+}

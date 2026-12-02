@@ -17,8 +17,9 @@ EXPERIMENT_FILES = ("results.csv", "summary.json", "summary.md")
 
 def scrub(text: str, root: Path) -> str:
     base = str(root.resolve())
-    for variant in (base.replace("\\", "\\\\"), base.replace("\\", "/"), base):
-        text = text.replace(variant, ".")
+    # 4, 2 or 1 backslashes: JSON inside JSON (Phoenix span attributes), JSON, or plain text.
+    for sep in ("\\\\\\\\", "\\\\", "/", "\\"):
+        text = text.replace(base.replace("\\", sep), ".")
     return text
 
 
@@ -46,4 +47,6 @@ def collect_run_artefacts(settings: Settings) -> int:
             src = summary.parent / name
             if src.exists():
                 (dest / name).write_text(scrub(src.read_text(encoding="utf-8"), settings.root), encoding="utf-8")
+    for bench in settings.runs_dir.glob("bench-*.json"):  # scripts/bench_engine.py output (speed, VRAM)
+        (settings.traces_dir / bench.name).write_text(bench.read_text(encoding="utf-8"), encoding="utf-8")
     return copied

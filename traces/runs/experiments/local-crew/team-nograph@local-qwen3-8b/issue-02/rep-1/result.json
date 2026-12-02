@@ -1,0 +1,169 @@
+{
+  "run_id": "20261202-065739-i02-team-nograph-ab01",
+  "issue_id": 2,
+  "crew": "team-nograph",
+  "topology": "team",
+  "profile": "local-qwen3-8b",
+  "models": {
+    "triage": "qwen3:8b",
+    "localizer": "qwen3:8b",
+    "test_writer": "qwen3:8b",
+    "coder": "qwen3:8b",
+    "reviewer": "qwen3:8b"
+  },
+  "local": {
+    "triage": true,
+    "localizer": true,
+    "test_writer": true,
+    "coder": true,
+    "reviewer": true
+  },
+  "status": "published",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/cache.py",
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 20,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": "....................                                                     [100%]\n20 passed in 0.43s",
+        "duration_s": 1.37,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "accepted"
+    }
+  ],
+  "n_attempts": 1,
+  "reworks": 0,
+  "localized_files": [
+    "src/taskflow/cache.py",
+    "src/taskflow/runner.py"
+  ],
+  "changed_files": [
+    "src/taskflow/cache.py",
+    "src/taskflow/runner.py"
+  ],
+  "regression_test_kept": false,
+  "contested_tests": [],
+  "branch": "crew/issue-02-issue-02-cache-returns-stale-outputs-whe-h-ab01",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": {
+    "verdict": "approve",
+    "comments": [],
+    "pr_title": "fix(cache): include task params and upstream outputs in cache key",
+    "pr_body": "# Problem\nThe `ResultCache.compute_key` method was not including `task.params` and `upstream_outputs` in the cache key, leading to stale outputs being returned when task params or upstream results changed.\n\n## Fix\n- Updated `ResultCache.compute_key` to include both `task.params` and `upstream_outputs` in the hashed payload, serialized deterministically with `json.dumps(..., sort_keys=True, default=str)`.\n- Preserved key-order independence by using `sort_keys=True` in the JSON serialization.\n- Updated `TaskRunner._run_single_task` to pass `upstream_outputs` into `compute_key`.\n\n## Tests\n- The sandbox tests passed successfully, confirming that the cache now correctly returns updated outputs when task params or upstream results change.\n- The test cases for key-order independence and uniqueness now pass as expected."
+  },
+  "config": {
+    "name": "team-nograph",
+    "description": "Team without code graph (no <code_graph> context, no graph_query tool)",
+    "topology": "team",
+    "use_graph": false,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "local-crew",
+    "team-nograph@local-qwen3-8b",
+    "rep-1"
+  ],
+  "started_at": "2026-12-02T03:27:40.243362+00:00",
+  "seconds": 110.0,
+  "total": {
+    "llm_calls": 16,
+    "prompt_tokens": 41207,
+    "completion_tokens": 2557,
+    "cost_usd": 0.0,
+    "tool_calls": 20,
+    "seconds": 109.95
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 731,
+      "completion_tokens": 497,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 12.158318
+    },
+    "localizer": {
+      "llm_calls": 11,
+      "prompt_tokens": 26977,
+      "completion_tokens": 659,
+      "cost_usd": 0.0,
+      "tool_calls": 10,
+      "seconds": 25.072135
+    },
+    "test_writer": {
+      "llm_calls": 2,
+      "prompt_tokens": 8992,
+      "completion_tokens": 825,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 36.61026
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 3,
+      "seconds": 1.378261
+    },
+    "coder": {
+      "llm_calls": 1,
+      "prompt_tokens": 3496,
+      "completion_tokens": 357,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 16.291006
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.005842
+    },
+    "reviewer": {
+      "llm_calls": 1,
+      "prompt_tokens": 1011,
+      "completion_tokens": 219,
+      "cost_usd": 0.0,
+      "tool_calls": 2,
+      "seconds": 7.391632
+    },
+    "publisher": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 5,
+      "seconds": 4.817158
+    }
+  },
+  "guardrails_triggered": 1,
+  "guardrails": [
+    {
+      "rule": "max_tool_steps",
+      "detail": "stopped after 10 tool steps",
+      "action": "loop ended",
+      "agent": "localizer"
+    }
+  ]
+}

@@ -1,0 +1,145 @@
+{
+  "run_id": "20261202-101614-i01-team-1962",
+  "issue_id": 1,
+  "crew": "team",
+  "topology": "team",
+  "profile": "openrouter-free",
+  "models": {
+    "triage": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "localizer": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "test_writer": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "coder": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "reviewer": "nvidia/nemotron-3-ultra-550b-a55b:free"
+  },
+  "local": {
+    "triage": false,
+    "localizer": false,
+    "test_writer": false,
+    "coder": false,
+    "reviewer": false
+  },
+  "status": "error",
+  "error": "RuntimeError: git apply --directory=target_repo .\\runs\\real-world\\issue-1\\changes.patch failed: ./runs/real-world/issue-1/changes.patch:20: trailing whitespace.\n\"\"\"Regression tests for max_retries off-by-one bug in TaskRunner._execute_with_retries.\"\"\"\n./runs/real-world/issue-1/changes.patch:21: trailing whitespace.\nfrom taskflow.hooks import AuditLogHook, HookEvent, HookManager\n./runs/real-world/issue-1/changes.patch:22: trailing whitespace.\nfrom taskflow.models import TaskSpec, TaskStatus, Workflow\n./runs/real-world/issue-1/changes.patch:23: trailing whitespace.\nfrom taskflow.runner import TaskRunner\n./runs/real-world/issue-1/changes.patch:24: trailing whitespace.\n\nerror: patch failed: target_repo/src/taskflow/runner.py:59\nerror: target_repo/src/taskflow/runner.py: patch does not apply",
+  "attempts": [],
+  "n_attempts": 0,
+  "reworks": 0,
+  "localized_files": [],
+  "changed_files": [
+    "src/taskflow/runner.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "contested_tests": [],
+  "branch": "",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": null,
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [],
+  "started_at": "2026-12-02T06:46:15.301322+00:00",
+  "seconds": 337.6,
+  "total": {
+    "llm_calls": 14,
+    "prompt_tokens": 78964,
+    "completion_tokens": 15861,
+    "cost_usd": 0.0,
+    "tool_calls": 21,
+    "seconds": 337.62
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 1359,
+      "completion_tokens": 683,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 10.849325
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 3,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 9,
+      "prompt_tokens": 59095,
+      "completion_tokens": 6870,
+      "cost_usd": 0.0,
+      "tool_calls": 7,
+      "seconds": 142.438648
+    },
+    "test_writer": {
+      "llm_calls": 1,
+      "prompt_tokens": 3612,
+      "completion_tokens": 1817,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 34.290151
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 4,
+      "seconds": 5.702209
+    },
+    "coder": {
+      "llm_calls": 2,
+      "prompt_tokens": 12518,
+      "completion_tokens": 4927,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 83.21825
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.010216
+    },
+    "reviewer": {
+      "llm_calls": 1,
+      "prompt_tokens": 2380,
+      "completion_tokens": 1564,
+      "cost_usd": 0.0,
+      "tool_calls": 2,
+      "seconds": 41.374439
+    },
+    "publisher": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 5,
+      "seconds": 9.618004
+    },
+    "human": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.13353
+    }
+  },
+  "guardrails_triggered": 0,
+  "guardrails": []
+}

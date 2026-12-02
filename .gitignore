@@ -22,7 +22,7 @@ target_repo/debug_token.txt
 models/
 
 # crew working directories (curated runs are exported to traces/)
-runs/
+/runs/
 
 # packaging
 dist/

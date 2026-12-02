@@ -1,0 +1,116 @@
+diff --git a/src/taskflow/parser.py b/src/taskflow/parser.py
+index 94e088d..fe49af8 100644
+--- a/src/taskflow/parser.py
++++ b/src/taskflow/parser.py
+@@ -45,6 +45,11 @@ def parse_workflow(text: str) -> Workflow:
+             raise WorkflowParseError(
+                 f"Task '{current_task_name}' is missing required field 'command'."
+             )
++        # Check for duplicate task names
++        if current_task_name in tasks:
++            raise WorkflowParseError(
++                f"Duplicate task name '{current_task_name}' detected."
++            )
+         spec = TaskSpec(
+             name=current_task_name,
+             command=str(current_fields["command"]),
+@@ -103,6 +108,8 @@ def parse_workflow(text: str) -> Workflow:
+                     f"Line {line_no}: invalid param syntax '{stripped}', expected 'param key=value'."
+                 )
+             key, val = assignment.split("=", 1)
++            # Strip inline comments from param values
++            val = val.split("#", 1)[0].strip()
+             current_fields["params"][key.strip()] = _coerce_value(val)
+             continue
+ 
+@@ -112,6 +119,8 @@ def parse_workflow(text: str) -> Workflow:
+         field_name, field_val = stripped.split(":", 1)
+         field_name = field_name.strip()
+         field_val = field_val.strip()
++        # Strip inline comments from field values
++        field_val = field_val.split("#", 1)[0].strip()
+ 
+         if field_name == "command":
+             current_fields["command"] = field_val
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..7977dd7
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,76 @@
++from pathlib import Path
++import tempfile
++import pytest
++
++from taskflow.parser import parse_workflow, parse_workflow_file, WorkflowParseError
++from taskflow.models import Workflow
++
++
++def test_inline_comment_in_command_is_stripped():
++    """Parsing 'command: echo   # inline comment' returns the value 'echo'."""
++    text = """
++workflow: test
++task echo_task:
++  command: echo   # inline comment
++"""
++    wf = parse_workflow(text)
++    assert wf.name == "test"
++    assert wf.tasks["echo_task"].command == "echo"
++
++
++def test_inline_comment_in_param_is_stripped():
++    """Parsing 'param message=sync_payload  # trailing comment' returns 'sync_payload'."""
++    text = """
++workflow: test
++task echo_task:
++  command: echo
++  param message=sync_payload  # trailing comment
++"""
++    wf = parse_workflow(text)
++    assert wf.name == "test"
++    assert wf.tasks["echo_task"].params["message"] == "sync_payload"
++
++
++def test_inline_comment_in_depends_on_is_stripped():
++    """Parsing 'depends_on: fetch  # wait for fetch' returns ['fetch']."""
++    text = """
++workflow: test
++task fetch_task:
++  command: echo
++  depends_on: fetch  # wait for fetch
++"""
++    wf = parse_workflow(text)
++    assert wf.name == "test"
++    assert wf.tasks["fetch_task"].depends_on == ["fetch"]
++
++
++def test_duplicate_task_names_raise_workflow_parse_error():
++    """Parsing a .tfw file with duplicate task names raises WorkflowParseError."""
++    text = """
++workflow: test
++task task1:
++  command: echo
++task task1:
++  command: echo2
++"""
++    with pytest.raises(WorkflowParseError, match="Duplicate task name"):
++        parse_workflow(text)
++
++
++def test_parse_workflow_file_with_duplicate_tasks_raises_error():
++    """parse_workflow_file raises WorkflowParseError for duplicate tasks."""
++    content = """
++workflow: test
++task task1:
++  command: echo
++task task1:
++  command: echo2
++"""
++    with tempfile.NamedTemporaryFile(mode="w", suffix=".tfw", delete=False) as f:
++        f.write(content)
++        f.flush()
++        try:
++            with pytest.raises(WorkflowParseError, match="Duplicate task name"):
++                parse_workflow_file(f.name)
++        finally:
++            Path(f.name).unlink()

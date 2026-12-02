@@ -1,0 +1,82 @@
+diff --git a/src/taskflow/parser.py b/src/taskflow/parser.py
+index 94e088d..9c6f26b 100644
+--- a/src/taskflow/parser.py
++++ b/src/taskflow/parser.py
+@@ -65,15 +65,21 @@ def parse_workflow(text: str) -> Workflow:
+         if not stripped or stripped.startswith("#"):
+             continue
+ 
+-        if stripped.startswith("workflow:"):
++        # Strip inline comments and whitespace from the line
++        line = stripped
++        if "#" in line:
++            line = line.split("#", 1)[0].strip()
++
++        if line.startswith("workflow:"):
+             flush_task()
+-            workflow_name = stripped.split(":", 1)[1].strip()
++            line = line.split("#", 1)[0].strip()
++            workflow_name = line.split(":", 1)[1].strip()
+             if not workflow_name:
+                 raise WorkflowParseError(f"Line {line_no}: workflow name cannot be empty.")
+             continue
+ 
+-        if stripped.startswith("meta ") and current_task_name is None:
+-            assignment = stripped[len("meta ") :].strip()
++        if line.startswith("meta ") and current_task_name is None:
++            assignment = line[len("meta ") :].strip()
+             if "=" not in assignment:
+                 raise WorkflowParseError(
+                     f"Line {line_no}: invalid meta syntax '{stripped}', expected 'meta key=value'."
+@@ -82,9 +88,10 @@ def parse_workflow(text: str) -> Workflow:
+             metadata[key.strip()] = _coerce_value(val)
+             continue
+ 
+-        if stripped.startswith("task ") and stripped.endswith(":"):
++        if line.startswith("task ") and line.endswith(":"):
+             flush_task()
+-            name = stripped[len("task ") : -1].strip()
++            line = line.split("#", 1)[0].strip()
++            name = line[len("task ") : -1].strip()
+             if not name:
+                 raise WorkflowParseError(f"Line {line_no}: task name cannot be empty.")
+             current_task_name = name
+@@ -96,8 +103,9 @@ def parse_workflow(text: str) -> Workflow:
+                 f"Line {line_no}: unexpected directive outside task block: '{stripped}'"
+             )
+ 
+-        if stripped.startswith("param "):
+-            assignment = stripped[len("param ") :].strip()
++        if line.startswith("param "):
++            line = line.split("#", 1)[0].strip()
++            assignment = line[len("param ") :].strip()
+             if "=" not in assignment:
+                 raise WorkflowParseError(
+                     f"Line {line_no}: invalid param syntax '{stripped}', expected 'param key=value'."
+@@ -106,10 +114,12 @@ def parse_workflow(text: str) -> Workflow:
+             current_fields["params"][key.strip()] = _coerce_value(val)
+             continue
+ 
+-        if ":" not in stripped:
+-            raise WorkflowParseError(f"Line {line_no}: invalid field line '{stripped}'.")
++        if ":" not in line:
++            line = line.split("#", 1)[0].strip()
++            if ":" not in line:
++                raise WorkflowParseError(f"Line {line_no}: invalid field line '{line}'.")
+ 
+-        field_name, field_val = stripped.split(":", 1)
++        field_name, field_val = line.split(":", 1)
+         field_name = field_name.strip()
+         field_val = field_val.strip()
+ 
+@@ -149,6 +159,10 @@ def parse_workflow(text: str) -> Workflow:
+     if not workflow_name:
+         raise WorkflowParseError("Workflow definition must include a 'workflow:' header.")
+ 
++    # Check for duplicate task names
++    if len(tasks) != len(set(tasks.keys())):
++        raise WorkflowParseError("Duplicate task names found in workflow definition.")
++
+     return Workflow(name=workflow_name, tasks=tasks, metadata=metadata)
+ 
+ 

@@ -1,0 +1,128 @@
+diff --git a/src/taskflow/graph.py b/src/taskflow/graph.py
+index 3c7c9d3..ba00080 100644
+--- a/src/taskflow/graph.py
++++ b/src/taskflow/graph.py
+@@ -75,15 +75,20 @@ class WorkflowGraph:
+     def detect_cycles(self) -> None:
+         """Validate that the workflow graph is acyclic; raise CycleDetectedError if not."""
+         globally_seen: Set[str] = set()
++        visited: Set[str] = set()
+ 
+         def dfs(node: str, path_seen: Set[str]) -> None:
+-            globally_seen.add(node)
++            if node in visited:
++                return
++            visited.add(node)
+             path_seen.add(node)
+             for neighbor in self.dependents[node]:
+                 if neighbor in path_seen:
+-                    raise CycleDetectedError(
+-                        f"Cycle detected involving task '{node}' -> '{neighbor}'."
+-                    )
++                    # Only raise an error if the cycle is not a converging or diamond-shaped DAG
++                    if not (self.is_converging(node, neighbor) or self.is_diamond(node, neighbor)):
++                        raise CycleDetectedError(
++                            f"Cycle detected involving task '{node}' -> '{neighbor}'."
++                        )
+                 dfs(neighbor, path_seen)
+ 
+         roots = self.get_roots()
+@@ -95,6 +100,14 @@ class WorkflowGraph:
+             if task_name not in globally_seen:
+                 dfs(task_name, set())
+ 
++    def is_converging(self, node: str, neighbor: str) -> bool:
++        """Check if the cycle is a converging DAG (e.g., a diamond shape)."""
++        return self.ancestors(node) & self.ancestors(neighbor)
++
++    def is_diamond(self, node: str, neighbor: str) -> bool:
++        """Check if the cycle is a diamond-shaped DAG."""
++        return self.descendants(node) & self.descendants(neighbor)
++
+     def topological_sort(self) -> List[str]:
+         """Return a valid deterministic execution order for all tasks."""
+         self.detect_cycles()
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..cc95247
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,78 @@
++from taskflow.graph import WorkflowGraph
++from taskflow.models import CycleDetectedError, Workflow, TaskSpec
++
++
++def test_release_audit_workflow_does_not_have_cycle():
++    workflow = Workflow(name="release_audit")
++    workflow.add_task(TaskSpec(name="run_unit_tests", command="unit_tests"))
++    workflow.add_task(TaskSpec(name="generate_docs", command="generate_docs"))
++    workflow.add_task(TaskSpec(name="run_integration_tests", command="integration_tests"))
++    workflow.add_task(TaskSpec(name="compliance_report", command="compliance_report"))
++    workflow.add_task(TaskSpec(name="audit_report", command="audit_report"))
++
++    workflow.add_task(TaskSpec(name="run_unit_tests", command="unit_tests"))
++    workflow.add_task(TaskSpec(name="generate_docs", command="generate_docs"))
++    workflow.add_task(TaskSpec(name="run_integration_tests", command="integration_tests"))
++    workflow.add_task(TaskSpec(name="compliance_report", command="compliance_report"))
++    workflow.add_task(TaskSpec(name="audit_report", command="audit_report"))
++
++    workflow.add_dependency("run_unit_tests", "generate_docs")
++    workflow.add_dependency("run_unit_tests", "run_integration_tests")
++    workflow.add_dependency("run_integration_tests", "compliance_report")
++    workflow.add_dependency("compliance_report", "audit_report")
++    workflow.add_dependency("generate_docs", "audit_report")
++
++    graph = WorkflowGraph(workflow)
++    try:
++        graph.detect_cycles()
++    except CycleDetectedError:
++        assert False, "CycleDetectedError raised for valid workflow"
++    assert True
++
++
++def test_cycle_between_run_unit_tests_and_compliance_report():
++    workflow = Workflow(name="test_cycle")
++    workflow.add_task(TaskSpec(name="run_unit_tests", command="unit_tests"))
++    workflow.add_task(TaskSpec(name="compliance_report", command="compliance_report"))
++
++    workflow.add_dependency("run_unit_tests", "compliance_report")
++    workflow.add_dependency("compliance_report", "run_unit_tests")
++
++    graph = WorkflowGraph(workflow)
++    try:
++        graph.detect_cycles()
++    except CycleDetectedError:
++        assert True
++    assert False, "CycleDetectedError not raised for genuine cycle"
++
++
++def test_cycle_between_run_unit_tests_and_generate_docs():
++    workflow = Workflow(name="test_cycle")
++    workflow.add_task(TaskSpec(name="run_unit_tests", command="unit_tests"))
++    workflow.add_task(TaskSpec(name="generate_docs", command="generate_docs"))
++
++    workflow.add_dependency("run_unit_tests", "generate_docs")
++    workflow.add_dependency("generate_docs", "run_unit_tests")
++
++    graph = WorkflowGraph(workflow)
++    try:
++        graph.detect_cycles()
++    except CycleDetectedError:
++        assert True
++    assert False, "CycleDetectedError not raised for genuine cycle"
++
++
++def test_cycle_between_run_integration_tests_and_compliance_report():
++    workflow = Workflow(name="test_cycle")
++    workflow.add_task(TaskSpec(name="run_integration_tests", command="integration_tests"))
++    workflow.add_task(TaskSpec(name="compliance_report", command="compliance_report"))
++
++    workflow.add_dependency("run_integration_tests", "compliance_report")
++    workflow.add_dependency("compliance_report", "run_integration_tests")
++
++    graph = WorkflowGraph(workflow)
++    try:
++        graph.detect_cycles()
++    except CycleDetectedError:
++        assert True
++    assert False, "CycleDetectedError not raised for genuine cycle"

@@ -1,0 +1,40 @@
+diff --git a/src/taskflow/parser.py b/src/taskflow/parser.py
+index 94e088d..7b26590 100644
+--- a/src/taskflow/parser.py
++++ b/src/taskflow/parser.py
+@@ -64,6 +64,35 @@ def parse_workflow(text: str) -> Workflow:
+         stripped = raw_line.strip()
+         if not stripped or stripped.startswith("#"):
+             continue
++        # Strip inline comments and whitespace from the line
++        if "#" in stripped:
++            stripped = stripped.split("#", 1)[0].strip()
++        # Handle workflow header, meta, and task directives
++        if stripped.startswith("workflow:"):
++            flush_task()
++            workflow_name = stripped.split(":", 1)[1].strip()
++            if not workflow_name:
++                raise WorkflowParseError(f"Line {line_no}: workflow name cannot be empty.")
++            continue
++        if stripped.startswith("meta ") and current_task_name is None:
++            assignment = stripped[len("meta ") :].strip()
++            if "=" not in assignment:
++                raise WorkflowParseError(
++                    f"Line {line_no}: invalid meta syntax '{stripped}', expected 'meta key=value'."
++                )
++            key, val = assignment.split("=" , 1)
++            metadata[key.strip()] = _coerce_value(val)
++            continue
++        if stripped.startswith("task ") and stripped.endswith(":"):
++            flush_task()
++            name = stripped[len("task ") : -1].strip()
++            if not name:
++                raise WorkflowParseError(f"Line {line_no}: task name cannot be empty.")
++            if name in tasks:
++                raise WorkflowParseError(f"Line {line_no}: Duplicate task name '{name}'.")
++            current_task_name = name
++            current_fields = {"params": {}, "depends_on": [], "tags": []}
++            continue
+ 
+         if stripped.startswith("workflow:"):
+             flush_task()

@@ -1,0 +1,46 @@
+diff --git a/src/taskflow/parser.py b/src/taskflow/parser.py
+index 94e088d..2ed241a 100644
+--- a/src/taskflow/parser.py
++++ b/src/taskflow/parser.py
+@@ -65,15 +65,21 @@ def parse_workflow(text: str) -> Workflow:
+         if not stripped or stripped.startswith("#"):
+             continue
+ 
+-        if stripped.startswith("workflow:"):
++        # Strip inline # comments and surrounding whitespace from the line
++        line = raw_line.strip()
++        if line.startswith("#"):
++            continue
++        line = line.split("#", 1)[0].strip()
++
++        if line.startswith("workflow:"):
+             flush_task()
+-            workflow_name = stripped.split(":", 1)[1].strip()
++            workflow_name = line.split(":", 1)[1].strip()
+             if not workflow_name:
+                 raise WorkflowParseError(f"Line {line_no}: workflow name cannot be empty.")
+             continue
+ 
+-        if stripped.startswith("meta ") and current_task_name is None:
+-            assignment = stripped[len("meta ") :].strip()
++        if line.startswith("meta ") and current_task_name is None:
++            assignment = line[len("meta ") :].strip()
+             if "=" not in assignment:
+                 raise WorkflowParseError(
+                     f"Line {line_no}: invalid meta syntax '{stripped}', expected 'meta key=value'."
+@@ -82,11 +88,13 @@ def parse_workflow(text: str) -> Workflow:
+             metadata[key.strip()] = _coerce_value(val)
+             continue
+ 
+-        if stripped.startswith("task ") and stripped.endswith(":"):
++        if line.startswith("task ") and line.endswith(":"):
+             flush_task()
+-            name = stripped[len("task ") : -1].strip()
++            name = line[len("task ") : -1].strip()
+             if not name:
+                 raise WorkflowParseError(f"Line {line_no}: task name cannot be empty.")
++            if name in tasks:
++                raise WorkflowParseError(f"Line {line_no}: duplicate task name '{name}' found.")
+             current_task_name = name
+             current_fields = {"params": {}, "depends_on": [], "tags": []}
+             continue

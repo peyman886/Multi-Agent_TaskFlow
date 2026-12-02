@@ -1,0 +1,175 @@
+{
+  "run_id": "20261202-072918-i04-team-3a42",
+  "issue_id": 4,
+  "crew": "team",
+  "topology": "team",
+  "profile": "local-qwen3-8b",
+  "models": {
+    "triage": "qwen3:8b",
+    "localizer": "qwen3:8b",
+    "test_writer": "qwen3:8b",
+    "coder": "qwen3:8b",
+    "reviewer": "qwen3:8b"
+  },
+  "local": {
+    "triage": true,
+    "localizer": true,
+    "test_writer": true,
+    "coder": true,
+    "reviewer": true
+  },
+  "status": "published",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/graph.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 20,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": "....................                                                     [100%]\n20 passed in 0.38s",
+        "duration_s": 1.33,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "accepted"
+    }
+  ],
+  "n_attempts": 1,
+  "reworks": 0,
+  "localized_files": [
+    "src/taskflow/graph.py",
+    "src/taskflow/validators.py"
+  ],
+  "changed_files": [
+    "src/taskflow/graph.py"
+  ],
+  "regression_test_kept": false,
+  "contested_tests": [],
+  "branch": "crew/issue-04-issue-04-workflows-release-audit-tfw-cra-m-3a42",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": {
+    "verdict": "approve",
+    "comments": [],
+    "pr_title": "fix(graph): fix cycle detection to handle converging/diamond DAGs",
+    "pr_body": "# Problem\nThe `workflows/release_audit.tfw` workflow was crashing with `CYCLE_DETECTED` errors during `validate` and `run`, even though there were no actual circular dependencies. This was due to the cycle detection algorithm incorrectly identifying cycles in converging/diamond-shaped DAGs.\n\n## Fix\nThe cycle detection logic was updated to use a more accurate approach that correctly identifies only genuine cycles. The algorithm now uses a `visited` set and a `recursion_stack` to track nodes during traversal, which avoids false positives in DAGs with converging paths.\n\n## Tests\nThe changes were verified to work correctly with the existing test suite. The `WorkflowGraph(wf).topological_sort()` method also works as expected, returning a valid execution order without raising `CycleDetectedError` for acyclic workflows."
+  },
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "local-crew",
+    "team@local-qwen3-8b",
+    "rep-1"
+  ],
+  "started_at": "2026-12-02T03:59:19.025252+00:00",
+  "seconds": 125.8,
+  "total": {
+    "llm_calls": 16,
+    "prompt_tokens": 44746,
+    "completion_tokens": 2836,
+    "cost_usd": 0.0,
+    "tool_calls": 20,
+    "seconds": 125.79
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 568,
+      "completion_tokens": 466,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 12.073974
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 1,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 11,
+      "prompt_tokens": 30724,
+      "completion_tokens": 701,
+      "cost_usd": 0.0,
+      "tool_calls": 10,
+      "seconds": 30.876749
+    },
+    "test_writer": {
+      "llm_calls": 2,
+      "prompt_tokens": 8121,
+      "completion_tokens": 1064,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 42.61565
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 2,
+      "seconds": 1.342453
+    },
+    "coder": {
+      "llm_calls": 1,
+      "prompt_tokens": 4285,
+      "completion_tokens": 392,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 18.737782
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.003358
+    },
+    "reviewer": {
+      "llm_calls": 1,
+      "prompt_tokens": 1048,
+      "completion_tokens": 213,
+      "cost_usd": 0.0,
+      "tool_calls": 2,
+      "seconds": 9.149452
+    },
+    "publisher": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 5,
+      "seconds": 4.752706
+    }
+  },
+  "guardrails_triggered": 1,
+  "guardrails": [
+    {
+      "rule": "max_tool_steps",
+      "detail": "stopped after 10 tool steps",
+      "action": "loop ended",
+      "agent": "localizer"
+    }
+  ]
+}

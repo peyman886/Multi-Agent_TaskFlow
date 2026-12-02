@@ -1,0 +1,224 @@
+{
+  "run_id": "20261202-085012-i04-team-nograph-e60f",
+  "issue_id": 4,
+  "crew": "team-nograph",
+  "topology": "team",
+  "profile": "local-qwen3-8b",
+  "models": {
+    "triage": "qwen3:8b",
+    "localizer": "qwen3:8b",
+    "test_writer": "qwen3:8b",
+    "coder": "qwen3:8b",
+    "reviewer": "qwen3:8b"
+  },
+  "local": {
+    "triage": true,
+    "localizer": true,
+    "test_writer": true,
+    "coder": true,
+    "reviewer": true
+  },
+  "status": "tests_failing",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/graph.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 20,
+        "failed": 4,
+        "errors": 0,
+        "exit_code": 1,
+        "failing_tests": [
+          "tests/test_crew_regression.py::test_cycle_between_run_integration_tests_and_compliance_report",
+          "tests/test_crew_regression.py::test_cycle_between_run_unit_tests_and_compliance_report",
+          "tests/test_crew_regression.py::test_cycle_between_run_unit_tests_and_generate_docs",
+          "tests/test_crew_regression.py::test_release_audit_workflow_does_not_have_cycle"
+        ],
+        "summary": ".....FFFF...............                                                 [100%]\n=================================== FAILURES ===================================\n_______________ test_release_audit_workflow_does_not_have_cycle ________________\ntests/test_crew_regression.py:19: in test_release_audit_workflow_does_not_have_cycle\n    workflow.add_dependency(\"run_unit_tests\", \"generate_docs\")\nE   AttributeError: 'Workflow' object has no attribute 'add_dependency'\n___________ test_cycle_between_run_unit_tests_and_compliance_report ____________\ntests/test_crew_regression.py:38: in test_cycle_between_run_unit_tests_and_compliance_report\n    workflow.add_dependency(\"run_unit_tests\", \"compliance_report\")\nE   AttributeError: 'Workflow' object has no attribute 'add_dependency'\n_____________ test_cycle_between_run_unit_tests_and_generate_docs ______________\ntests/test_crew_regression.py:54: in test_cycle_between_run_unit_tests_and_generate_docs\n    workflow.add_dependency(\"run_unit_tests\", \"generate_docs\")\nE   AttributeError: 'Workflow' object has no attribute 'add_dependency'\n________ test_cycle_between_run_integration_tests_and_compliance_report ________\ntests/test_crew_regression.py:70: in test_cycle_between_run_integration_tests_and_compliance_report\n    workflow.add_dependency(\"run_integration_tests\", \"compliance_report\")\nE   AttributeError: 'Workflow' object has no attribute 'add_dependency'\n=========================== short test summary info ============================\nFAILED tests/test_crew_regression.py::test_release_audit_workflow_does_not_have_cycle\nFAILED tests/test_crew_regression.py::test_cycle_between_run_unit_tests_and_compliance_report\nFAILED tests/test_crew_regression.py::test_cycle_between_run_unit_tests_and_generate_docs\nFAILED tests/test_crew_regression.py::test_cycle_between_run_integration_tests_and_compliance_report\n4 failed, 20 passed in 0.59s",
+        "duration_s": 1.51,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "tests_failed"
+    },
+    {
+      "number": 2,
+      "changed_files": [],
+      "apply_errors": [
+        "block 1: 'src/test_crew_regression.py' is not writable (allowed: tests/test_crew_*.py, src/taskflow/*.py)",
+        "block 2: 'src/test_crew_regression.py' is not writable (allowed: tests/test_crew_*.py, src/taskflow/*.py)",
+        "block 3: 'src/test_crew_regression.py' is not writable (allowed: tests/test_crew_*.py, src/taskflow/*.py)",
+        "block 4: 'src/test_crew_regression.py' is not writable (allowed: tests/test_crew_*.py, src/taskflow/*.py)"
+      ],
+      "tests": null,
+      "review_comments": [],
+      "outcome": "apply_failed"
+    },
+    {
+      "number": 3,
+      "changed_files": [
+        "src/taskflow/graph.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 19,
+        "failed": 5,
+        "errors": 0,
+        "exit_code": 1,
+        "failing_tests": [
+          "tests/test_crew_regression.py::test_cycle_between_run_integration_tests_and_compliance_report",
+          "tests/test_crew_regression.py::test_cycle_between_run_unit_tests_and_compliance_report",
+          "tests/test_crew_regression.py::test_cycle_between_run_unit_tests_and_generate_docs",
+          "tests/test_crew_regression.py::test_release_audit_workflow_does_not_have_cycle",
+          "tests/test_graph.py::test_detects_three_node_cycle"
+        ],
+        "summary": ".....FFFF...F...........                                                 [100%]\n=================================== FAILURES ===================================\n_______________ test_release_audit_workflow_does_not_have_cycle ________________\ntests/test_crew_regression.py:19: in test_release_audit_workflow_does_not_have_cycle\n    workflow.add_dependency(\"run_unit_tests\", \"generate_docs\")\nE   AttributeError: 'Workflow' object has no attribute 'add_dependency'\n___________ test_cycle_between_run_unit_tests_and_compliance_report ____________\ntests/test_crew_regression.py:38: in test_cycle_between_run_unit_tests_and_compliance_report\n    workflow.add_dependency(\"run_unit_tests\", \"compliance_report\")\nE   AttributeError: 'Workflow' object has no attribute 'add_dependency'\n_____________ test_cycle_between_run_unit_tests_and_generate_docs ______________\ntests/test_crew_regression.py:54: in test_cycle_between_run_unit_tests_and_generate_docs\n    workflow.add_dependency(\"run_unit_tests\", \"generate_docs\")\nE   AttributeError: 'Workflow' object has no attribute 'add_dependency'\n________ test_cycle_between_run_integration_tests_and_compliance_report ________\ntests/test_crew_regression.py:70: in test_cycle_between_run_integration_tests_and_compliance_report\n    workflow.add_dependency(\"run_integration_tests\", \"compliance_report\")\nE   AttributeError: 'Workflow' object has no attribute 'add_dependency'\n________________________ test_detects_three_node_cycle _________________________\ntests/test_graph.py:56: in test_detects_three_node_cycle\n    with pytest.raises(CycleDetectedError):\nE   Failed: DID NOT RAISE <class 'taskflow.models.CycleDetectedError'>\n=========================== short test summary info ============================\nFAILED tests/test_crew_regression.py::test_release_audit_workflow_does_not_have_cycle\nFAILED tests/test_crew_regression.py::test_cycle_between_run_unit_tests_and_compliance_report\nFAILED tests/test_crew_regression.py::test_cycle_between_run_unit_tests_and_generate_docs\nFAILED tests/test_crew_regression.py::test_cycle_between_run_integration_tests_and_compliance_report\nFAILED tests/test_graph.py::test_detects_three_node_cycle - Failed: DID NOT R...\n5 failed, 19 passed in 0.56s",
+        "duration_s": 1.55,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "tests_failed"
+    },
+    {
+      "number": 4,
+      "changed_files": [],
+      "apply_errors": [
+        "block 1 (src/taskflow/models.py): SEARCH text not found in the file. The closest lines in the file are:\nfrom enum import Enum\nfrom pathlib import Path\nfrom typing import Any, Optional\n\n\nclass TaskFlowError(Exception):\nCopy the SEARCH lines exactly from the file."
+      ],
+      "tests": null,
+      "review_comments": [],
+      "outcome": "apply_failed"
+    }
+  ],
+  "n_attempts": 4,
+  "reworks": 3,
+  "localized_files": [
+    "src/taskflow/graph.py",
+    "src/taskflow/validators.py"
+  ],
+  "changed_files": [
+    "src/taskflow/graph.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "contested_tests": [],
+  "branch": "",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": null,
+  "config": {
+    "name": "team-nograph",
+    "description": "Team without code graph (no <code_graph> context, no graph_query tool)",
+    "topology": "team",
+    "use_graph": false,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "local-crew",
+    "team-nograph@local-qwen3-8b",
+    "rep-2"
+  ],
+  "started_at": "2026-12-02T05:20:13.495258+00:00",
+  "seconds": 278.8,
+  "total": {
+    "llm_calls": 16,
+    "prompt_tokens": 36019,
+    "completion_tokens": 7380,
+    "cost_usd": 0.0,
+    "tool_calls": 11,
+    "seconds": 278.84
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 568,
+      "completion_tokens": 387,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 9.44471
+    },
+    "localizer": {
+      "llm_calls": 9,
+      "prompt_tokens": 11539,
+      "completion_tokens": 656,
+      "cost_usd": 0.0,
+      "tool_calls": 7,
+      "seconds": 20.626953
+    },
+    "test_writer": {
+      "llm_calls": 2,
+      "prompt_tokens": 7760,
+      "completion_tokens": 1452,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 56.141878
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 4,
+      "seconds": 3.077334
+    },
+    "coder": {
+      "llm_calls": 4,
+      "prompt_tokens": 16152,
+      "completion_tokens": 4885,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 183.032229
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.016159
+    }
+  },
+  "guardrails_triggered": 5,
+  "guardrails": [
+    {
+      "rule": "path_policy",
+      "detail": "block 1: 'src/test_crew_regression.py' is not writable (allowed: tests/test_crew_*.py, src/taskflow/*.py)",
+      "action": "edit refused",
+      "agent": "coder"
+    },
+    {
+      "rule": "path_policy",
+      "detail": "block 2: 'src/test_crew_regression.py' is not writable (allowed: tests/test_crew_*.py, src/taskflow/*.py)",
+      "action": "edit refused",
+      "agent": "coder"
+    },
+    {
+      "rule": "path_policy",
+      "detail": "block 3: 'src/test_crew_regression.py' is not writable (allowed: tests/test_crew_*.py, src/taskflow/*.py)",
+      "action": "edit refused",
+      "agent": "coder"
+    },
+    {
+      "rule": "path_policy",
+      "detail": "block 4: 'src/test_crew_regression.py' is not writable (allowed: tests/test_crew_*.py, src/taskflow/*.py)",
+      "action": "edit refused",
+      "agent": "coder"
+    },
+    {
+      "rule": "max_attempts",
+      "detail": "4 attempts used",
+      "action": "stopped rework loop",
+      "agent": "orchestrator"
+    }
+  ]
+}

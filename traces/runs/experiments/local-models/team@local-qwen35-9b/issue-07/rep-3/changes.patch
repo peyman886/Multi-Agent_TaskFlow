@@ -1,0 +1,186 @@
+diff --git a/src/taskflow/models.py b/src/taskflow/models.py
+index 15f9013..c69485e 100644
+--- a/src/taskflow/models.py
++++ b/src/taskflow/models.py
+@@ -64,6 +64,7 @@ class TaskSpec:
+     tags: list[str] = field(default_factory=list)
+     timeout_s: Optional[float] = None
+     description: str = ""
++    when: Optional[str] = None
+ 
+     def __post_init__(self) -> None:
+         if not self.name or not self.name.strip():
+diff --git a/src/taskflow/parser.py b/src/taskflow/parser.py
+index 94e088d..eda3e01 100644
+--- a/src/taskflow/parser.py
++++ b/src/taskflow/parser.py
+@@ -55,6 +55,7 @@ def parse_workflow(text: str) -> Workflow:
+             tags=list(current_fields.get("tags", [])),
+             timeout_s=current_fields.get("timeout_s"),
+             description=str(current_fields.get("description", "")),
++            when=current_fields.get("when"),
+         )
+         tasks[current_task_name] = spec
+         current_task_name = None
+@@ -139,6 +140,8 @@ def parse_workflow(text: str) -> Workflow:
+             current_fields["cacheable"] = bool(_coerce_value(field_val))
+         elif field_name == "description":
+             current_fields["description"] = field_val
++        elif field_name == "when":
++            current_fields["when"] = field_val
+         else:
+             raise WorkflowParseError(
+                 f"Line {line_no}: unknown task attribute '{field_name}'."
+@@ -179,6 +182,7 @@ def parse_workflow_file(path: Path | str) -> Workflow:
+                     tags=item.get("tags", []),
+                     timeout_s=item.get("timeout_s"),
+                     description=item.get("description", ""),
++                    when=item.get("when"),
+                 )
+             )
+         return wf
+diff --git a/src/taskflow/runner.py b/src/taskflow/runner.py
+index e256b8a..b52ae0e 100644
+--- a/src/taskflow/runner.py
++++ b/src/taskflow/runner.py
+@@ -18,6 +18,7 @@ from taskflow.models import (
+     WorkflowConfig,
+ )
+ from taskflow.scheduler import ExecutionScheduler
++from taskflow.parser import _coerce_value
+ 
+ TaskHandler = Callable[[Dict[str, Any], Dict[str, Any]], Any]
+ 
+@@ -104,6 +105,72 @@ class TaskRunner:
+         results: Dict[str, TaskResult],
+     ) -> TaskResult:
+         """Execute, cache-hit, or skip a single task node."""
++        # Handle conditional execution based on `when` directive
++        if task.when is not None:
++            if task.when == "always":
++                # Run regardless of upstream status
++                pass  # Proceed to normal execution
++            elif task.when == "on_failure":
++                # Run only if at least one direct upstream dependency has status FAILED
++                has_failure = any(
++                    results[dep].status == TaskStatus.FAILED for dep in upstream_names
++                )
++                if not has_failure:
++                    return TaskResult(
++                        task_name=task.name,
++                        status=TaskStatus.SKIPPED,
++                        error=f"Skipped due to when: on_failure condition not met",
++                        attempts=0,
++                    )
++            elif task.when.startswith("upstream."):
++                # Parse pattern: upstream.<dep_name> == <value>
++                parts = task.when.split(" == ", 1)
++                if len(parts) != 2:
++                    return TaskResult(
++                        task_name=task.name,
++                        status=TaskStatus.SKIPPED,
++                        error=f"Invalid when syntax: {task.when}",
++                        attempts=0,
++                    )
++                prefix, condition = parts
++                if not prefix.startswith("upstream."):
++                    return TaskResult(
++                        task_name=task.name,
++                        status=TaskStatus.SKIPPED,
++                        error=f"Invalid when syntax: {task.when}",
++                        attempts=0,
++                    )
++                dep_name = prefix[len("upstream.") :]
++                target_value = _coerce_value(condition)
++
++                # If upstream failed or skipped, skip this task
++                dep_result = results.get(dep_name)
++                if dep_result is None or dep_result.status in (TaskStatus.FAILED, TaskStatus.SKIPPED):
++                    return TaskResult(
++                        task_name=task.name,
++                        status=TaskStatus.SKIPPED,
++                        error=f"Skipped due to when: upstream.{dep_name} failed or skipped",
++                        attempts=0,
++                    )
++
++                # Compare output with target value
++                if dep_result.output != target_value:
++                    return TaskResult(
++                        task_name=task.name,
++                        status=TaskStatus.SKIPPED,
++                        error=f"Skipped due to when: upstream.{dep_name} output mismatch",
++                        attempts=0,
++                    )
++            else:
++                # Unknown when value
++                return TaskResult(
++                    task_name=task.name,
++                    status=TaskStatus.SKIPPED,
++                    error=f"Unknown when directive: {task.when}",
++                    attempts=0,
++                )
++
++        # Default behavior: skip if any direct upstream dependency did not succeed/cache
+         failed_deps = [
+             dep
+             for dep in upstream_names
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..201d366
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,54 @@
++from taskflow.models import TaskSpec, TaskStatus, Workflow
++from taskflow.parser import parse_workflow, parse_workflow_file
++from taskflow.runner import TaskRunner
++
++def test_taskspec_includes_optional_when_field():
++    spec = TaskSpec(name='t1', command='echo hi', when='always')
++    assert spec.when == 'always'
++    spec2 = TaskSpec(name='t2', command='echo hi')
++    assert spec2.when is None
++
++def test_parser_extracts_when_from_text_block():
++    text = '\nworkflow: test\ntask t1:\n  command: echo 1\n  when: always\ntask t2:\n  command: echo 2\n  when: on_failure\n'
++    wf = parse_workflow(text)
++    t1 = wf.get_task('t1')
++    t2 = wf.get_task('t2')
++    assert t1.when == 'always'
++    assert t2.when == 'on_failure'
++
++def test_runner_on_failure_skips_if_upstream_succeeded():
++    registry = {'ok': lambda params, up: 'ok', 'on_fail': lambda params, up: 'should not run'}
++    wf = Workflow(name='on_fail_skip_test')
++    wf.add_task(TaskSpec(name='ok_task', command='ok'))
++    wf.add_task(TaskSpec(name='on_fail_task', command='on_fail', depends_on=['ok_task'], when='on_failure'))
++    report = TaskRunner(registry=registry).run(wf)
++    assert report.results['ok_task'].status == TaskStatus.SUCCESS
++    assert report.results['on_fail_task'].status == TaskStatus.SKIPPED
++
++def test_runner_upstream_condition_runs_if_value_matches():
++    registry = {'set_val': lambda params, up: 42, 'check_val': lambda params, up: 'matched'}
++    wf = Workflow(name='upstream_check_test')
++    wf.add_task(TaskSpec(name='set_val_task', command='set_val'))
++    wf.add_task(TaskSpec(name='check_val_task', command='check_val', depends_on=['set_val_task'], when='upstream.set_val_task == 42'))
++    report = TaskRunner(registry=registry).run(wf)
++    assert report.results['set_val_task'].status == TaskStatus.SUCCESS
++    assert report.results['check_val_task'].status == TaskStatus.SUCCESS
++    assert report.results['check_val_task'].output == 'matched'
++
++def test_runner_upstream_condition_skips_if_value_mismatch():
++    registry = {'set_val': lambda params, up: 10, 'check_val': lambda params, up: 'should not run'}
++    wf = Workflow(name='upstream_mismatch_test')
++    wf.add_task(TaskSpec(name='set_val_task', command='set_val'))
++    wf.add_task(TaskSpec(name='check_val_task', command='check_val', depends_on=['set_val_task'], when='upstream.set_val_task == 42'))
++    report = TaskRunner(registry=registry).run(wf)
++    assert report.results['set_val_task'].status == TaskStatus.SUCCESS
++    assert report.results['check_val_task'].status == TaskStatus.SKIPPED
++
++def test_runner_upstream_condition_skips_if_upstream_failed():
++    registry = {'fail': lambda params, up: (_ for _ in ()).throw(RuntimeError('boom')), 'check_val': lambda params, up: 'should not run'}
++    wf = Workflow(name='upstream_fail_skip_test')
++    wf.add_task(TaskSpec(name='fail_task', command='fail', max_retries=0))
++    wf.add_task(TaskSpec(name='check_val_task', command='check_val', depends_on=['fail_task'], when='upstream.fail_task == 100'))
++    report = TaskRunner(registry=registry).run(wf)
++    assert report.results['fail_task'].status == TaskStatus.FAILED
++    assert report.results['check_val_task'].status == TaskStatus.SKIPPED

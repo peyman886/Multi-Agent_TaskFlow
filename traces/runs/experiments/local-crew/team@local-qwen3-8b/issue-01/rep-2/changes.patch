@@ -1,0 +1,46 @@
+diff --git a/src/taskflow/runner.py b/src/taskflow/runner.py
+index e256b8a..cc0bbc4 100644
+--- a/src/taskflow/runner.py
++++ b/src/taskflow/runner.py
+@@ -59,9 +59,18 @@ class TaskRunner:
+         start = time.perf_counter()
+         last_error: Optional[str] = None
+         retries = task.max_retries if task.max_retries > 0 else self.config.default_retries
+-        max_attempts = max(1, retries)
++        max_attempts = max(1, retries + 1)
+ 
+-        for attempt in range(1, max_attempts + 1):
++        for attempt in range(0, max_attempts):
++            if attempt > 0:
++                self.hooks.emit(
++                    HookEvent.ON_RETRY,
++                    {
++                        "task_name": task.name,
++                        "attempt": attempt,
++                        "error": last_error,
++                    },
++                )
+             try:
+                 output = handler(dict(task.params), dict(upstream_outputs))
+                 elapsed_ms = (time.perf_counter() - start) * 1000.0
+@@ -69,17 +78,17 @@ class TaskRunner:
+                     task_name=task.name,
+                     status=TaskStatus.SUCCESS,
+                     output=output,
+-                    attempts=attempt,
++                    attempts=attempt + 1,
+                     duration_ms=elapsed_ms,
+                 )
+             except Exception as exc:  # noqa: BLE001
+                 last_error = f"{type(exc).__name__}: {exc}"
+-                if attempt < max_attempts:
++                if attempt < max_attempts - 1:
+                     self.hooks.emit(
+                         HookEvent.ON_RETRY,
+                         {
+                             "task_name": task.name,
+-                            "attempt": attempt,
++                            "attempt": attempt + 1,
+                             "error": last_error,
+                         },
+                     )

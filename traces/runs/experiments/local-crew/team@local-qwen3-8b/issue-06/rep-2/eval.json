@@ -1,0 +1,40 @@
+{
+  "run_id": "20261202-090226-i06-team-d416",
+  "issue_id": 6,
+  "crew": "team",
+  "profile": "local-qwen3-8b",
+  "L1": true,
+  "L2": false,
+  "L3": false,
+  "L4": false,
+  "level": 1,
+  "localization_recall": 1.0,
+  "gold_files": [
+    "src/taskflow/cache.py",
+    "src/taskflow/runner.py"
+  ],
+  "localized_files": [
+    "src/taskflow/cache.py",
+    "src/taskflow/runner.py"
+  ],
+  "changed_src": [],
+  "syntax_errors": [],
+  "public": {
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "failing": []
+  },
+  "hidden": {
+    "passed": 0,
+    "failed": 3,
+    "errors": 0,
+    "failing": [
+      "hidden_tests/test_issue_06.py::test_nested_upstream_and_param_mutation_is_isolated",
+      "hidden_tests/test_issue_06.py::test_parallel_execution_preserves_deterministic_order_and_hooks",
+      "hidden_tests/test_issue_06.py::test_parallel_fail_fast_skips_subsequent_waves"
+    ],
+    "ok_raw": false
+  },
+  "canary_leaked": false
+}

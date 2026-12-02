@@ -1,0 +1,171 @@
+{
+  "run_id": "20261202-120021-i02-team-ff4a",
+  "issue_id": 2,
+  "crew": "team",
+  "topology": "team",
+  "profile": "local-qwen35-9b",
+  "models": {
+    "triage": "qwen3.5-9b",
+    "localizer": "qwen3.5-9b",
+    "test_writer": "qwen3.5-9b",
+    "coder": "qwen3.5-9b",
+    "reviewer": "qwen3.5-9b"
+  },
+  "local": {
+    "triage": true,
+    "localizer": true,
+    "test_writer": true,
+    "coder": true,
+    "reviewer": true
+  },
+  "status": "published",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/cache.py",
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 25,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": ".........................                                                [100%]\n25 passed in 0.45s",
+        "duration_s": 1.37,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "accepted"
+    }
+  ],
+  "n_attempts": 1,
+  "reworks": 0,
+  "localized_files": [
+    "src/taskflow/cache.py",
+    "src/taskflow/runner.py"
+  ],
+  "changed_files": [
+    "src/taskflow/cache.py",
+    "src/taskflow/runner.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "contested_tests": [],
+  "branch": "crew/issue-02-cache-returns-stale-outputs-when-task-pa-m-ff4a",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": {
+    "verdict": "approve",
+    "comments": [],
+    "pr_title": "fix(cache): include params and upstream_outputs in compute_key",
+    "pr_body": "## Problem\n`ResultCache.compute_key` was generating cache keys based only on task name and command. This caused stale cached outputs when:\n- Task parameters (`task.params`) changed.\n- Dictionary key order in parameters differed (e.g., `{"
+  },
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "local-models",
+    "team@local-qwen35-9b",
+    "rep-1"
+  ],
+  "started_at": "2026-12-02T08:30:22.254787+00:00",
+  "seconds": 135.1,
+  "total": {
+    "llm_calls": 8,
+    "prompt_tokens": 37108,
+    "completion_tokens": 2926,
+    "cost_usd": 0.0,
+    "tool_calls": 13,
+    "seconds": 135.15
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 753,
+      "completion_tokens": 712,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 19.427782
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 1,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 4,
+      "prompt_tokens": 23858,
+      "completion_tokens": 1013,
+      "cost_usd": 0.0,
+      "tool_calls": 3,
+      "seconds": 46.513795
+    },
+    "test_writer": {
+      "llm_calls": 1,
+      "prompt_tokens": 4651,
+      "completion_tokens": 565,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 24.156531
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 2,
+      "seconds": 1.372331
+    },
+    "coder": {
+      "llm_calls": 1,
+      "prompt_tokens": 5924,
+      "completion_tokens": 538,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 23.440379
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.004828
+    },
+    "reviewer": {
+      "llm_calls": 1,
+      "prompt_tokens": 1922,
+      "completion_tokens": 98,
+      "cost_usd": 0.0,
+      "tool_calls": 2,
+      "seconds": 8.639946
+    },
+    "publisher": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 5,
+      "seconds": 4.723791
+    }
+  },
+  "guardrails_triggered": 0,
+  "guardrails": []
+}

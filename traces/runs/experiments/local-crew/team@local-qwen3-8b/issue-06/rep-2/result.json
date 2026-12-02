@@ -1,0 +1,171 @@
+{
+  "run_id": "20261202-090226-i06-team-d416",
+  "issue_id": 6,
+  "crew": "team",
+  "topology": "team",
+  "profile": "local-qwen3-8b",
+  "models": {
+    "triage": "qwen3:8b",
+    "localizer": "qwen3:8b",
+    "test_writer": "qwen3:8b",
+    "coder": "qwen3:8b",
+    "reviewer": "qwen3:8b"
+  },
+  "local": {
+    "triage": true,
+    "localizer": true,
+    "test_writer": true,
+    "coder": true,
+    "reviewer": true
+  },
+  "status": "no_patch",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [],
+      "apply_errors": [
+        "block 9 (src/taskflow/runner.py): SEARCH text not found in the file. The closest lines in the file are:\n        )\n\n    def _run_single_task(\n        self,\n        task: TaskSpec,\n        upstream_names: List[str],\nCopy the SEARCH lines exactly from the file."
+      ],
+      "tests": null,
+      "review_comments": [],
+      "outcome": "apply_failed"
+    },
+    {
+      "number": 2,
+      "changed_files": [],
+      "apply_errors": [
+        "block 4 (src/taskflow/runner.py): SEARCH text not found in the file. The closest lines in the file are:\n        )\n\n    def _run_single_task(\n        self,\n        task: TaskSpec,\n        upstream_names: List[str],\nCopy the SEARCH lines exactly from the file."
+      ],
+      "tests": null,
+      "review_comments": [],
+      "outcome": "apply_failed"
+    },
+    {
+      "number": 3,
+      "changed_files": [],
+      "apply_errors": [
+        "block 8 (src/taskflow/runner.py): SEARCH text not found in the file. The closest lines in the file are:\n        )\n\n    def _run_single_task(\n        self,\n        task: TaskSpec,\n        upstream_names: List[str],\nCopy the SEARCH lines exactly from the file."
+      ],
+      "tests": null,
+      "review_comments": [],
+      "outcome": "apply_failed"
+    },
+    {
+      "number": 4,
+      "changed_files": [],
+      "apply_errors": [
+        "block 5 (src/taskflow/runner.py): SEARCH text not found in the file. The closest lines in the file are:\n        )\n\n    def _run_single_task(\n        self,\n        task: TaskSpec,\n        upstream_names: List[str],\nCopy the SEARCH lines exactly from the file."
+      ],
+      "tests": null,
+      "review_comments": [],
+      "outcome": "apply_failed"
+    }
+  ],
+  "n_attempts": 4,
+  "reworks": 3,
+  "localized_files": [
+    "src/taskflow/cache.py",
+    "src/taskflow/runner.py"
+  ],
+  "changed_files": [],
+  "regression_test_kept": false,
+  "contested_tests": [],
+  "branch": "",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": null,
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "local-crew",
+    "team@local-qwen3-8b",
+    "rep-2"
+  ],
+  "started_at": "2026-12-02T05:32:27.177989+00:00",
+  "seconds": 493.0,
+  "total": {
+    "llm_calls": 18,
+    "prompt_tokens": 74030,
+    "completion_tokens": 12859,
+    "cost_usd": 0.0,
+    "tool_calls": 18,
+    "seconds": 492.96
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 818,
+      "completion_tokens": 409,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 10.810067
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 8,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 11,
+      "prompt_tokens": 45997,
+      "completion_tokens": 886,
+      "cost_usd": 0.0,
+      "tool_calls": 10,
+      "seconds": 52.310441
+    },
+    "test_writer": {
+      "llm_calls": 2,
+      "prompt_tokens": 8556,
+      "completion_tokens": 1059,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 41.595539
+    },
+    "coder": {
+      "llm_calls": 4,
+      "prompt_tokens": 18659,
+      "completion_tokens": 10505,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 381.933907
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.035928
+    }
+  },
+  "guardrails_triggered": 2,
+  "guardrails": [
+    {
+      "rule": "max_tool_steps",
+      "detail": "stopped after 10 tool steps",
+      "action": "loop ended",
+      "agent": "localizer"
+    },
+    {
+      "rule": "max_attempts",
+      "detail": "4 attempts used",
+      "action": "stopped rework loop",
+      "agent": "orchestrator"
+    }
+  ]
+}

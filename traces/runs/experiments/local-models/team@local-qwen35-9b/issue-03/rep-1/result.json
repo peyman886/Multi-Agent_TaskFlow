@@ -1,0 +1,186 @@
+{
+  "run_id": "20261202-120240-i03-team-41df",
+  "issue_id": 3,
+  "crew": "team",
+  "topology": "team",
+  "profile": "local-qwen35-9b",
+  "models": {
+    "triage": "qwen3.5-9b",
+    "localizer": "qwen3.5-9b",
+    "test_writer": "qwen3.5-9b",
+    "coder": "qwen3.5-9b",
+    "reviewer": "qwen3.5-9b"
+  },
+  "local": {
+    "triage": true,
+    "localizer": true,
+    "test_writer": true,
+    "coder": true,
+    "reviewer": true
+  },
+  "status": "published",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/cli.py",
+        "src/taskflow/reporter.py",
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 20,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": "....................                                                     [100%]\n20 passed in 0.43s",
+        "duration_s": 1.38,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "accepted"
+    }
+  ],
+  "n_attempts": 1,
+  "reworks": 0,
+  "localized_files": [
+    "src/taskflow/runner.py",
+    "src/taskflow/reporter.py",
+    "src/taskflow/cli.py"
+  ],
+  "changed_files": [
+    "src/taskflow/cli.py",
+    "src/taskflow/reporter.py",
+    "src/taskflow/runner.py"
+  ],
+  "regression_test_kept": false,
+  "contested_tests": [],
+  "branch": "crew/issue-03-add-dry-run-mode-and-json-report-output--m-41df",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": {
+    "verdict": "approve",
+    "comments": [
+      "The patch successfully implements the `--dry-run` mode and `--format json` feature as specified.",
+      "The `TaskRunner.run` method signature was updated to accept `dry_run`. When enabled, it builds the plan and records tasks with `TaskStatus.PENDING` without invoking handlers, while still validating dependencies.",
+      "The `reporter.py` file now includes `format_json` and supports the `json` format in `format_report`, outputting valid JSON with all required keys.",
+      "The CLI was updated to accept `--dry-run` and `--format json` arguments and passes them correctly to the runner and reporter.",
+      "All acceptance criteria are met, and the sandbox tests passed."
+    ],
+    "pr_title": "feat(runner): add --dry-run mode and JSON report output",
+    "pr_body": "# Problem\nUsers needed a way to preview execution plans without invoking task handlers and a structured way to export reports in JSON format.\n\n# Fix\n- Updated `TaskRunner.run` to accept a `dry_run` flag. When enabled, it builds the execution plan and validates dependencies but records tasks as `PENDING` without executing handlers.\n- Added `format_json` in `reporter.py` to generate valid JSON reports with keys: `workflow_name`, `dry_run`, `succeeded`, `execution_order`, `summary`, and `tasks`.\n- Extended the CLI to support `--dry-run` and `--format json` options.\n\n# Tests\nAll existing tests pass, and the implementation adheres to the acceptance criteria for dry-run behavior and JSON formatting."
+  },
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "local-models",
+    "team@local-qwen35-9b",
+    "rep-1"
+  ],
+  "started_at": "2026-12-02T08:32:40.907915+00:00",
+  "seconds": 287.7,
+  "total": {
+    "llm_calls": 16,
+    "prompt_tokens": 109784,
+    "completion_tokens": 6390,
+    "cost_usd": 0.0,
+    "tool_calls": 23,
+    "seconds": 287.75
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 788,
+      "completion_tokens": 550,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 15.408488
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 1,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 11,
+      "prompt_tokens": 88779,
+      "completion_tokens": 1150,
+      "cost_usd": 0.0,
+      "tool_calls": 12,
+      "seconds": 92.616784
+    },
+    "test_writer": {
+      "llm_calls": 2,
+      "prompt_tokens": 11652,
+      "completion_tokens": 1972,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 70.865159
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 3,
+      "seconds": 1.386397
+    },
+    "coder": {
+      "llm_calls": 1,
+      "prompt_tokens": 6116,
+      "completion_tokens": 2354,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 80.706924
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.007823
+    },
+    "reviewer": {
+      "llm_calls": 1,
+      "prompt_tokens": 2449,
+      "completion_tokens": 364,
+      "cost_usd": 0.0,
+      "tool_calls": 2,
+      "seconds": 15.746668
+    },
+    "publisher": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 5,
+      "seconds": 4.694714
+    }
+  },
+  "guardrails_triggered": 1,
+  "guardrails": [
+    {
+      "rule": "max_tool_steps",
+      "detail": "stopped after 10 tool steps",
+      "action": "loop ended",
+      "agent": "localizer"
+    }
+  ]
+}

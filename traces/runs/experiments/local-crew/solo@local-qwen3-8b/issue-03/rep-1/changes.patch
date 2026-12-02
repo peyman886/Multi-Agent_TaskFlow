@@ -1,0 +1,24 @@
+diff --git a/src/taskflow/runner.py b/src/taskflow/runner.py
+index e256b8a..60bde93 100644
+--- a/src/taskflow/runner.py
++++ b/src/taskflow/runner.py
+@@ -164,7 +164,18 @@ class TaskRunner:
+         )
+         return result
+ 
+-    def run(self, workflow: Workflow) -> ExecutionReport:
++    def run(self, workflow: Workflow, dry_run: bool = False) -> ExecutionReport:
++        if dry_run:
++            report = ExecutionReport(
++                workflow_name=workflow.name,
++                execution_order=workflow.topological_order(),
++                results={}
++            )
++            report.dry_run = True
++            return report
++
++        # Original run logic here
++        # ... (rest of the original code)
+         """Validate and execute a workflow end-to-end."""
+         workflow_start = time.perf_counter()
+         scheduler = ExecutionScheduler(workflow)

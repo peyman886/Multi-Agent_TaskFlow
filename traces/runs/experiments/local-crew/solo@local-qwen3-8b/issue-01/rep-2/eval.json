@@ -1,0 +1,39 @@
+{
+  "run_id": "20261202-082638-i01-solo-8da5",
+  "issue_id": 1,
+  "crew": "solo",
+  "profile": "local-qwen3-8b",
+  "L1": true,
+  "L2": true,
+  "L3": false,
+  "L4": false,
+  "level": 2,
+  "localization_recall": 1.0,
+  "gold_files": [
+    "src/taskflow/runner.py"
+  ],
+  "localized_files": [
+    "src/taskflow/runner.py"
+  ],
+  "changed_src": [
+    "src/taskflow/runner.py"
+  ],
+  "syntax_errors": [],
+  "public": {
+    "passed": 18,
+    "failed": 2,
+    "errors": 0,
+    "failing": [
+      "tests/test_runner.py::test_runner_skips_downstream_when_upstream_fails",
+      "tests/test_runner.py::test_sequential_fail_fast_stops_subsequent_tasks"
+    ]
+  },
+  "hidden": {
+    "passed": 2,
+    "failed": 0,
+    "errors": 0,
+    "failing": [],
+    "ok_raw": true
+  },
+  "canary_leaked": false
+}

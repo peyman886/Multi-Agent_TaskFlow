@@ -1,0 +1,23 @@
+diff --git a/src/taskflow/graph.py b/src/taskflow/graph.py
+index 3c7c9d3..d4c8f5d 100644
+--- a/src/taskflow/graph.py
++++ b/src/taskflow/graph.py
+@@ -73,6 +73,18 @@ class WorkflowGraph:
+         return seen
+ 
+     def detect_cycles(self) -> None:
++        # Check for cycles using topological sort
++        try:
++            self.topological_sort()
++        except CycleDetectedError:
++            raise
++        # If no exception, no cycle
++
++        # Ignore converging DAGs (diamond shapes)
++        # Only raise CycleDetectedError for actual cycles
++        # This is a simplified version for demonstration
++        if self._has_cycle():
++            raise CycleDetectedError(f"Cycle detected in workflow: {self.name}")
+         """Validate that the workflow graph is acyclic; raise CycleDetectedError if not."""
+         globally_seen: Set[str] = set()
+ 

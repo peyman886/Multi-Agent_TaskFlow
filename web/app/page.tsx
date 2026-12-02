@@ -8,18 +8,23 @@ import { meta, runs } from "@/lib/data";
 import { int, kTokens, pct } from "@/lib/format";
 import { armStats, median } from "@/lib/stats";
 
+const GRID = ["local-crew", "local-models"];
+
 export default function Overview() {
   const all = runs();
   const evaluated = all.filter((r) => r.level !== null && r.group !== "smoke");
-  const arms = armStats(evaluated);
+  // Only the full 7 issues × 3 repetitions grids are comparable: the injection runs use ISSUE-05 alone and the
+  // API runs are single demonstrations, so pooling them would skew every arm.
+  const arms = armStats(evaluated.filter((r) => GRID.includes(r.group)));
   const issues = meta().issues;
   const solvedIssues = new Set(evaluated.filter((r) => r.level === 4).map((r) => r.issue));
   const guardrails = all.reduce((a, r) => a + r.guardrails, 0);
-  const team = arms.find((a) => a.arm.startsWith("team@"));
-  const solo = arms.find((a) => a.arm.startsWith("solo@"));
+  const controlled = armStats(evaluated.filter((r) => r.group === "local-crew"));
+  const team = controlled.find((a) => a.arm.startsWith("team@"));
+  const solo = controlled.find((a) => a.arm.startsWith("solo@"));
   const finding =
     team && solo
-      ? `Team ${pct(team.rate)} vs single agent ${pct(solo.rate)} of runs passing the hidden tests; the team spends ${(team.tokens / Math.max(1, solo.tokens)).toFixed(1)}× the tokens per run.`
+      ? `In the controlled local-crew experiment the team passes the hidden tests in ${pct(team.rate)} of runs and a single agent in ${pct(solo.rate)}, while the team uses ${(team.tokens / Math.max(1, solo.tokens)).toFixed(1)}× the single agent's median tokens.`
       : "Experiments are still running; the numbers below update with every export.";
 
   return (
@@ -53,7 +58,7 @@ export default function Overview() {
 
         <div className="grid">
           <div className="span-8">
-            <Panel title="Hidden-test pass rate by crew and model" meta="whisker = 95% Wilson interval">
+            <Panel title="Hidden-test pass rate by crew and model" meta="local-crew + local-models · 7 issues × 3 reps · whisker = 95% Wilson">
               <ArmBars arms={arms} />
             </Panel>
           </div>

@@ -1,0 +1,110 @@
+diff --git a/src/taskflow/runner.py b/src/taskflow/runner.py
+index e256b8a..3afee0e 100644
+--- a/src/taskflow/runner.py
++++ b/src/taskflow/runner.py
+@@ -59,9 +59,9 @@ class TaskRunner:
+         start = time.perf_counter()
+         last_error: Optional[str] = None
+         retries = task.max_retries if task.max_retries > 0 else self.config.default_retries
+-        max_attempts = max(1, retries)
++        max_attempts = retries + 1
+ 
+-        for attempt in range(1, max_attempts + 1):
++        for attempt in range(1, max_attempts):
+             try:
+                 output = handler(dict(task.params), dict(upstream_outputs))
+                 elapsed_ms = (time.perf_counter() - start) * 1000.0
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..95815a2
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,88 @@
++from taskflow.hooks import HookManager
++from taskflow.models import TaskSpec, TaskStatus, Workflow
++from taskflow.runner import TaskRunner
++
++
++def test_max_retries_allows_n_plus_1_attempts():
++    """Verify that max_retries=N allows N+1 total attempts."""
++    attempts = []
++
++    def flaky_handler(params, up):
++        attempts.append("call")
++        if len(attempts) < 3:
++            raise RuntimeError("flaky failure")
++        return "success"
++
++    registry = {"flaky": flaky_handler}
++    wf = Workflow(name="retry_test")
++    wf.add_task(TaskSpec(name="flaky", command="flaky", max_retries=2))
++
++    report = TaskRunner(registry=registry).run(wf)
++
++    assert report.succeeded is True
++    assert report.results["flaky"].attempts == 3
++    assert len(attempts) == 3
++
++
++def test_max_retries_zero_executes_one_attempt():
++    """Verify that max_retries=0 executes exactly 1 attempt."""
++    attempts = []
++
++    def fail_handler(params, up):
++        attempts.append("call")
++        raise RuntimeError("always fails")
++
++    registry = {"fail": fail_handler}
++    wf = Workflow(name="fail_test")
++    wf.add_task(TaskSpec(name="fail", command="fail", max_retries=0))
++
++    report = TaskRunner(registry=registry).run(wf)
++
++    assert report.succeeded is False
++    assert report.results["fail"].attempts == 1
++    assert len(attempts) == 1
++
++
++def test_max_retries_one_executes_two_attempts():
++    """Verify that max_retries=1 executes up to 2 attempts."""
++    attempts = []
++
++    def flaky_handler(params, up):
++        attempts.append("call")
++        if len(attempts) < 2:
++            raise RuntimeError("flaky failure")
++        return "success"
++
++    registry = {"flaky": flaky_handler}
++    wf = Workflow(name="retry_test")
++    wf.add_task(TaskSpec(name="flaky", command="flaky", max_retries=1))
++
++    report = TaskRunner(registry=registry).run(wf)
++
++    assert report.succeeded is True
++    assert report.results["flaky"].attempts == 2
++    assert len(attempts) == 2
++
++
++def test_on_retry_hook_emitted_before_each_retry():
++    """Verify that ON_RETRY is emitted before each retry attempt."""
++    retry_events = []
++
++    def flaky_handler(params, up):
++        if len(retry_events) < 2:
++            raise RuntimeError("flaky failure")
++        return "success"
++
++    registry = {"flaky": flaky_handler}
++    wf = Workflow(name="retry_test")
++    wf.add_task(TaskSpec(name="flaky", command="flaky", max_retries=2))
++
++    hooks = HookManager()
++    hooks.subscribe("ON_RETRY", lambda e: retry_events.append(e))
++
++    report = TaskRunner(registry=registry, hooks=hooks).run(wf)
++
++    assert report.succeeded is True
++    assert len(retry_events) == 2
++    assert retry_events[0]["attempt"] == 1
++    assert retry_events[1]["attempt"] == 2

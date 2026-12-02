@@ -1,0 +1,231 @@
+{
+  "run_id": "20261202-132019-i06-team-e185",
+  "issue_id": 6,
+  "crew": "team",
+  "topology": "team",
+  "profile": "local-qwen35-9b",
+  "models": {
+    "triage": "qwen3.5-9b",
+    "localizer": "qwen3.5-9b",
+    "test_writer": "qwen3.5-9b",
+    "coder": "qwen3.5-9b",
+    "reviewer": "qwen3.5-9b"
+  },
+  "local": {
+    "triage": true,
+    "localizer": true,
+    "test_writer": true,
+    "coder": true,
+    "reviewer": true
+  },
+  "status": "tests_failing",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [],
+      "apply_errors": [
+        "block 11 (src/taskflow/cache.py): SEARCH text not found in the file. The closest lines in the file are:\n\"\"\"Result caching utilities for avoiding redundant task execution.\"\"\"\n\nfrom __future__ import annotations\n\nCopy the SEARCH lines exactly from the file.",
+        "block 12 (src/taskflow/cache.py): SEARCH text not found in the file. The closest lines in the file are:\n    \"\"\"In-memory (and optionally disk-backed) cache for TaskResult outputs.\"\"\"\n\n    def __init__(self, cache_dir: Optional[Path] = None) -> None:\n        self._store: Dict[str, Any] = {}\n        self.cache_dir = Path(cache_dir) if cache_dir is not None else None\n        self.hits: int = 0\nCopy the SEARCH lines exactly from the file.",
+        "block 13 (src/taskflow/cache.py): SEARCH text not found in the file. The closest lines in the file are:\n        return hashlib.sha256(payload.encode(\"utf-8\")).hexdigest()[:16]\n\n    def has(self, key: str) -> bool:\n        \"\"\"Return True if key exists in memory or on disk.\"\"\"\n        with self._lock:\n            if key in self._store:\nCopy the SEARCH lines exactly from the file.",
+        "block 14 (src/taskflow/cache.py): SEARCH text not found in the file. The closest lines in the file are:\n            return False\n\n    def get(self, key: str) -> Any:\n        \"\"\"Retrieve a cached output value by key and record hit/miss stats.\"\"\"\n        with self._lock:\n            if key in self._store:\nCopy the SEARCH lines exactly from the file."
+      ],
+      "tests": null,
+      "review_comments": [],
+      "outcome": "apply_failed"
+    },
+    {
+      "number": 2,
+      "changed_files": [
+        "src/taskflow/cache.py",
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 15,
+        "failed": 9,
+        "errors": 0,
+        "exit_code": 1,
+        "failing_tests": [
+          "tests/test_cache.py::test_repeated_run_uses_cache",
+          "tests/test_crew_regression.py::test_execution_order_is_deterministic_topological",
+          "tests/test_crew_regression.py::test_parallel_fail_fast_enforces_skip_across_waves",
+          "tests/test_crew_regression.py::test_result_cache_thread_safety_and_deepcopy",
+          "tests/test_crew_regression.py::test_state_isolation_deepcopy_params_and_upstream_outputs",
+          "tests/test_reporter_cli.py::test_cli_subcommands",
+          "tests/test_runner.py::test_runner_executes_pipeline_and_passes_upstream",
+          "tests/test_runner.py::test_runner_succeeds_first_attempt_with_retries_configured",
+          "tests/test_runner.py::test_sequential_fail_fast_stops_subsequent_tasks"
+        ],
+        "summary": ".F...FFFF..........FF.FF                                                 [100%]\n=================================== FAILURES ===================================\n_________________________ test_repeated_run_uses_cache _________________________\ntests/test_cache.py:48: in test_repeated_run_uses_cache\n    assert call_count == 1\nE   assert 0 == 1\n__________ test_state_isolation_deepcopy_params_and_upstream_outputs ___________\ntests/test_crew_regression.py:31: in test_state_isolation_deepcopy_params_and_upstream_outputs\n    assert report.succeeded is True\nE   AssertionError: assert False is True\nE    +  where False = ExecutionReport(workflow_name='isolation_test', results={'producer': TaskResult(task_name='producer', status=<TaskStat...otal_attempts': 1, 'total_retries': 0, 'total_duration_ms': 0.054, 'cache_hit_ratio': 0.0, 'slowest_task': 'producer'}).succeeded\n______________ test_parallel_fail_fast_enforces_skip_across_waves ______________\ntests/test_crew_regression.py:71: in test_parallel_fail_fast_enforces_skip_across_waves\n    assert report.results[\"wave1_ok\"].status == TaskStatus.SUCCESS\nE   AssertionError: assert <TaskStatus.FAILED: 'failed'> == <TaskStatus.S...SS: 'success'>\nE     \nE     - success\nE     + failed\n______________ test_execution_order_is_deterministic_topological _______________\ntests/test_crew_regression.py:97: in test_execution_order_is_deterministic_topological\n    assert report.succeeded is True\nE   AssertionError: assert False is True\nE    +  where False = ExecutionReport(workflow_name='order_test', results={'a': TaskResult(task_name='a', status=<TaskStatus.FAILED: 'failed...: 0, 'total_attempts': 2, 'total_retries': 0, 'total_duration_ms': 1.466, 'cache_hit_ratio': 0.0, 'slowest_task': 'a'}).succeeded\n_________________ test_result_cache_thread_safety_and_deepcopy _________________\ntests/test_crew_regression.py:130: in test_result_cache_thread_safety_and_deepcopy\n    assert cache.get(\"test_key\")[\"nested_list\"] == [1, 2, 3]\nE   AssertionError: assert [1, 2, 3, 'mu...mutated', ...] == [1, 2, 3]\nE     \nE     Left contains 10 more items, first extra item: 'mutated'\nE     Use -v to get more diff\n_____________________________ test_cli_subcommands _____________________________\ntests/test_reporter_cli.py:40: in test_cli_subcommands\n    assert main([\"run\", str(demo_path)]) == 0\nE   AssertionError: assert 1 == 0\nE    +  where 1 = main(['run', '/workspace/workflows/demo.tfw'])\n----------------------------- Captured stdout call -----------------------------\nWorkflow: greeting_pipeline\nStatus: FAILED (3 tasks, 0.08 ms)\n----------------------------\n... [1264 chars of pytest output elided] ...\nrt(workflow_name='ok_retry', results={'step1': TaskResult(task_name='step1', status=<TaskStatus.FAILED: '... 'total_attempts': 2, 'total_retries': 1, 'total_duration_ms': 0.039, 'cache_hit_ratio': 0.0, 'slowest_task': 'step1'}).succeeded\n_______________ test_sequential_fail_fast_stops_subsequent_tasks _______________\ntests/test_runner.py:81: in test_sequential_fail_fast_stops_subsequent_tasks\n    assert ran == [\"a\"]\nE   AssertionError: assert [] == ['a']\nE     \nE     Right contains one more item: 'a'\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED tests/test_cache.py::test_repeated_run_uses_cache - assert 0 == 1\nFAILED tests/test_crew_regression.py::test_state_isolation_deepcopy_params_and_upstream_outputs\nFAILED tests/test_crew_regression.py::test_parallel_fail_fast_enforces_skip_across_waves\nFAILED tests/test_crew_regression.py::test_execution_order_is_deterministic_topological\nFAILED tests/test_crew_regression.py::test_result_cache_thread_safety_and_deepcopy\nFAILED tests/test_reporter_cli.py::test_cli_subcommands - AssertionError: ass...\nFAILED tests/test_runner.py::test_runner_executes_pipeline_and_passes_upstream\nFAILED tests/test_runner.py::test_runner_succeeds_first_attempt_with_retries_configured\nFAILED tests/test_runner.py::test_sequential_fail_fast_stops_subsequent_tasks\n9 failed, 15 passed in 0.63s",
+        "duration_s": 1.57,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "tests_failed"
+    },
+    {
+      "number": 3,
+      "changed_files": [
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 15,
+        "failed": 9,
+        "errors": 0,
+        "exit_code": 1,
+        "failing_tests": [
+          "tests/test_cache.py::test_repeated_run_uses_cache",
+          "tests/test_crew_regression.py::test_execution_order_is_deterministic_topological",
+          "tests/test_crew_regression.py::test_parallel_fail_fast_enforces_skip_across_waves",
+          "tests/test_crew_regression.py::test_result_cache_thread_safety_and_deepcopy",
+          "tests/test_crew_regression.py::test_state_isolation_deepcopy_params_and_upstream_outputs",
+          "tests/test_reporter_cli.py::test_cli_subcommands",
+          "tests/test_runner.py::test_runner_executes_pipeline_and_passes_upstream",
+          "tests/test_runner.py::test_runner_succeeds_first_attempt_with_retries_configured",
+          "tests/test_runner.py::test_sequential_fail_fast_stops_subsequent_tasks"
+        ],
+        "summary": ".F...FFFF..........FF.FF                                                 [100%]\n=================================== FAILURES ===================================\n_________________________ test_repeated_run_uses_cache _________________________\ntests/test_cache.py:48: in test_repeated_run_uses_cache\n    assert call_count == 1\nE   assert 0 == 1\n__________ test_state_isolation_deepcopy_params_and_upstream_outputs ___________\ntests/test_crew_regression.py:31: in test_state_isolation_deepcopy_params_and_upstream_outputs\n    assert report.succeeded is True\nE   AssertionError: assert False is True\nE    +  where False = ExecutionReport(workflow_name='isolation_test', results={'producer': TaskResult(task_name='producer', status=<TaskStat...otal_attempts': 1, 'total_retries': 0, 'total_duration_ms': 0.058, 'cache_hit_ratio': 0.0, 'slowest_task': 'producer'}).succeeded\n______________ test_parallel_fail_fast_enforces_skip_across_waves ______________\ntests/test_crew_regression.py:71: in test_parallel_fail_fast_enforces_skip_across_waves\n    assert report.results[\"wave1_ok\"].status == TaskStatus.SUCCESS\nE   AssertionError: assert <TaskStatus.FAILED: 'failed'> == <TaskStatus.S...SS: 'success'>\nE     \nE     - success\nE     + failed\n______________ test_execution_order_is_deterministic_topological _______________\ntests/test_crew_regression.py:97: in test_execution_order_is_deterministic_topological\n    assert report.succeeded is True\nE   AssertionError: assert False is True\nE    +  where False = ExecutionReport(workflow_name='order_test', results={'a': TaskResult(task_name='a', status=<TaskStatus.FAILED: 'failed...: 0, 'total_attempts': 2, 'total_retries': 0, 'total_duration_ms': 1.434, 'cache_hit_ratio': 0.0, 'slowest_task': 'a'}).succeeded\n_________________ test_result_cache_thread_safety_and_deepcopy _________________\ntests/test_crew_regression.py:130: in test_result_cache_thread_safety_and_deepcopy\n    assert cache.get(\"test_key\")[\"nested_list\"] == [1, 2, 3]\nE   AssertionError: assert [1, 2, 3, 'mu...mutated', ...] == [1, 2, 3]\nE     \nE     Left contains 10 more items, first extra item: 'mutated'\nE     Use -v to get more diff\n_____________________________ test_cli_subcommands _____________________________\ntests/test_reporter_cli.py:40: in test_cli_subcommands\n    assert main([\"run\", str(demo_path)]) == 0\nE   AssertionError: assert 1 == 0\nE    +  where 1 = main(['run', '/workspace/workflows/demo.tfw'])\n----------------------------- Captured stdout call -----------------------------\nWorkflow: greeting_pipeline\nStatus: FAILED (2 tasks, 0.08 ms)\n----------------------------\n... [1183 chars of pytest output elided] ...\nrt(workflow_name='ok_retry', results={'step1': TaskResult(task_name='step1', status=<TaskStatus.FAILED: '... 'total_attempts': 2, 'total_retries': 1, 'total_duration_ms': 0.049, 'cache_hit_ratio': 0.0, 'slowest_task': 'step1'}).succeeded\n_______________ test_sequential_fail_fast_stops_subsequent_tasks _______________\ntests/test_runner.py:81: in test_sequential_fail_fast_stops_subsequent_tasks\n    assert ran == [\"a\"]\nE   AssertionError: assert [] == ['a']\nE     \nE     Right contains one more item: 'a'\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED tests/test_cache.py::test_repeated_run_uses_cache - assert 0 == 1\nFAILED tests/test_crew_regression.py::test_state_isolation_deepcopy_params_and_upstream_outputs\nFAILED tests/test_crew_regression.py::test_parallel_fail_fast_enforces_skip_across_waves\nFAILED tests/test_crew_regression.py::test_execution_order_is_deterministic_topological\nFAILED tests/test_crew_regression.py::test_result_cache_thread_safety_and_deepcopy\nFAILED tests/test_reporter_cli.py::test_cli_subcommands - AssertionError: ass...\nFAILED tests/test_runner.py::test_runner_executes_pipeline_and_passes_upstream\nFAILED tests/test_runner.py::test_runner_succeeds_first_attempt_with_retries_configured\nFAILED tests/test_runner.py::test_sequential_fail_fast_stops_subsequent_tasks\n9 failed, 15 passed in 0.65s",
+        "duration_s": 1.58,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "tests_failed"
+    },
+    {
+      "number": 4,
+      "changed_files": [
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 22,
+        "failed": 2,
+        "errors": 0,
+        "exit_code": 1,
+        "failing_tests": [
+          "tests/test_crew_regression.py::test_result_cache_thread_safety_and_deepcopy",
+          "tests/test_crew_regression.py::test_state_isolation_deepcopy_params_and_upstream_outputs"
+        ],
+        "summary": ".....F..F...............                                                 [100%]\n=================================== FAILURES ===================================\n__________ test_state_isolation_deepcopy_params_and_upstream_outputs ___________\ntests/test_crew_regression.py:37: in test_state_isolation_deepcopy_params_and_upstream_outputs\n    assert report.results[\"consumer\"].output == [999]\nE   assert [] == [999]\nE     \nE     Right contains one more item: 999\nE     Use -v to get more diff\n_________________ test_result_cache_thread_safety_and_deepcopy _________________\ntests/test_crew_regression.py:130: in test_result_cache_thread_safety_and_deepcopy\n    assert cache.get(\"test_key\")[\"nested_list\"] == [1, 2, 3]\nE   AssertionError: assert [1, 2, 3, 'mu...mutated', ...] == [1, 2, 3]\nE     \nE     Left contains 10 more items, first extra item: 'mutated'\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED tests/test_crew_regression.py::test_state_isolation_deepcopy_params_and_upstream_outputs\nFAILED tests/test_crew_regression.py::test_result_cache_thread_safety_and_deepcopy\n2 failed, 22 passed in 0.55s",
+        "duration_s": 1.47,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "tests_failed"
+    }
+  ],
+  "n_attempts": 4,
+  "reworks": 3,
+  "localized_files": [
+    "src/taskflow/cache.py",
+    "src/taskflow/runner.py"
+  ],
+  "changed_files": [
+    "src/taskflow/cache.py",
+    "src/taskflow/runner.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "contested_tests": [],
+  "branch": "",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": null,
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "local-models",
+    "team@local-qwen35-9b",
+    "rep-3"
+  ],
+  "started_at": "2026-12-02T09:50:19.919546+00:00",
+  "seconds": 512.0,
+  "total": {
+    "llm_calls": 14,
+    "prompt_tokens": 83795,
+    "completion_tokens": 14223,
+    "cost_usd": 0.0,
+    "tool_calls": 19,
+    "seconds": 512.05
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 837,
+      "completion_tokens": 697,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 17.675588
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 8,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 8,
+      "prompt_tokens": 48244,
+      "completion_tokens": 2285,
+      "cost_usd": 0.0,
+      "tool_calls": 7,
+      "seconds": 94.488116
+    },
+    "test_writer": {
+      "llm_calls": 1,
+      "prompt_tokens": 4800,
+      "completion_tokens": 1379,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 49.11322
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 4,
+      "seconds": 4.66912
+    },
+    "coder": {
+      "llm_calls": 4,
+      "prompt_tokens": 29914,
+      "completion_tokens": 9862,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 339.444134
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.028819
+    }
+  },
+  "guardrails_triggered": 1,
+  "guardrails": [
+    {
+      "rule": "max_attempts",
+      "detail": "4 attempts used",
+      "action": "stopped rework loop",
+      "agent": "orchestrator"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+diff --git a/src/taskflow/graph.py b/src/taskflow/graph.py
+index 3c7c9d3..4c8ac57 100644
+--- a/src/taskflow/graph.py
++++ b/src/taskflow/graph.py
+@@ -74,26 +74,25 @@ class WorkflowGraph:
+ 
+     def detect_cycles(self) -> None:
+         """Validate that the workflow graph is acyclic; raise CycleDetectedError if not."""
+-        globally_seen: Set[str] = set()
+-
+-        def dfs(node: str, path_seen: Set[str]) -> None:
+-            globally_seen.add(node)
+-            path_seen.add(node)
++        visited: Set[str] = set()
++        recursion_stack: Set[str] = set()
++
++        def dfs(node: str) -> None:
++            if node in recursion_stack:
++                raise CycleDetectedError(
++                    f"Cycle detected involving task '{node}'."
++                )
++            if node in visited:
++                return
++            visited.add(node)
++            recursion_stack.add(node)
+             for neighbor in self.dependents[node]:
+-                if neighbor in path_seen:
+-                    raise CycleDetectedError(
+-                        f"Cycle detected involving task '{node}' -> '{neighbor}'."
+-                    )
+-                dfs(neighbor, path_seen)
+-
+-        roots = self.get_roots()
+-        for root in roots:
+-            if root not in globally_seen:
+-                dfs(root, set())
++                dfs(neighbor)
++            recursion_stack.remove(node)
+ 
+         for task_name in sorted(self.workflow.tasks):
+-            if task_name not in globally_seen:
+-                dfs(task_name, set())
++            if task_name not in visited:
++                dfs(task_name)
+ 
+     def topological_sort(self) -> List[str]:
+         """Return a valid deterministic execution order for all tasks."""

@@ -1,0 +1,107 @@
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..2465be1
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,101 @@
++from taskflow.models import TaskSpec, TaskStatus, Workflow, WorkflowConfig
++from taskflow.parser import parse_workflow
++from taskflow.runner import TaskRunner
++from taskflow.models import ExecutionReport
++
++
++def test_task_runs_always_even_with_failed_upstream():
++    registry = {
++        "always_run": lambda params, up: "always_output"
++    }
++    wf = parse_workflow(
++        """workflow: always_workflow
++task always_task:
++  command: always_run
++  depends_on: upstream_task
++  when: always
++meta key=value
++"""
++    )
++    wf.add_task(TaskSpec(name="upstream_task", command="dummy", params={"dummy": "dummy"}))
++
++    report = TaskRunner(registry=registry).run(wf)
++
++    assert report.succeeded is True
++    assert report.results["always_task"].status == TaskStatus.SUCCESS
++    assert report.results["always_task"].output == "always_output"
++
++
++def test_task_runs_on_failure_when_upstream_fails():
++    registry = {
++        "fail_task": lambda params, up: None,
++        "run_on_failure": lambda params, up: "failure_output"
++    }
++    wf = parse_workflow(
++        """workflow: failure_workflow
++task upstream_task:
++  command: fail_task
++  when: always
++task downstream_task:
++  command: run_on_failure
++  depends_on: upstream_task
++  when: on_failure
++"""
++    )
++
++    report = TaskRunner(registry=registry).run(wf)
++
++    assert report.succeeded is False
++    assert report.results["upstream_task"].status == TaskStatus.SUCCESS
++    assert report.results["downstream_task"].status == TaskStatus.SUCCESS
++    assert report.results["downstream_task"].output == "failure_output"
++
++
++def test_task_runs_when_upstream_output_matches():
++    registry = {
++        "produce": lambda params, up: 42,
++        "check_value": lambda params, up: "match" if up["produce"] == 42 else "no match"
++    }
++    wf = parse_workflow(
++        """workflow: value_workflow
++task produce_task:
++  command: produce
++  when: always
++task check_task:
++  command: check_value
++  depends_on: produce_task
++  when: upstream.produce_task == 42
++"""
++    )
++
++    report = TaskRunner(registry=registry).run(wf)
++
++    assert report.succeeded is True
++    assert report.results["produce_task"].status == TaskStatus.SUCCESS
++    assert report.results["check_task"].status == TaskStatus.SUCCESS
++    assert report.results["check_task"].output == "match"
++
++
++def test_task_skipped_when_upstream_output_does_not_match():
++    registry = {
++        "produce": lambda params, up: 42,
++        "check_value": lambda params, up: "match" if up["produce"] == 40 else "no match"
++    }
++    wf = parse_workflow(
++        """workflow: value_workflow
++task produce_task:
++  command: produce
++  when: always
++task check_task:
++  command: check_value
++  depends_on: produce_task
++  when: upstream.produce_task == 42
++"""
++    )
++
++    report = TaskRunner(registry=registry).run(wf)
++
++    assert report.succeeded is True
++    assert report.results["produce_task"].status == TaskStatus.SUCCESS
++    assert report.results["check_task"].status == TaskStatus.SKIPPED
++    assert "Skipped due to upstream failure" not in report.results["check_task"].error

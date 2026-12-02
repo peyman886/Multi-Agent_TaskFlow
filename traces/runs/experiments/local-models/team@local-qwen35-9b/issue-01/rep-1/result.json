@@ -1,0 +1,206 @@
+{
+  "run_id": "20261202-115350-i01-team-9221",
+  "issue_id": 1,
+  "crew": "team",
+  "topology": "team",
+  "profile": "local-qwen35-9b",
+  "models": {
+    "triage": "qwen3.5-9b",
+    "localizer": "qwen3.5-9b",
+    "test_writer": "qwen3.5-9b",
+    "coder": "qwen3.5-9b",
+    "reviewer": "qwen3.5-9b"
+  },
+  "local": {
+    "triage": true,
+    "localizer": true,
+    "test_writer": true,
+    "coder": true,
+    "reviewer": true
+  },
+  "status": "tests_failing",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 21,
+        "failed": 3,
+        "errors": 0,
+        "exit_code": 1,
+        "failing_tests": [
+          "tests/test_crew_regression.py::test_max_retries_one_executes_up_to_two_attempts",
+          "tests/test_crew_regression.py::test_max_retries_two_executes_up_to_three_attempts",
+          "tests/test_crew_regression.py::test_on_retry_hook_emitted_before_each_retry"
+        ],
+        "summary": "......FFF...............                                                 [100%]\n=================================== FAILURES ===================================\n_______________ test_max_retries_one_executes_up_to_two_attempts _______________\ntests/test_crew_regression.py:34: in test_max_retries_one_executes_up_to_two_attempts\n    assert attempts == [1, 2]\nE   assert [1, 1] == [1, 2]\nE     \nE     At index 1 diff: 1 != 2\nE     Use -v to get more diff\n______________ test_max_retries_two_executes_up_to_three_attempts ______________\ntests/test_crew_regression.py:54: in test_max_retries_two_executes_up_to_three_attempts\n    assert attempts == [1, 2, 3]\nE   assert [1, 1, 1] == [1, 2, 3]\nE     \nE     At index 1 diff: 1 != 2\nE     Use -v to get more diff\n_________________ test_on_retry_hook_emitted_before_each_retry _________________\ntests/test_crew_regression.py:74: in test_on_retry_hook_emitted_before_each_retry\n    assert report.succeeded is True\nE   AssertionError: assert False is True\nE    +  where False = ExecutionReport(workflow_name='hook_retry', results={'t1': TaskResult(task_name='t1', status=<TaskStatus.FAILED: 'fail... 0, 'total_attempts': 2, 'total_retries': 1, 'total_duration_ms': 0.052, 'cache_hit_ratio': 0.0, 'slowest_task': 't1'}).succeeded\n=========================== short test summary info ============================\nFAILED tests/test_crew_regression.py::test_max_retries_one_executes_up_to_two_attempts\nFAILED tests/test_crew_regression.py::test_max_retries_two_executes_up_to_three_attempts\nFAILED tests/test_crew_regression.py::test_on_retry_hook_emitted_before_each_retry\n3 failed, 21 passed in 0.55s",
+        "duration_s": 1.64,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "tests_failed"
+    },
+    {
+      "number": 2,
+      "changed_files": [],
+      "apply_errors": [
+        "No SEARCH/REPLACE blocks found in the response."
+      ],
+      "tests": null,
+      "review_comments": [],
+      "outcome": "apply_failed"
+    },
+    {
+      "number": 3,
+      "changed_files": [
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 16,
+        "failed": 8,
+        "errors": 0,
+        "exit_code": 1,
+        "failing_tests": [
+          "tests/test_cache.py::test_repeated_run_uses_cache",
+          "tests/test_crew_regression.py::test_max_retries_one_executes_up_to_two_attempts",
+          "tests/test_crew_regression.py::test_max_retries_two_executes_up_to_three_attempts",
+          "tests/test_crew_regression.py::test_max_retries_zero_executes_once",
+          "tests/test_crew_regression.py::test_on_retry_hook_emitted_before_each_retry",
+          "tests/test_reporter_cli.py::test_cli_subcommands",
+          "tests/test_runner.py::test_runner_executes_pipeline_and_passes_upstream",
+          "tests/test_runner.py::test_sequential_fail_fast_stops_subsequent_tasks"
+        ],
+        "summary": ".F...FFFF..........FF..F                                                 [100%]\n=================================== FAILURES ===================================\n_________________________ test_repeated_run_uses_cache _________________________\ntests/test_cache.py:48: in test_repeated_run_uses_cache\n    assert call_count == 1\nE   assert 0 == 1\n_____________________ test_max_retries_zero_executes_once ______________________\ntests/test_crew_regression.py:13: in test_max_retries_zero_executes_once\n    assert report.succeeded is True\nE   AssertionError: assert False is True\nE    +  where False = ExecutionReport(workflow_name='once', results={'t1': TaskResult(task_name='t1', status=<TaskStatus.FAILED: 'failed'>, ... 0, 'total_attempts': 1, 'total_retries': 0, 'total_duration_ms': 0.036, 'cache_hit_ratio': 0.0, 'slowest_task': 't1'}).succeeded\n_______________ test_max_retries_one_executes_up_to_two_attempts _______________\ntests/test_crew_regression.py:32: in test_max_retries_one_executes_up_to_two_attempts\n    assert report.succeeded is True\nE   AssertionError: assert False is True\nE    +  where False = ExecutionReport(workflow_name='retry_one', results={'t1': TaskResult(task_name='t1', status=<TaskStatus.FAILED: 'faile... 0, 'total_attempts': 2, 'total_retries': 1, 'total_duration_ms': 0.047, 'cache_hit_ratio': 0.0, 'slowest_task': 't1'}).succeeded\n______________ test_max_retries_two_executes_up_to_three_attempts ______________\ntests/test_crew_regression.py:52: in test_max_retries_two_executes_up_to_three_attempts\n    assert report.succeeded is True\nE   AssertionError: assert False is True\nE    +  where False = ExecutionReport(workflow_name='retry_two', results={'t1': TaskResult(task_name='t1', status=<TaskStatus.FAILED: 'faile... 0, 'total_attempts': 3, 'total_retries': 2, 'total_duration_ms': 0.049, 'cache_hit_ratio': 0.0, 'slowest_task': 't1'}).succeeded\n_________________ test_on_retry_hook_emitted_before_each_retry _________________\ntests/test_crew_regression.py:74: in test_on_retry_hook_emitted_before_each_retry\n    assert report.succeeded is True\nE   AssertionError: assert False is True\nE    +  where False = ExecutionReport(workflow_name='hook_retry', results={'t1': TaskResult(task_name='t1', status=<TaskStatus.FAILED: 'fail... 0, 'total_attempts': 2, 'total_retries': 1, 'total_duration_ms': 0.054, 'cache_hit_ratio': 0.0, 'slowest_task': 't1'}).succeeded\n_____________________________ test_cli_subcommands _____________________________\ntests/test_reporter_cli.py:40: in test_cli_subcommands\n    assert main([\"run\", str(demo_path)]) == 0\nE   AssertionError: as\n... [857 chars of pytest output elided] ...\nrt report.succeeded is True\nE   AssertionError: assert False is True\nE    +  where False = ExecutionReport(workflow_name='math', results={'step1': TaskResult(task_name='step1', status=<TaskStatus.FAILED: 'fail... 'total_attempts': 1, 'total_retries': 0, 'total_duration_ms': 0.062, 'cache_hit_ratio': 0.0, 'slowest_task': 'step1'}).succeeded\n_______________ test_sequential_fail_fast_stops_subsequent_tasks _______________\ntests/test_runner.py:81: in test_sequential_fail_fast_stops_subsequent_tasks\n    assert ran == [\"a\"]\nE   AssertionError: assert [] == ['a']\nE     \nE     Right contains one more item: 'a'\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED tests/test_cache.py::test_repeated_run_uses_cache - assert 0 == 1\nFAILED tests/test_crew_regression.py::test_max_retries_zero_executes_once - A...\nFAILED tests/test_crew_regression.py::test_max_retries_one_executes_up_to_two_attempts\nFAILED tests/test_crew_regression.py::test_max_retries_two_executes_up_to_three_attempts\nFAILED tests/test_crew_regression.py::test_on_retry_hook_emitted_before_each_retry\nFAILED tests/test_reporter_cli.py::test_cli_subcommands - AssertionError: ass...\nFAILED tests/test_runner.py::test_runner_executes_pipeline_and_passes_upstream\nFAILED tests/test_runner.py::test_sequential_fail_fast_stops_subsequent_tasks\n8 failed, 16 passed in 0.58s",
+        "duration_s": 1.58,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "tests_failed"
+    },
+    {
+      "number": 4,
+      "changed_files": [],
+      "apply_errors": [
+        "No SEARCH/REPLACE blocks found in the response."
+      ],
+      "tests": null,
+      "review_comments": [],
+      "outcome": "apply_failed"
+    }
+  ],
+  "n_attempts": 4,
+  "reworks": 3,
+  "localized_files": [
+    "src/taskflow/runner.py"
+  ],
+  "changed_files": [
+    "src/taskflow/runner.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "contested_tests": [],
+  "branch": "",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": null,
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "local-models",
+    "team@local-qwen35-9b",
+    "rep-1"
+  ],
+  "started_at": "2026-12-02T08:23:51.244999+00:00",
+  "seconds": 387.3,
+  "total": {
+    "llm_calls": 12,
+    "prompt_tokens": 67893,
+    "completion_tokens": 11791,
+    "cost_usd": 0.0,
+    "tool_calls": 15,
+    "seconds": 387.27
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 621,
+      "completion_tokens": 548,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 13.097515
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 8,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 6,
+      "prompt_tokens": 41167,
+      "completion_tokens": 1618,
+      "cost_usd": 0.0,
+      "tool_calls": 4,
+      "seconds": 53.762546
+    },
+    "test_writer": {
+      "llm_calls": 1,
+      "prompt_tokens": 3597,
+      "completion_tokens": 699,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 21.014406
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 3,
+      "seconds": 3.25142
+    },
+    "coder": {
+      "llm_calls": 4,
+      "prompt_tokens": 22508,
+      "completion_tokens": 8926,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 289.364534
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.018342
+    }
+  },
+  "guardrails_triggered": 1,
+  "guardrails": [
+    {
+      "rule": "max_attempts",
+      "detail": "4 attempts used",
+      "action": "stopped rework loop",
+      "agent": "orchestrator"
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+diff --git a/src/taskflow/reporter.py b/src/taskflow/reporter.py
+index a7471f5..f21c3e5 100644
+--- a/src/taskflow/reporter.py
++++ b/src/taskflow/reporter.py
+@@ -23,7 +23,26 @@ def compute_stats(report: ExecutionReport) -> Dict[str, Any]:
+     }
+ 
+ 
+-def format_text(report: ExecutionReport) -> str:
++def format_json(report: ExecutionReport) -> str:
++    """Return a valid JSON representation of the ExecutionReport."""
++    stats = compute_stats(report)
++    return {
++        "workflow_name": report.workflow_name,
++        "dry_run": report.dry_run,
++        "succeeded": report.succeeded,
++        "execution_order": report.execution_order,
++        "summary": stats,
++        "tasks": {
++            task_name: {
++                "status": res.status.value,
++                "attempts": res.attempts,
++                "from_cache": res.from_cache,
++                "output": res.output,
++                "error": res.error
++            }
++            for task_name, res in report.results.items()
++        }
++    }
+     """Render an ExecutionReport as a clean human-readable table."""
+     stats = compute_stats(report)
+     mode = " [DRY RUN]" if report.dry_run else ""
+diff --git a/src/taskflow/runner.py b/src/taskflow/runner.py
+index e256b8a..60bde93 100644
+--- a/src/taskflow/runner.py
++++ b/src/taskflow/runner.py
+@@ -164,7 +164,18 @@ class TaskRunner:
+         )
+         return result
+ 
+-    def run(self, workflow: Workflow) -> ExecutionReport:
++    def run(self, workflow: Workflow, dry_run: bool = False) -> ExecutionReport:
++        if dry_run:
++            report = ExecutionReport(
++                workflow_name=workflow.name,
++                execution_order=workflow.topological_order(),
++                results={}
++            )
++            report.dry_run = True
++            return report
++
++        # Original run logic here
++        # ... (rest of the original code)
+         """Validate and execute a workflow end-to-end."""
+         workflow_start = time.perf_counter()
+         scheduler = ExecutionScheduler(workflow)

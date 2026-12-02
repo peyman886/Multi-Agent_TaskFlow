@@ -1,0 +1,12 @@
+diff --git a/src/taskflow/graph.py b/src/taskflow/graph.py
+index 3c7c9d3..ac895df 100644
+--- a/src/taskflow/graph.py
++++ b/src/taskflow/graph.py
+@@ -85,6 +85,7 @@ class WorkflowGraph:
+                         f"Cycle detected involving task '{node}' -> '{neighbor}'."
+                     )
+                 dfs(neighbor, path_seen)
++            path_seen.remove(node)
+ 
+         roots = self.get_roots()
+         for root in roots:

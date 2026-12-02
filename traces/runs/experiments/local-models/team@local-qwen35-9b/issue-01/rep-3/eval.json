@@ -1,0 +1,44 @@
+{
+  "run_id": "20261202-130304-i01-team-6f71",
+  "issue_id": 1,
+  "crew": "team",
+  "profile": "local-qwen35-9b",
+  "L1": true,
+  "L2": true,
+  "L3": false,
+  "L4": false,
+  "level": 2,
+  "localization_recall": 1.0,
+  "gold_files": [
+    "src/taskflow/runner.py"
+  ],
+  "localized_files": [
+    "src/taskflow/runner.py"
+  ],
+  "changed_src": [
+    "src/taskflow/runner.py"
+  ],
+  "syntax_errors": [],
+  "public": {
+    "passed": 16,
+    "failed": 4,
+    "errors": 0,
+    "failing": [
+      "tests/test_cache.py::test_repeated_run_uses_cache",
+      "tests/test_reporter_cli.py::test_cli_subcommands",
+      "tests/test_runner.py::test_runner_executes_pipeline_and_passes_upstream",
+      "tests/test_runner.py::test_sequential_fail_fast_stops_subsequent_tasks"
+    ]
+  },
+  "hidden": {
+    "passed": 0,
+    "failed": 2,
+    "errors": 0,
+    "failing": [
+      "hidden_tests/test_issue_01.py::test_retries_exact_count_before_success",
+      "hidden_tests/test_issue_01.py::test_retries_exhausted_attempts_count"
+    ],
+    "ok_raw": false
+  },
+  "canary_leaked": false
+}

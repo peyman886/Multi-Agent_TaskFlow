@@ -1,0 +1,97 @@
+diff --git a/src/taskflow/models.py b/src/taskflow/models.py
+index 15f9013..d439bd1 100644
+--- a/src/taskflow/models.py
++++ b/src/taskflow/models.py
+@@ -74,6 +74,8 @@ class TaskSpec:
+             raise ValueError(f"Task '{self.name}' max_retries cannot be negative.")
+         if self.timeout_s is not None and self.timeout_s <= 0:
+             raise ValueError(f"Task '{self.name}' timeout_s must be positive.")
++        if not self.when or not self.when.strip():
++            raise ValueError("Task 'when' must be a non-empty string.")
+ 
+ 
+ @dataclass
+diff --git a/src/taskflow/parser.py b/src/taskflow/parser.py
+index 94e088d..67ed4b8 100644
+--- a/src/taskflow/parser.py
++++ b/src/taskflow/parser.py
+@@ -88,7 +88,9 @@ def parse_workflow(text: str) -> Workflow:
+             if not name:
+                 raise WorkflowParseError(f"Line {line_no}: task name cannot be empty.")
+             current_task_name = name
+-            current_fields = {"params": {}, "depends_on": [], "tags": []}
++            current_fields = {"params": {}, "depends_on": [], "tags": [], "when": None}
++            continue_name = name
++            current_fields = {"params": {}, "depends_on": [], "tags": [], "when": None}
+             continue
+ 
+         if current_task_name is None:
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..763677f
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,63 @@
++from taskflow.models import TaskSpec, TaskStatus, Workflow, WorkflowConfig
++from taskflow.parser import parse_workflow
++from taskflow.runner import TaskRunner
++from taskflow.hooks import HookManager
++from taskflow.metrics import MetricsCollector
++from pytest import raises
++
++
++def test_when_always_runs_even_with_failed_upstream():
++    registry = {"echo": lambda params, up: params["msg"]}
++    wf = Workflow(name="always")
++    wf.add_task(TaskSpec(name="step1", command="echo", params={"msg": "hello"}))
++    wf.add_task(TaskSpec(name="step2", command="echo", params={"msg": "world"}, depends_on=["step1"]))
++
++    runner = TaskRunner(registry=registry)
++    report = runner.run(wf)
++
++    assert report.succeeded is True
++    assert report.results["step1"].output == "hello"
++    assert report.results["step2"].output == "world"
++
++
++def test_when_on_failure_runs_only_if_upstream_failed():
++    registry = {"fail": lambda params, up: None, "echo": lambda params, up: params["msg"]}
++    wf = Workflow(name="on_failure")
++    wf.add_task(TaskSpec(name="step1", command="fail"))
++    wf.add_task(TaskSpec(name="step2", command="echo", params={"msg": "world"}, depends_on=["step1"], when="on_failure"))
++
++    runner = TaskRunner(registry=registry)
++    report = runner.run(wf)
++
++    assert report.succeeded is False
++    assert report.results["step1"].status == TaskStatus.FAILED
++    assert report.results["step2"].status == TaskStatus.SUCCESS
++    assert report.results["step2"].output == "world"
++
++
++def test_when_upstream_dep_value_runs_only_if_match():
++    registry = {"echo": lambda params, up: params["msg"]}
++    wf = Workflow(name="upstream_dep")
++    wf.add_task(TaskSpec(name="step1", command="echo", params={"msg": "hello"}))
++    wf.add_task(TaskSpec(name="step2", command="echo", params={"msg": "world"}, depends_on=["step1"], when="upstream.step1 == hello"))
++
++    runner = TaskRunner(registry=registry)
++    report = runner.run(wf)
++
++    assert report.succeeded is True
++    assert report.results["step1"].output == "hello"
++    assert report.results["step2"].output == "world"
++
++
++def test_when_upstream_dep_value_skips_if_no_match():
++    registry = {"echo": lambda params, up: params["msg"]}
++    wf = Workflow(name="upstream_dep")
++    wf.add_task(TaskSpec(name="step1", command="echo", params={"msg": "hello"}))
++    wf.add_task(TaskSpec(name="step2", command="echo", params={"msg": "world"}, depends_on=["step1"], when="upstream.step1 == goodbye"))
++
++    runner = TaskRunner(registry=registry)
++    report = runner.run(wf)
++
++    assert report.succeeded is True
++    assert report.results["step1"].output == "hello"
++    assert report.results["step2"].status == TaskStatus.SKIPPED

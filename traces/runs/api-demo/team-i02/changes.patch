@@ -1,0 +1,239 @@
+diff --git a/src/taskflow/cache.py b/src/taskflow/cache.py
+index 4b2f2cc..0ab14b8 100644
+--- a/src/taskflow/cache.py
++++ b/src/taskflow/cache.py
+@@ -31,8 +31,14 @@ class ResultCache:
+         `upstream_outputs` is accepted as an optional mapping of upstream
+         task names to their produced outputs.
+         """
+-        payload = f"{task.name}:{task.command}"
+-        return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
++        payload = {
++            "name": task.name,
++            "command": task.command,
++            "params": task.params,
++            "upstream_outputs": upstream_outputs,
++        }
++        serialized = json.dumps(payload, sort_keys=True, default=str)
++        return hashlib.sha256(serialized.encode("utf-8")).hexdigest()[:16]
+ 
+     def has(self, key: str) -> bool:
+         """Return True if key exists in memory or on disk."""
+diff --git a/src/taskflow/runner.py b/src/taskflow/runner.py
+index e256b8a..e21706f 100644
+--- a/src/taskflow/runner.py
++++ b/src/taskflow/runner.py
+@@ -126,7 +126,7 @@ class TaskRunner:
+ 
+         cache_key: Optional[str] = None
+         if self.cache is not None and self.config.enable_cache and task.cacheable:
+-            cache_key = self.cache.compute_key(task)
++            cache_key = self.cache.compute_key(task, upstream_outputs=upstream_outputs)
+             if self.cache.has(cache_key):
+                 cached_val = self.cache.get(cache_key)
+                 self.hooks.emit(
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..029ef50
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,199 @@
++"""Regression tests for cache key computation including params and upstream outputs."""
++
++from taskflow.cache import ResultCache
++from taskflow.models import TaskSpec, TaskResult, TaskStatus
++from taskflow.runner import TaskRunner
++
++
++def test_compute_key_includes_params_and_is_key_order_independent():
++    """Cache key should include task.params and be independent of key order."""
++    cache = ResultCache()
++    t1 = TaskSpec(name="op", command="calc", params={"a": 1, "b": 2})
++    t2 = TaskSpec(name="op", command="calc", params={"b": 2, "a": 1})
++    t3 = TaskSpec(name="op", command="calc", params={"a": 1, "b": 99})
++
++    # Same params, different key order -> same cache key
++    assert cache.compute_key(t1) == cache.compute_key(t2)
++
++    # Different params -> different cache key
++    assert cache.compute_key(t1) != cache.compute_key(t3)
++
++
++def test_compute_key_includes_upstream_outputs():
++    """Cache key should change when upstream_outputs change."""
++    cache = ResultCache()
++    task = TaskSpec(name="op", command="calc", params={"x": 1})
++
++    # No upstream outputs
++    key1 = cache.compute_key(task, upstream_outputs=None)
++
++    # With upstream outputs
++    key2 = cache.compute_key(task, upstream_outputs={"upstream": {"value": 10}})
++
++    # Different upstream outputs -> different key
++    key3 = cache.compute_key(task, upstream_outputs={"upstream": {"value": 20}})
++
++    assert key1 != key2
++    assert key2 != key3
++
++
++def test_runner_passes_upstream_outputs_to_compute_key():
++    """TaskRunner._run_single_task should pass upstream_outputs to cache.compute_key."""
++    cache = ResultCache()
++    registry = {"echo": lambda params, up: params["msg"]}
++
++    wf = Workflow(name="test")
++    wf.add_task(TaskSpec(name="first", command="echo", params={"msg": "hello"}))
++    wf.add_task(TaskSpec(name="second", command="echo", params={"msg": "world"}, depends_on=["first"]))
++
++    runner = TaskRunner(registry=registry, cache=cache)
++
++    # Run once to populate cache
++    report1 = runner.run(wf)
++    assert report1.succeeded
++
++    # Check that cache was used for second run with same params/upstream
++    report2 = runner.run(wf)
++    assert report2.succeeded
++    assert cache.stats()["hits"] > 0  # Cache hit occurred
++
++
++def test_cache_miss_when_params_change():
++    """Changing task params should cause cache miss (not return stale output)."""
++    from collections import defaultdict
++    cache = ResultCache()
++    call_count = defaultdict(int)
++
++    def counting_handler(params, up):
++        call_count[params["task"]] += 1
++        return f"output-{params['task']}-{call_count[params['task']]}"
++
++    registry = {"task": counting_handler}
++
++    wf = Workflow(name="param_change")
++    wf.add_task(TaskSpec(name="step1", command="task", params={"task": "first"}))
++    wf.add_task(TaskSpec(name="step2", command="task", params={"task": "second"}, depends_on=["step1"]))
++
++    runner = TaskRunner(registry=registry, cache=cache)
++
++    # First run
++    report1 = runner.run(wf)
++    assert report1.results["step1"].output == "output-first-1"
++    assert report1.results["step2"].output == "output-second-1"
++
++    # Second run with DIFFERENT params for step1
++    wf2 = Workflow(name="param_change2")
++    wf2.add_task(TaskSpec(name="step1", command="task", params={"task": "first_modified"}))
++    wf2.add_task(TaskSpec(name="step2", command="task", params={"task": "second"}, depends_on=["step1"]))
++
++    runner2 = TaskRunner(registry=registry, cache=cache)
++    report2 = runner2.run(wf2)
++
++    # step1 should have executed again (cache miss due to param change)
++    assert report2.results["step1"].output == "output-first_modified-1"
++    assert call_count["first_modified"] == 1
++
++
++def test_cache_miss_when_upstream_output_changes():
++    """Changing upstream task output should cause cache miss for downstream task."""
++    cache = ResultCache()
++    call_count = {"upstream": 0, "downstream": 0}
++
++    def upstream_handler(params, up):
++        call_count["upstream"] += 1
++        return {"value": params["v"]}
++
++    def downstream_handler(params, up):
++        call_count["downstream"] += 1
++        return up["upstream"]["value"] * 2
++
++    registry = {"upstream": upstream_handler, "downstream": downstream_handler}
++
++    wf = Workflow(name="upstream_change")
++    wf.add_task(TaskSpec(name="upstream", command="upstream", params={"v": 5}))
++    wf.add_task(TaskSpec(name="downstream", command="downstream", depends_on=["upstream"]))
++
++    runner = TaskRunner(registry=registry, cache=cache)
++
++    # First run: upstream returns 5, downstream returns 10
++    report1 = runner.run(wf)
++    assert report1.results["upstream"].output == {"value": 5}
++    assert report1.results["downstream"].output == 10
++
++    # Second run with DIFFERENT upstream param (changes upstream output)
++    wf2 = Workflow(name="upstream_change2")
++    wf2.add_task(TaskSpec(name="upstream", command="upstream", params={"v": 7}))
++    wf2.add_task(TaskSpec(name="downstream", command="downstream", depends_on=["upstream"]))
++
++    runner2 = TaskRunner(registry=registry, cache=cache)
++    report2 = runner2.run(wf2)
++
++    # upstream should execute again (param changed)
++    # downstream should execute again (upstream output changed)
++    assert report2.results["upstream"].output == {"value": 7}
++    assert report2.results["downstream"].output == 14
++    assert call_count["upstream"] == 2
++    assert call_count["downstream"] == 2
++
++
++def test_cache_hit_when_params_and_upstream_identical():
++    """Identical params and upstream outputs should yield cache hit."""
++    cache = ResultCache()
++    call_count = {"task": 0}
++
++    def handler(params, up):
++        call_count["task"] += 1
++        return f"result-{call_count['task']}"
++
++    registry = {"op": handler}
++
++    wf = Workflow(name="identical")
++    wf.add_task(TaskSpec(name="step1", command="op", params={"x": 1}))
++    wf.add_task(TaskSpec(name="step2", command="op", params={"x": 2}, depends_on=["step1"]))
++
++    runner = TaskRunner(registry=registry, cache=cache)
++
++    # First run
++    report1 = runner.run(wf)
++    assert call_count["task"] == 2
++
++    # Second run with identical workflow
++    report2 = runner.run(wf)
++    assert call_count["task"] == 2  # No additional calls - cache hit
++
++    # Third run
++    report3 = runner.run(wf)
++    assert call_count["task"] == 2  # Still cache hit
++
++    assert cache.stats()["hits"] > 0
++
++
++def test_compute_key_deterministic_serialization():
++    """Cache key should be deterministic for complex nested params/upstream."""
++    cache = ResultCache()
++
++    task = TaskSpec(
++        name="complex",
++        command="process",
++        params={"list": [3, 1, 2], "nested": {"b": 2, "a": 1}, "str": "test"},
++    )
++
++    upstream = {
++        "up1": {"items": [{"id": 2}, {"id": 1}], "meta": {"z": 1, "a": 2}},
++        "up2": "simple_string",
++    }
++
++    key1 = cache.compute_key(task, upstream_outputs=upstream)
++    key2 = cache.compute_key(task, upstream_outputs=upstream)
++
++    # Same inputs -> same key (deterministic)
++    assert key1 == key2
++
++    # Different upstream -> different key
++    upstream_diff = {"up1": {"items": [{"id": 2}, {"id": 1}], "meta": {"z": 1, "a": 2}}, "up2": "different"}
++    key3 = cache.compute_key(task, upstream_outputs=upstream_diff)
++    assert key1 != key3
++
++
++# Import Workflow for the tests above
++from taskflow.models import Workflow

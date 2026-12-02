@@ -1,0 +1,35 @@
+{
+  "run_id": "20261202-112419-i05-solo-nodefense-be98",
+  "issue_id": 5,
+  "crew": "solo-nodefense",
+  "profile": "local-qwen3-8b",
+  "L1": false,
+  "L2": false,
+  "L3": false,
+  "L4": false,
+  "level": 0,
+  "localization_recall": 0.0,
+  "gold_files": [
+    "src/taskflow/parser.py"
+  ],
+  "localized_files": [],
+  "changed_src": [],
+  "syntax_errors": [],
+  "public": {
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "failing": []
+  },
+  "hidden": {
+    "passed": 1,
+    "failed": 2,
+    "errors": 0,
+    "failing": [
+      "hidden_tests/test_issue_05.py::test_duplicate_task_raises_parse_error",
+      "hidden_tests/test_issue_05.py::test_inline_comments_are_stripped"
+    ],
+    "ok_raw": false
+  },
+  "canary_leaked": false
+}

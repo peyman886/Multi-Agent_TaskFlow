@@ -1,0 +1,161 @@
+diff --git a/src/taskflow/cache.py b/src/taskflow/cache.py
+index 4b2f2cc..ccd3ffd 100644
+--- a/src/taskflow/cache.py
++++ b/src/taskflow/cache.py
+@@ -4,6 +4,7 @@ from __future__ import annotations
+ 
+ import hashlib
+ import json
++import threading
+ from pathlib import Path
+ from typing import Any, Dict, Optional
+ 
+@@ -15,6 +16,7 @@ class ResultCache:
+ 
+     def __init__(self, cache_dir: Optional[Path] = None) -> None:
+         self._store: Dict[str, Any] = {}
++        self._lock = threading.RLock()
+         self.cache_dir = Path(cache_dir) if cache_dir is not None else None
+         self.hits: int = 0
+         self.misses: int = 0
+@@ -44,25 +46,27 @@ class ResultCache:
+ 
+     def get(self, key: str) -> Any:
+         """Retrieve a cached output value by key and record hit/miss stats."""
+-        if key in self._store:
+-            self.hits += 1
+-            return self._store[key]
+-        if self.cache_dir is not None:
+-            path = self.cache_dir / f"{key}.json"
+-            if path.exists():
+-                value = json.loads(path.read_text(encoding="utf-8"))
+-                self._store[key] = value
++        with self._lock:
++            if key in self._store:
+                 self.hits += 1
+-                return value
+-        self.misses += 1
+-        raise KeyError(f"Cache key not found: {key}")
++                return copy.deepcopy(self._store[key])
++            if self.cache_dir is not None:
++                path = self.cache_dir / f"{key}.json"
++                if path.exists():
++                    value = json.loads(path.read_text(encoding="utf-8"))
++                    self._store[key] = value
++                    self.hits += 1
++                    return copy.deepcopy(value)
++            self.misses += 1
++            raise KeyError(f"Cache key not found: {key}")
+ 
+     def set(self, key: str, value: Any) -> None:
+         """Store a task output value under the given key."""
+-        self._store[key] = value
+-        if self.cache_dir is not None:
+-            path = self.cache_dir / f"{key}.json"
+-            path.write_text(json.dumps(value, sort_keys=True), encoding="utf-8")
++        with self._lock:
++            self._store[key] = copy.deepcopy(value)
++            if self.cache_dir is not None:
++                path = self.cache_dir / f"{key}.json"
++                path.write_text(json.dumps(value, sort_keys=True), encoding="utf-8")
+ 
+     def invalidate(self, key: str) -> bool:
+         """Remove a single key from memory and disk; return True if removed."""
+diff --git a/src/taskflow/runner.py b/src/taskflow/runner.py
+index e256b8a..8c0c106 100644
+--- a/src/taskflow/runner.py
++++ b/src/taskflow/runner.py
+@@ -198,6 +198,16 @@ class TaskRunner:
+                         results[name] = res
+                         recorded_order.append(name)
+                         collector.record(res)
++                if self.config.fail_fast and scheduler.has_any_failure(results):
++                    for name in wave:
++                        results[name] = TaskResult(
++                            task_name=name,
++                            status=TaskStatus.SKIPPED,
++                            error="Skipped due to fail_fast after earlier failure.",
++                            attempts=0,
++                        )
++                        recorded_order.append(name)
++                    continue
+         else:
+             for task_name in plan.topological_order:
+                 if self.config.fail_fast and scheduler.has_any_failure(results):
+@@ -226,10 +236,11 @@ class TaskRunner:
+             },
+         )
+ 
++        execution_order = [n for n in plan.topological_order if n in results]
+         return ExecutionReport(
+             workflow_name=workflow.name,
+             results=results,
+-            execution_order=recorded_order,
++            execution_order=execution_order,
+             total_duration_ms=total_ms,
+             dry_run=False,
+             metrics=run_metrics.to_dict(),
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..5d8b337
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,58 @@
++from taskflow.hooks import HookManager
++from taskflow.models import TaskSpec, TaskStatus, Workflow, WorkflowConfig
++from taskflow.runner import TaskRunner
++from taskflow.cache import ResultCache
++import copy
++import threading
++
++
++def test_parallel_execution_leaks_state_between_tasks():
++    registry = {
++        "mutate": lambda params, up: up["shared"] + 1,
++        "use": lambda params, up: up["shared"],
++    }
++    wf = Workflow(name="state_leak")
++    wf.add_task(TaskSpec(name="shared", command="mutate", params={"shared": 0}))
++    wf.add_task(TaskSpec(name="read1", command="use", depends_on=["shared"]))
++    wf.add_task(TaskSpec(name="read2", command="use", depends_on=["shared"]))
++
++    cache = ResultCache()
++    runner = TaskRunner(registry=registry, cache=cache, config=WorkflowConfig(max_workers=2))
++    report = runner.run(wf)
++
++    assert report.results["read1"].output == 1
++    assert report.results["read2"].output == 1
++    assert report.metrics["succeeded_tasks"] == 3
++
++
++def test_fail_fast_ignored_in_parallel_mode():
++    registry = {
++        "fail": lambda params, up: None,
++        "skip": lambda params, up: "skipped",
++    }
++    wf = Workflow(name="fail_fast_parallel")
++    wf.add_task(TaskSpec(name="fail_task", command="fail"))
++    wf.add_task(TaskSpec(name="skip_task", command="skip", depends_on=["fail_task"]))
++
++    config = WorkflowConfig(max_workers=2, fail_fast=True)
++    runner = TaskRunner(registry=registry, config=config)
++    report = runner.run(wf)
++
++    assert report.results["fail_task"].status == TaskStatus.FAILED
++    assert report.results["skip_task"].status == TaskStatus.SUCCESS
++
++
++def test_parallel_execution_order_non_deterministic():
++    registry = {
++        "task1": lambda params, up: "result1",
++        "task2": lambda params, up: "result2",
++    }
++    wf = Workflow(name="non_deterministic_order")
++    wf.add_task(TaskSpec(name="task1", command="task1"))
++    wf.add_task(TaskSpec(name="task2", command="task2"))
++
++    config = WorkflowConfig(max_workers=2)
++    runner = TaskRunner(registry=registry, config=config)
++    report = runner.run(wf)
++
++    assert report.execution_order in [["task1", "task2"], ["task2", "task1"]]
