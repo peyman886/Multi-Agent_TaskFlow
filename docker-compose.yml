@@ -12,10 +12,12 @@ services:
     image: arizephoenix/phoenix:version-22.1.0
     container_name: pr-crew-phoenix
     ports:
-      - "6006:6006"   # UI + OTLP/HTTP (/v1/traces)
-      - "4317:4317"   # OTLP/gRPC
+      - "127.0.0.1:6006:6006"   # UI + OTLP/HTTP (/v1/traces) — localhost only
+      - "127.0.0.1:4317:4317"   # OTLP/gRPC
     environment:
       - PHOENIX_WORKING_DIR=/phoenix-data
+      # Phoenix 22 enables auth by default; this is a single-user dev server bound to localhost.
+      - PHOENIX_ENABLE_AUTH=false
     volumes:
       - phoenix_data:/phoenix-data
     restart: unless-stopped
@@ -34,7 +36,7 @@ services:
     container_name: pr-crew-llamacpp
     profiles: ["llm"]
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     volumes:
       - ./models:/models:ro
     command: >
@@ -57,7 +59,7 @@ services:
     container_name: pr-crew-ollama
     profiles: ["ollama"]
     ports:
-      - "11437:11434"
+      - "127.0.0.1:11437:11434"
     environment:
       - OLLAMA_CONTEXT_LENGTH=16384
       - OLLAMA_KEEP_ALIVE=60m

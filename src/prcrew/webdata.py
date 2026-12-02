@@ -10,6 +10,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from prcrew.artefacts import scrub
 from prcrew.context.codegraph import CodeGraph
 from prcrew.settings import Settings, load_yaml
 
@@ -137,9 +138,5 @@ class WebDataExporter:
     def _write(self, rel: str, data: Any) -> None:
         path = self.out / rel
         path.parent.mkdir(parents=True, exist_ok=True)
-        text = json.dumps(data, ensure_ascii=False, default=str)
         # The site is public: show paths relative to the project, never the local machine's layout.
-        root = str(self.s.root.resolve())
-        for variant in (root.replace("\\", "\\\\"), root.replace("\\", "/"), root):
-            text = text.replace(variant, ".")
-        path.write_text(text, encoding="utf-8")
+        path.write_text(scrub(json.dumps(data, ensure_ascii=False, default=str), self.s.root), encoding="utf-8")

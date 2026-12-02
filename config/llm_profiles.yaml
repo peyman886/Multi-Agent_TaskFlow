@@ -90,10 +90,10 @@ profiles:
 
   # ---------------------------------------------------------------- fallback (OpenRouter free tier)
   openrouter-free:
-    description: "OpenRouter free model (rate limited; only for smoke tests / CI fallback)"
+    description: "NVIDIA Nemotron 3 Ultra (550B MoE, 55B active) on OpenRouter's free tier — 50 requests/day, demo + CI fallback"
     base_url: https://openrouter.ai/api/v1
     api_key_env: OPENROUTER_API_KEY
-    model: qwen/qwen3-coder:free
+    model: nvidia/nemotron-3-ultra-550b-a55b:free
     context_window: 131072
     max_tokens: 8192
     temperature: 0.2

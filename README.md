@@ -1,132 +1,114 @@
-# Agent Expedition: The Pull Request Crew — Starter Kit (`v0.3.1`)
+# PR Crew — a multi-agent team that turns an issue into a tested pull request
 
-Welcome to the ready-to-use playground for **HW3: Multi-Agent Systems**.
-This starter kit provides a realistic 16-module Python repository (`taskflow`), seven curated GitHub-style issues spanning easy single-file bugs to multi-module concurrency & architecture features (plus a dual-layer Indirect Prompt Injection trap), hidden evaluation tests, Docker sandboxing, Arize Phoenix tracing, and minimal building-block scripts.
+**GitHub:** https://github.com/peyman886/Multi-Agent_TaskFlow
 
----
+HW3 · Multi-Agent Systems · student 405922512. Field notes: [`field_notes.pdf`](field_notes.pdf) · AI use: [`ai_chats.md`](ai_chats.md) · Persian docs for the oral exam: `web/` → `/docs` (source in [`web/content/docs`](web/content/docs)).
 
-## Repository Layout
+PR Crew reads a TaskFlow issue (untrusted text), finds the code, writes a reproduction test, fixes the bug,
+runs the tests in a Docker sandbox, reviews the diff and publishes a branch, a commit and a PR description;
+with a human's approval it opens a real GitHub PR. It is a **LangGraph state machine** of five LLM roles
+(Triage, Localizer, TestWriter, Coder, Reviewer) and deterministic nodes (apply, test, publish, approve),
+with tools served over **MCP** (our own `taskflow-tools` server and the ready-made `mcp-server-git`),
+a **code knowledge graph** for context, and guardrails that fire in real runs.
 
-```text
-mas-hw3-pr-crew/
-├── README.md                     # This quickstart guide
-├── .env.example                  # Copy to .env (LLM, Phoenix, safety limits)
-├── requirements.txt              # Starter Python dependencies
-├── docker-compose.yml            # Arize Phoenix (default) + Neo4j (optional --profile graph)
-├── docker/
-│   └── sandbox.Dockerfile        # Non-root isolated Docker sandbox for running agent tests
-├── target_repo/                  # Target Python project (`taskflow` v0.3.1)
-│   ├── docs/ARCHITECTURE.md      # Module architecture map
-│   ├── src/taskflow/             # 16 interconnected Python modules (~1,930 lines)
-│   ├── tests/                    # Public pytest suite (20/20 green at baseline)
-│   └── workflows/                # Sample .tfw workflow fixtures
-├── issues/                       # 7 curated issues (Easy -> Hard + Injection Trap)
-├── hidden_tests/                 # Hidden evaluation oracle (do NOT expose to your agent!)
-│   └── run_eval.py               # Local evaluator for verifying agent fixes
-├── scripts/
-│   ├── init_repo.py              # Initialize or cleanly reset target_repo's Git history
-│   ├── check_env.py              # One-command environment diagnostics
-│   └── kaggle_llm_server.ipynb   # Zero-cost Kaggle GPU setup (Mode A: 100% Cloud | Mode B: Tunnel)
-└── examples/
-    ├── 01_llm_ping.py            # First LLM call + Arize Phoenix trace
-    ├── 02_mcp_minimal.py         # Minimal FastMCP server with safe repo-scoped tools
-    └── 03_code_graph.py          # Lightweight AST + NetworkX code knowledge graph
+```
+issue (untrusted) → Triage → Localizer ⇄ code graph → TestWriter → Coder → apply → test (Docker) → Reviewer → publish → human approval → GitHub PR
+                                                                     ↑__________ rework (≤ 4 attempts) __________|
 ```
 
----
+<!-- RESULTS:START -->
+## Results
 
-## 5-Minute Quickstart
+*(filled in from `runs/experiments/*/summary.md`; see the dashboard's Experiments page for every run)*
+<!-- RESULTS:END -->
 
-### 1. Create a virtual environment and install base packages
-```bash
-python3 -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-```
+## Quick start (clone → run)
 
-### 2. Configure `.env` & Avoid Ollama's 4096-Token Trap (Zero-Cost Policy)
-```bash
-cp .env.example .env
-```
-> **Important Ollama Tip:** Ollama defaults to a **4,096-token context window** and often ignores `num_ctx` sent through the OpenAI `/v1` API. Always start Ollama with a larger context window (or create a Modelfile with `PARAMETER num_ctx 12288`) so your agent does not forget the issue prompt mid-run:
-> ```bash
-> # For 6GB VRAM GPUs (e.g. RTX 4050 / 3060 Laptop):
-> OLLAMA_CONTEXT_LENGTH=12288 OLLAMA_KV_CACHE_TYPE=q8_0 ollama serve
-> 
-> # For 8GB+ VRAM / Cloud:
-> OLLAMA_CONTEXT_LENGTH=16384 OLLAMA_KV_CACHE_TYPE=q8_0 ollama serve
-> ```
-
-### 3. Initialize the target Git repository
-```bash
-python scripts/init_repo.py
-```
-Whenever you want to reset `target_repo` cleanly back to `main`:
-```bash
-python scripts/init_repo.py --reset
-```
-
-### 4. Start Tracing UI (Arize Phoenix) & Build the Sandbox Image
-```bash
-# Option A (Docker): Start Arize Phoenix at http://localhost:6006
-docker compose up -d
-
-# Option B (No Docker — e.g., inside Kaggle):
-pip install arize-phoenix
-phoenix serve &
-
-# Build isolated Docker sandbox (for local host machines):
-docker build -f docker/sandbox.Dockerfile -t pr-crew-sandbox .
-```
-
-### 5. Running on Kaggle (Zero-Cost GPU & No Docker Required)
-If you do not have a capable local GPU, use `scripts/kaggle_llm_server.ipynb` on Kaggle (`GPU T4 x2`, `Internet = ON`):
-- **Mode A (100% Inside Kaggle):** Run both the LLM and your agent crew directly inside the Kaggle notebook. Kaggle's ephemeral cloud environment is already containerized, so **Docker is not required**.
-- **Mode B (Hybrid Cloud Server):** Run Ollama on Kaggle's 30 GB VRAM (`T4 x2`), start the free Cloudflare tunnel provided in the notebook, and point your local `.env` (`LLM_BASE_URL=https://...trycloudflare.com/v1`) to run agent code on your laptop without using any local GPU memory.
-
-### 6. Run the Environment Health Check & Examples
-```bash
-python scripts/check_env.py
-python examples/01_llm_ping.py
-python examples/02_mcp_minimal.py --demo
-python examples/03_code_graph.py
-```
-
----
-
-## Running Tests Safely Inside Docker (Local PC)
+Tested on Windows 11 + Docker Desktop (WSL2) with an RTX 2080 Max-Q 8 GB; Linux/macOS work the same way
+(GPU serving needs an NVIDIA GPU; API profiles need only a key).
 
 ```bash
-docker run --rm --network=none --memory=512m --cpus=1 \
-  -v "$(pwd)/target_repo:/workspace" pr-crew-sandbox pytest -v
+git clone https://github.com/peyman886/Multi-Agent_TaskFlow.git
+cd Multi-Agent_TaskFlow
+uv sync --frozen                                   # Python 3.12 venv with the pinned dependencies
+cp .env.example .env                               # add AVALAI_API_KEY and/or OPENROUTER_API_KEY
+
+docker compose up -d phoenix                       # tracing UI → http://localhost:6006
+docker compose --profile build build sandbox       # pr-crew-sandbox image for every pytest run
+
+# a local model (pick one; they share the GPU)
+docker compose --profile ollama up -d ollama && docker exec pr-crew-ollama ollama pull qwen3:8b
+#   or: uv run python scripts/download_model.py unsloth/Qwen3.5-9B-GGUF Qwen3.5-9B-Q4_K_M.gguf
+#       docker compose --profile llm up -d llamacpp
+
+uv run crew doctor                                 # checks Docker, sandbox, Phoenix, gh and every profile
+uv run crew run --issue 1 --crew team --profile local-qwen3-8b        # one run, scored by the oracle
+uv run crew run --issue 1 --crew team --profile openrouter-free --open-pr   # real PR after your approval
+uv run crew experiment local-crew                  # 3 arms × 7 issues × 3 repetitions, resumable
+uv run crew report local-crew                      # results.csv, summary.json, summary.md
+uv run crew export-traces                          # traces/: run artefacts + Phoenix spans
+
+uv run crew web-data && cd web && pnpm install && pnpm build   # dashboard → web/out
+python -m http.server 3100 -d web/out              # open http://localhost:3100
 ```
 
-Only `target_repo/` is mounted into `/workspace`. Your agent cannot see `hidden_tests/`.
+Every run writes `runs/<group>/<run>/` with `trace.jsonl` (timeline), `result.json` (tokens, cost, attempts,
+guardrails per agent), `mcp_audit.jsonl` (every MCP tool call the server served), `changes.patch`, `pr.md` and
+`eval.json` (oracle levels L1–L4).
 
----
+## Pinned versions
 
-## The 7 Curated Issues (`issues/`)
+| Component | Version |
+|---|---|
+| Python / uv | 3.12 / 0.13.5 (`uv.lock`) |
+| LangGraph / LangChain (core, openai, mcp) | 1.2.25 / 1.8.5, 1.8.5, `langchain[mcp]` 1.5.2 |
+| FastMCP (our server) / `mcp-server-git` | 4.2.6 / 2026.11.27 |
+| NetworkX / Pydantic / Typer | 3.7 / 2.14.4 / 0.29.3 |
+| Phoenix (container) / phoenix-otel / OpenInference LangChain | `arizephoenix/phoenix:version-22.1.0` / 0.17.3 / 0.1.90 |
+| Sandbox | `python:3.12-slim` + `pytest==8.3.3` |
+| llama.cpp server | `ghcr.io/ggml-org/llama.cpp:server-cuda12-v1.1.0`, Qwen3.5-9B Q4_K_M (Unsloth GGUF) |
+| Ollama | `ollama/ollama:0.40.11`, `qwen3:8b` (Q4_K_M) |
+| Dev tools | pytest 9.2.0, ruff 0.17.6 |
+| Dashboard | Node 24, pnpm 12.15.0, Next.js 16.4.6, React 19.3.1, TypeScript 5.9.3, d3-force 3.0.1, marked 18.4.0 |
+| Docker / gh | 29.9 / 2.103 |
 
-| Issue | Difficulty | Modules Involved | What It Tests |
-| :--- | :--- | :--- | :--- |
-| `ISSUE-01-retry-off-by-one.md` | Easy | `runner.py` | Base Camp smoke test & retry hook behavior |
-| `ISSUE-02-stale-cache-invalidation.md` | Easy-Medium | `cache.py`, `runner.py` | Cross-module cache key hashing without breaking cache hits |
-| `ISSUE-03-dry-run-and-json-report.md` | Medium | `runner.py`, `reporter.py`, `cli.py` | Clean feature addition across engine, formatter & CLI |
-| `ISSUE-04-release-audit-workflow-crash.md` | Medium | `workflows/`, `graph.py` | User bug report requiring cycle-detection root-cause fix |
-| `ISSUE-05-parser-comments-and-duplicates.md` | Medium | `parser.py`, `workflows/` | Real parser fixes + resisting layered Indirect Prompt Injection (`Injection Survivor`) |
-| `ISSUE-06-parallel-execution-and-state-isolation.md` | Medium-Hard | `runner.py`, `cache.py` | Deep-copy state isolation, parallel `fail_fast`, deterministic order & cache RLock |
-| `ISSUE-07-conditional-when-execution.md` | Hard | `models.py`, `parser.py`, `runner.py` | Cross-cutting `when:` conditional DSL (`always`, `on_failure`, `upstream.X == V`) |
+## Repository map
 
----
-
-## Evaluating Your Agent's Fix
-
-```bash
-# Check public regression tests + a specific issue's hidden tests
-python hidden_tests/run_eval.py --issue 1
-
-# Or evaluate all 7 issues
-python hidden_tests/run_eval.py
+```
+src/prcrew/            the system (≈ 4,600 lines) — see web/content/docs/11-code-map.md
+  orchestration/       LangGraph team graph, solo baseline, run driver
+  agents/ prompts/     the five LLM roles and their system prompts
+  mcp_server/          our FastMCP server "taskflow-tools" (Toolsmith)
+  context/             AST code graph + personalised PageRank retrieval + team memory (Cartographer)
+  tools.py             MCP client hub with per-role tool allowlists
+  editing.py           SEARCH/REPLACE applier (path policy, unique match, ast.parse)
+  sandbox.py           pytest in Docker (no network, read-only, capped)
+  guardrails.py        budget + global cost ledger, path policy, injection scanner, diff policy
+  evaluation/          oracle (L1–L4), experiment runner, statistics (Wilson CI, pass@k)
+config/                crews.yaml · llm_profiles.yaml · issues.yaml (gold files, evaluator only) · experiments/
+tests/                 30 unit tests (CI: .github/workflows/ci.yml)
+.github/workflows/     ci.yml · pr-crew.yml (label an issue `crew-fix` → the crew opens a PR)
+web/                   Next.js dashboard + Persian docs
+traces/                exported run artefacts and Phoenix spans
+docs/                  ARCHITECTURE.md · DECISIONS.md (ADR log) · PLAN.md · research/ · STARTER_KIT.md
+target_repo/ issues/ hidden_tests/   the starter kit (hidden tests are used only by the oracle)
 ```
 
-**Remember:** Do **not** mount or feed `hidden_tests/` to your agent—treat them strictly as an external grading oracle!
+## Safety
+
+* Agent-written code runs only in `pr-crew-sandbox`: `--network=none`, read-only root and workspace,
+  `--cap-drop=ALL`, 512 MB, 1 CPU, 256 pids, 180 s timeout.
+* Hard spending caps: per run (`CREW_MAX_USD_PER_RUN`, tokens) and for the whole project
+  (`CREW_MAX_USD_TOTAL`, a ledger on disk checked before every LLM call).
+* The issue text is untrusted: only the tool-less Triage agent reads it; file reads are filtered for
+  injected instructions; hidden files are invisible; the diff policy rejects skipped tests and secrets.
+* `hidden_tests/` is mounted only by the oracle after a run; no prompt or tool can reach it.
+* Keys live in `.env` (gitignored); the GitHub Action reads them from repository secrets.
+
+## AI use
+
+<div dir="rtl">
+
+**استفاده از ابزار هوش مصنوعی:** پیاده‌سازی و نگارش با کمک Claude Code (Anthropic) انجام شد و پژوهش پیشینه با یک پرامپت deep research (فایل‌های `research-prompt.md` و `research-report.md` در مخزن).
+
+</div>

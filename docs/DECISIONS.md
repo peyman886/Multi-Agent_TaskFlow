@@ -60,3 +60,41 @@ network, write allowlist, secret files unreadable); (4) reviewer policy rejects 
 skip them, reference secrets, or add markers.
 **Consequences.** Data-flow injection (steering the content of a legitimate patch) is still possible and
 is discussed in the field notes.
+
+## D10 — Local engines get `max_tokens` in the request body
+**Context.** The first `local-crew` runs had calls that generated thousands of repeated tokens.
+`langchain-openai` sends the cap as `max_completion_tokens`; Ollama and llama.cpp only read `max_tokens`,
+so the cap silently did not exist.
+**Decision.** `build_chat_model` adds `extra_body.max_tokens` for every `local: true` profile. Verified with
+a 40-token cap; the contaminated runs were deleted and the experiment restarted.
+**Consequences.** Bounded latency per call; one of the three trace stories in the field notes.
+
+## D11 — Broken-test detection and the contested-test protocol
+**Context.** Traces showed the 8B TestWriter writing tests that fail with `NameError`/`ImportError`
+(not a reproduction at all), and correct Coders being sent back again and again by a wrong test.
+**Decision.** (1) a reproduction only counts when it fails on an assertion, not on a broken import or name;
+(2) the repository's original tests are the arbiter: when only the crew's own test fails and the Coder
+twice keeps the code unchanged (`noop`) or the same failure repeats, the failing test functions are removed
+with `ast` and the event `contested_tests_dropped` is logged.
+**Consequences.** Fewer wasted attempts. A truly wrong fix still has to pass the 20 public tests,
+and the oracle's hidden tests decide L4.
+
+## D12 — Sandbox on python:3.12-slim with an empty build context
+**Context.** Building the sandbox sent the `models/` folder (GBs) to the Docker daemon.
+**Decision.** `.dockerignore` is `*` (the Dockerfile copies nothing; the workspace is mounted at run time)
+and the base image is the already-cached `python:3.12-slim` with `pytest==8.3.3`.
+**Consequences.** Image builds in seconds, locally and in CI.
+
+## D13 — Static dashboard instead of a server
+**Decision.** `crew web-data` exports runs, evaluations, the code graph and experiment summaries to
+`web/data/*.json`; Next.js 16 builds a static site (`output: "export"`). The graph page ports the
+cartographer's personalised PageRank to TypeScript, so the ranking is identical in the browser.
+Local paths are scrubbed from the exported JSON.
+**Consequences.** No backend to run or secure; the site can be opened from `web/out/` or any static host.
+
+## D14 — OpenRouter free tier as the API path while AvalAI is down
+**Context.** AvalAI rejects the key ("recovery mode"); OpenRouter free models allow 50 requests/day.
+**Decision.** `openrouter-free` points at NVIDIA Nemotron 3 Ultra (550B MoE) with function-calling for
+structured output. It is used for API demo runs and as the CI fallback; the AvalAI profiles stay for the
+full `api-crew` experiment once a working key is in `.env`.
+**Consequences.** The API path is exercised end to end, but there is no API experiment with repetitions.
