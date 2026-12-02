@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.1
         with:
           version: "0.13.5"
           python-version: "3.12"
@@ -27,3 +27,22 @@ jobs:
           docker build -q -f docker/sandbox.Dockerfile -t pr-crew-sandbox .
           docker run --rm --network=none --read-only --tmpfs /tmp -v "$PWD/target_repo:/workspace:ro" \
             pr-crew-sandbox python -m pytest -q -p no:cacheprovider tests
+
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
