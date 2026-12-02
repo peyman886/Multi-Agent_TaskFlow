@@ -42,3 +42,7 @@ Thumbs.db
 
 # course material stays local (the assignment text is the course's, not ours to republish)
 docs/assignment/
+
+# local tool state
+.taste-skill/
+.claude/settings.local.json

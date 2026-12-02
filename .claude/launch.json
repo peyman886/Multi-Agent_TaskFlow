@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "web-static",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": ["run", "--no-sync", "python", "-m", "http.server", "3100", "-d", "web/out", "--bind", "127.0.0.1"],
+      "port": 3100
+    }
+  ]
+}

@@ -24,17 +24,25 @@ def _size(url: str) -> int:
         return int(resp.headers["content-length"])
 
 
-def _fetch(url: str, part: Path, start: int, end: int) -> None:
+def _fetch(url: str, part: Path, start: int, end: int, retries: int = 8) -> None:
     expected = end - start + 1
-    have = part.stat().st_size if part.exists() else 0
-    if have >= expected:
-        return
-    headers = {"Range": f"bytes={start + have}-{end}"}
-    with httpx.Client(follow_redirects=True, timeout=120) as client, client.stream("GET", url, headers=headers) as r:
-        r.raise_for_status()
-        with part.open("ab") as fh:
-            for block in r.iter_bytes(1 << 20):
-                fh.write(block)
+    for attempt in range(retries):
+        have = part.stat().st_size if part.exists() else 0
+        if have >= expected:
+            return
+        headers = {"Range": f"bytes={start + have}-{end}"}
+        try:
+            with (
+                httpx.Client(follow_redirects=True, timeout=120) as client,
+                client.stream("GET", url, headers=headers) as r,
+            ):
+                r.raise_for_status()
+                with part.open("ab") as fh:
+                    for block in r.iter_bytes(1 << 20):
+                        fh.write(block)
+        except httpx.TransportError:  # timeouts and resets: resume from what is on disk
+            if attempt == retries - 1:
+                raise
 
 
 def main() -> None:

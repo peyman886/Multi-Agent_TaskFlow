@@ -206,14 +206,13 @@ def graph_context(terms: list[str], budget: int = 1800) -> None:
     console.print(GraphRetriever(CodeGraph.build(get_settings().target_repo)).context_block(terms, token_budget=budget))
 
 
-@graph_app.command("export")
-def graph_export(out: Path = Path("web/data/codegraph.json")) -> None:
-    """Write the graph as JSON (nodes + edges) for the web UI."""
-    from prcrew.context.codegraph import CodeGraph
+@app.command("web-data")
+def web_data() -> None:
+    """Export runs, experiments, the code graph and configs to web/data/ for the dashboard."""
+    from prcrew.webdata import WebDataExporter
 
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(CodeGraph.build(get_settings().target_repo).to_json(), indent=1), encoding="utf-8")
-    console.print(f"wrote {out}")
+    counts = WebDataExporter(get_settings()).export()
+    console.print(f"web/data: {counts['runs']} runs, {counts['experiments']} experiments")
 
 
 # ====================================================================== traces
