@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          version: "0.13.5"
+          python-version: "3.12"
+          enable-cache: true
+      - run: uv sync --frozen
+      - run: uv run ruff check src tests
+      - run: uv run pytest -q
+      - name: target_repo public tests still green in the Docker sandbox
+        run: |
+          docker build -q -f docker/sandbox.Dockerfile -t pr-crew-sandbox .
+          docker run --rm --network=none --read-only --tmpfs /tmp -v "$PWD/target_repo:/workspace:ro" \
+            pr-crew-sandbox python -m pytest -q -p no:cacheprovider tests
