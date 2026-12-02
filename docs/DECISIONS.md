@@ -115,3 +115,10 @@ text mode had written CRLF. The crash also reported `attempts 0` because the res
 **Decision.** `write_text(..., newline="\n")` for patches; on a crash or step limit the runner reads the
 last checkpoint (`app.aget_state`) before writing `result.json`.
 **Consequences.** The rerun opened PR #2. Crashed runs now show how far they got.
+
+## D17 — A malformed TestWriter answer is retried, not fatal
+**Context.** `local-models/team@local-qwen35-9b/issue-04/rep-1` ended with `status=error`: the TestWriter
+answered without a ```python block and `AgentOutputError` ended the whole run, although the regression test
+is optional (the crew already drops it after two failed tries).
+**Decision.** `write_test` catches `AgentOutputError`, feeds the error back once, and then drops the test.
+**Consequences.** Found after `local-models`; that run stays in the results as a failure.

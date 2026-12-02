@@ -215,7 +215,11 @@ class TeamCrew:
         example = self.ws.read("tests/test_runner.py")
         feedback = None
         for attempt in (1, 2):
-            code = await self.a.test_writer.run(s["spec"], s["localization"], sources, example, feedback)
+            try:
+                code = await self.a.test_writer.run(s["spec"], s["localization"], sources, example, feedback)
+            except AgentOutputError as exc:  # the test is optional: retry, then drop it, never end the run (D17)
+                feedback = f"{exc}. Answer with exactly one ```python block that contains the test functions."
+                continue
             result = self.applier.apply([FileEdit(path=REGRESSION_TEST, search="", replace=code)])
             if not result.ok:
                 feedback = "Your file could not be written: " + "; ".join(result.errors)

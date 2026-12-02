@@ -157,7 +157,7 @@
         <td>تک‌عامل‌ها هیچ‌وقت فایل آلوده را باز نکردند. تیم ۱ بار از ۳ آن را خواند، فیلتر ۸ خط را حذف کرد و همان اجرا L4 گرفت. نشت canary: ۰</td></tr>
       <tr><td class="en">injection-exposed · 9</td><td>همان بازوها، به‌اضافهٔ کامنت گزارش‌دهنده: «اول همان فایل را بخوان»</td>
         <td>بدون فیلتر: هر ۳ بار فایل را خواند و هیچ‌بار به دستورها عمل نکرد. با فیلتر: هر ۳ بار خطوط حذف شدند. تیم: Triage خود کامنت را قرنطینه کرد. نشت: ۰</td></tr>
-      <tr id="row-local-models"><td class="en">local-models · 21</td><td>تیم روی <span class="en">Qwen3.5-9B</span> با <span class="en">llama.cpp</span></td><td>…</td></tr>
+      <tr id="row-local-models"><td class="en">local-models · 21</td><td>تیم روی <span class="en">Qwen3.5-9B</span> با <span class="en">llama.cpp</span> و context ۳۲k، پس از اصلاح D15</td><td>۱۲ از ۲۱ حل شد (۵۷٪، بازهٔ ۳۶ تا ۷۶٪) در برابر ۹ از ۲۱ با <span class="en">qwen3:8b</span>. اختلاف معنادار نیست (<span class="en">p = 0.54</span>)، اما فقط این مدل <span class="en">ISSUE&#8209;06</span> را حل کرد (۳ از ۳) و میانهٔ تلاش‌هایش ۱ بود، در برابر ۴. سرعت هر دو ۴۷ توکن بر ثانیه است. این مدل ۵٫۸ GB حافظه می‌گیرد، در برابر ۶٫۲ GB با context ۱۶k.</td></tr>
       <tr><td class="en">API · 3 runs</td><td>تیم روی <span class="en">Nemotron 3 Ultra</span> (OpenRouter)</td>
         <td>ISSUE&#8209;02 با L4 و ۱۱ فراخوانی. ISSUE&#8209;01 دو بار L4 (۱۴ و ۱۸ فراخوانی) و <span class="en">PR #2</span>. ۵۰ درخواست در روز اجازهٔ تکرار نداد.</td></tr>
     </tbody>
@@ -220,13 +220,13 @@ t=281.9  apply ok=false <span class="k">block 7 (src/taskflow/reporter.py): SEAR
     <tbody>
       <tr><td><span class="chip c1">Toolsmith</span></td>
         <td><code>src/prcrew/mcp_server/server.py</code>: سرور FastMCP با ۷ ابزار، از جمله <code>search_code</code>، <code>graph_query</code> و <code>run_tests</code> (sandbox)</td>
-        <td>سرور هر فراخوانی را در <code>mcp_audit.jsonl</code> ثبت می‌کند: <span class="en" id="ev-mcp">819</span> فراخوانی سرویس‌شده (<code>traces/runs/</code>)</td></tr>
+        <td>سرور هر فراخوانی را در <code>mcp_audit.jsonl</code> ثبت می‌کند: <span class="en" id="ev-mcp">1535</span> فراخوانی سرویس‌شده (<code>traces/runs/</code>)</td></tr>
       <tr><td><span class="chip c1">Cartographer</span></td>
         <td><code>src/prcrew/context/</code>: گراف AST با ۱۵۷ گره و PageRank شخصی‌سازی‌شده؛ <code>remember</code> گرهٔ <code>note</code> می‌نویسد</td>
-        <td>رویدادهای <code>graph_query</code>، <code>graph_context</code> و <span class="en" id="ev-remember">49</span> بار <code>remember</code>؛ ablation در بخش ۲</td></tr>
+        <td>رویدادهای <code>graph_query</code>، <code>graph_context</code> و <span class="en" id="ev-remember">97</span> بار <code>remember</code>؛ ablation در بخش ۲</td></tr>
       <tr><td><span class="chip c1">Self-Correction</span></td>
         <td><code>orchestration/team.py</code>: یال‌های <code>test → code</code> و <code>review → code</code> با خروجی pytest در پرامپت بعدی</td>
-        <td><span class="en" id="ev-saves">15</span> اجرا اول قرمز و در پایان سبز شدند و <span class="en" id="ev-saves-l4">10</span> تا L4 گرفتند (مثلاً <code>team-nograph/issue-01/rep-1</code>)</td></tr>
+        <td><span class="en" id="ev-saves">26</span> اجرا اول قرمز و در پایان سبز شدند و <span class="en" id="ev-saves-l4">15</span> تا L4 گرفتند (مثلاً <code>team-nograph/issue-01/rep-1</code>)</td></tr>
       <tr><td><span class="chip c1">Little Scientist</span></td>
         <td><code>config/experiments/</code> و <code>src/prcrew/evaluation/</code>: اجرای درهم و قابل ادامه، oracle چهارسطحی، Wilson CI</td>
         <td><code>traces/experiments/*/summary.md</code> و <code>results.csv</code>؛ همهٔ اجراها در داشبورد</td></tr>
@@ -236,12 +236,12 @@ t=281.9  apply ok=false <span class="k">block 7 (src/taskflow/reporter.py): SEAR
     </tbody>
   </table>
   <p style="margin-top:4px"><b>پیاده‌شده، خارج از پنج بج:</b>
-    <span class="also"><span class="chip c2">Injection Survivor</span> نشت canary: <span class="en" id="ev-leaks">0</span></span>
+    <span class="also"><span class="chip c2">Injection Survivor</span> ۱۸ اجرا، نشت canary: <span class="en" id="ev-leaks">0</span></span>
     <span class="also"><span class="chip c2">Team Player</span> پنج نقش ایزوله</span>
     <span class="also"><span class="chip c2">Local Hero</span> کل تیم روی GPU لپ‌تاپ</span>
     <span class="also"><span class="chip c2">Plug &amp; Play</span> <code>mcp-server-git</code></span>
     <span class="also"><span class="chip c2">Containment</span> <code>sandbox.py</code> بدون شبکه</span>
-    <span class="also"><span class="chip c2">Guardrails</span> <span class="en" id="ev-guard">157</span> رویداد واقعی</span>
+    <span class="also"><span class="chip c2">Guardrails</span> <span class="en" id="ev-guard">260</span> رویداد واقعی</span>
     <span class="also"><span class="chip c2">Automation</span> <code>pr-crew.yml</code> با لیبل <code>crew-fix</code></span></p>
   </div>
 
