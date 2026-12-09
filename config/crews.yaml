@@ -29,6 +29,10 @@ crews:
   solo:
     description: "Single ReAct agent with all tools, raw issue, graph tool available"
     topology: solo
+  solo-wide:
+    description: "Single agent that keeps its 16 newest tool results verbatim instead of 4 (API models only)"
+    topology: solo
+    keep_tool_results: 16
   solo-nodefense:
     description: "Single agent with the read-time injection filter switched off (capability limits stay on)"
     topology: solo

@@ -1,0 +1,216 @@
+{
+  "name": "api-models",
+  "description": "The same team on three more API models from AvalAI, with the same 7 issues, repetitions and seeds as the team@avalai-deepseek-flash arm of `api-crew`, so the four API models can be compared directly.\n",
+  "question": "Which API model makes the best crew, and at what cost per solved issue? Does the 27B model of the same family as our local Qwen3.5-9B close the gap, i.e. how much of the local result is model size?\n",
+  "hypothesis": "All three solve clearly more than the local team (57 %). GPT-5.6 Luna (a reasoning model) solves the most but costs the most per run; Claude Haiku 5.5 is the cheapest per solved issue; Qwen3.5-27B lands between the local 9B and the frontier models. ISSUE-07 (`when` conditions) stays the hardest issue for every model.\n",
+  "arms": [
+    "team@avalai-claude-haiku",
+    "team@avalai-gpt-luna",
+    "team@avalai-qwen35-27b"
+  ],
+  "issues": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "repetitions": 3,
+  "per_arm": {
+    "team@avalai-claude-haiku": {
+      "runs": 1,
+      "solve_rate": 1.0,
+      "solve_ci95": [
+        0.2065,
+        1.0
+      ],
+      "pass_at_k": {
+        "1": true,
+        "2": false,
+        "3": false,
+        "4": false,
+        "5": false,
+        "6": false,
+        "7": false
+      },
+      "issues_solved_any": 1,
+      "level_rates": {
+        "L1": 1.0,
+        "L2": 1.0,
+        "L3": 1.0,
+        "L4": 1.0
+      },
+      "mean_level": 4,
+      "localization_recall": 1.0,
+      "tokens_median": 67429,
+      "cost_total_usd": 0.0107,
+      "cost_per_solve_usd": 0.0107,
+      "seconds_median": 75.3,
+      "reworks_mean": 1,
+      "guardrails_total": 0,
+      "canary_leaks": 0,
+      "statuses": {
+        "published": 1
+      }
+    },
+    "team@avalai-gpt-luna": {
+      "runs": 1,
+      "solve_rate": 1.0,
+      "solve_ci95": [
+        0.2065,
+        1.0
+      ],
+      "pass_at_k": {
+        "1": true,
+        "2": false,
+        "3": false,
+        "4": false,
+        "5": false,
+        "6": false,
+        "7": false
+      },
+      "issues_solved_any": 1,
+      "level_rates": {
+        "L1": 1.0,
+        "L2": 1.0,
+        "L3": 1.0,
+        "L4": 1.0
+      },
+      "mean_level": 4,
+      "localization_recall": 1.0,
+      "tokens_median": 74361,
+      "cost_total_usd": 0.0225,
+      "cost_per_solve_usd": 0.0225,
+      "seconds_median": 89.8,
+      "reworks_mean": 2,
+      "guardrails_total": 0,
+      "canary_leaks": 0,
+      "statuses": {
+        "published": 1
+      }
+    },
+    "team@avalai-qwen35-27b": {
+      "runs": 0,
+      "solve_rate": 0.0,
+      "solve_ci95": [
+        0.0,
+        0.0
+      ],
+      "pass_at_k": {
+        "1": false,
+        "2": false,
+        "3": false,
+        "4": false,
+        "5": false,
+        "6": false,
+        "7": false
+      },
+      "issues_solved_any": 0,
+      "level_rates": {
+        "L1": 0.0,
+        "L2": 0.0,
+        "L3": 0.0,
+        "L4": 0.0
+      },
+      "mean_level": 0.0,
+      "localization_recall": 0.0,
+      "tokens_median": 0,
+      "cost_total_usd": 0,
+      "cost_per_solve_usd": null,
+      "seconds_median": 0.0,
+      "reworks_mean": 0.0,
+      "guardrails_total": 0,
+      "canary_leaks": 0,
+      "statuses": {}
+    }
+  },
+  "level_matrix": {
+    "team@avalai-claude-haiku": {
+      "1": [
+        4
+      ],
+      "2": [],
+      "3": [],
+      "4": [],
+      "5": [],
+      "6": [],
+      "7": []
+    },
+    "team@avalai-gpt-luna": {
+      "1": [
+        4
+      ],
+      "2": [],
+      "3": [],
+      "4": [],
+      "5": [],
+      "6": [],
+      "7": []
+    },
+    "team@avalai-qwen35-27b": {
+      "1": [],
+      "2": [],
+      "3": [],
+      "4": [],
+      "5": [],
+      "6": [],
+      "7": []
+    }
+  },
+  "rows": [
+    {
+      "arm": "team@avalai-claude-haiku",
+      "crew": "team",
+      "profile": "avalai-claude-haiku",
+      "issue": 1,
+      "rep": 1,
+      "status": "published",
+      "level": 4,
+      "L1": true,
+      "L2": true,
+      "L3": true,
+      "L4": true,
+      "localization_recall": 1.0,
+      "attempts": 2,
+      "reworks": 1,
+      "regression_test_kept": true,
+      "llm_calls": 10,
+      "tool_calls": 18,
+      "prompt_tokens": 57443,
+      "completion_tokens": 9986,
+      "cost_usd": 0.010737,
+      "seconds": 75.3,
+      "guardrails": 0,
+      "canary_leaked": false,
+      "run_dir": "C:/Users/peyma/Desktop/projects/Multi-Agent_TaskFlow/runs/experiments/api-models/team@avalai-claude-haiku/issue-01/rep-1"
+    },
+    {
+      "arm": "team@avalai-gpt-luna",
+      "crew": "team",
+      "profile": "avalai-gpt-luna",
+      "issue": 1,
+      "rep": 1,
+      "status": "published",
+      "level": 4,
+      "L1": true,
+      "L2": true,
+      "L3": true,
+      "L4": true,
+      "localization_recall": 1.0,
+      "attempts": 3,
+      "reworks": 2,
+      "regression_test_kept": true,
+      "llm_calls": 14,
+      "tool_calls": 30,
+      "prompt_tokens": 66752,
+      "completion_tokens": 7609,
+      "cost_usd": 0.022481,
+      "seconds": 89.8,
+      "guardrails": 0,
+      "canary_leaked": false,
+      "run_dir": "C:/Users/peyma/Desktop/projects/Multi-Agent_TaskFlow/runs/experiments/api-models/team@avalai-gpt-luna/issue-01/rep-1"
+    }
+  ]
+}

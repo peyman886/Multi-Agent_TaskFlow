@@ -23,16 +23,23 @@ def scrub(text: str, root: Path) -> str:
     return text
 
 
+def published_runs(runs_dir: Path) -> list[Path]:
+    """Run folders that have a result and a trace, except anything under a folder starting with "_" (set aside)."""
+    return sorted(
+        p.parent
+        for p in runs_dir.rglob("result.json")
+        if (p.parent / "trace.jsonl").exists()
+        and not any(part.startswith("_") for part in p.parent.relative_to(runs_dir).parts)
+    )
+
+
 def collect_run_artefacts(settings: Settings) -> int:
     """Mirror runs/<group>/.../<run> → traces/runs/<group>/.../<run> (small files only). Returns runs copied."""
     out_root = settings.traces_dir / "runs"
     if out_root.exists():
         shutil.rmtree(out_root)
     copied = 0
-    for result in sorted(settings.runs_dir.rglob("result.json")):
-        run_dir = result.parent
-        if run_dir.name.startswith("_"):
-            continue
+    for run_dir in published_runs(settings.runs_dir):
         dest = out_root / run_dir.relative_to(settings.runs_dir)
         dest.mkdir(parents=True, exist_ok=True)
         for name in RUN_FILES:

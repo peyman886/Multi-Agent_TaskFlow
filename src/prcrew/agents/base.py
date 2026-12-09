@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from importlib import resources
 from typing import Any, ClassVar
 
+import openai
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_core.tools import BaseTool
 from langchain_openai import ChatOpenAI
@@ -70,11 +71,14 @@ class LLMAgent:
 
     def _account(self, ai: AIMessage, purpose: str, seconds: float) -> None:
         usage = getattr(ai, "usage_metadata", None) or {}
-        pt, ct = int(usage.get("input_tokens", 0)), int(usage.get("output_tokens", 0))
-        cost = self.profile.pricing.cost(pt, ct)
-        self.rt.budget.charge(pt + ct, cost)
         calls = [c["name"] for c in (ai.tool_calls or [])]
         preview = ai.content if isinstance(ai.content, str) else json.dumps(ai.content)[:400]
+        pt, ct = int(usage.get("input_tokens", 0)), int(usage.get("output_tokens", 0))
+        self._charge(pt, ct, purpose, seconds, calls, preview)
+
+    def _charge(self, pt: int, ct: int, purpose: str, seconds: float, calls: list[str], preview: str) -> None:
+        cost = self.profile.pricing.cost(pt, ct)
+        self.rt.budget.charge(pt + ct, cost)
         self.rt.recorder.llm_call(self.role, self.profile.model, pt, ct, cost, seconds, purpose, calls, preview)
 
     # ------------------------------------------------------------------ schema-validated output
@@ -85,7 +89,18 @@ class LLMAgent:
         for attempt in range(2):
             self.rt.budget.ensure_available()
             started = time.perf_counter()
-            out = await runnable.ainvoke(convo, config=self._config(purpose))
+            try:
+                out = await runnable.ainvoke(convo, config=self._config(purpose))
+            except openai.LengthFinishReasonError as exc:  # a reasoning model spent max_tokens thinking (D19)
+                usage = exc.completion.usage
+                pt, ct = (usage.prompt_tokens, usage.completion_tokens) if usage else (0, 0)
+                self._charge(pt, ct, purpose, time.perf_counter() - started, [], "")
+                last_error = f"the answer was cut off after {ct} tokens, before any JSON"
+                self.rt.recorder.event(
+                    "schema_retry", self.role, purpose=purpose, attempt=attempt + 1, error=last_error
+                )
+                convo = [*messages, HumanMessage(f"Your previous answer was {last_error}. Think briefly, then answer.")]
+                continue
             raw: AIMessage = out["raw"]
             self._account(raw, purpose, time.perf_counter() - started)
             parsed = out.get("parsed") or _parse_json_fallback(schema, raw)
@@ -113,6 +128,7 @@ class LLMAgent:
         max_steps: int,
         extra_handlers: dict[str, Any] | None = None,
         stop_tool: str | None = None,
+        keep_recent: int = KEEP_RECENT_TOOL_RESULTS,
     ) -> list[BaseMessage]:
         """Let the model call tools until it stops (or `stop_tool` is called, or `max_steps` is hit).
 
@@ -123,7 +139,7 @@ class LLMAgent:
         convo = list(messages)
         seen_calls: dict[str, int] = {}
         for step in range(1, max_steps + 1):
-            self._compact(convo)
+            self._compact(convo, keep_recent)
             ai = await self.chat(convo, purpose=f"tool_step_{step}", runnable=bound)
             convo.append(ai)
             if not ai.tool_calls:
@@ -145,10 +161,10 @@ class LLMAgent:
         self.rt.recorder.guardrail(role, "max_tool_steps", f"stopped after {max_steps} tool steps", "loop ended")
         return convo
 
-    def _compact(self, convo: list[BaseMessage]) -> None:
+    def _compact(self, convo: list[BaseMessage], keep_recent: int = KEEP_RECENT_TOOL_RESULTS) -> None:
         """Context management inside a loop: keep the newest tool results verbatim, shrink older ones."""
         tool_idx = [i for i, m in enumerate(convo) if isinstance(m, ToolMessage)]
-        stale = tool_idx[:-KEEP_RECENT_TOOL_RESULTS]
+        stale = tool_idx[:-keep_recent]
         compacted = 0
         for i in stale:
             msg = convo[i]

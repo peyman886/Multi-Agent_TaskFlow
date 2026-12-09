@@ -57,7 +57,10 @@ class SoloCrew:
         with self.rt.recorder.node("solo", "solo"):
             try:
                 result = await self.agent.run(
-                    s["issue_text"], PatchApplier(self.ws.root, PathPolicy()), self.cfg.solo_max_steps
+                    s["issue_text"],
+                    PatchApplier(self.ws.root, PathPolicy()),
+                    self.cfg.solo_max_steps,
+                    self.cfg.keep_tool_results,
                 )
             except BudgetExceeded as exc:
                 self.rt.recorder.guardrail("solo", "budget", str(exc), "run stopped")

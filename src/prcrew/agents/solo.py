@@ -9,7 +9,7 @@ from langchain_core.messages import HumanMessage
 from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, Field
 
-from prcrew.agents.base import LLMAgent
+from prcrew.agents.base import KEEP_RECENT_TOOL_RESULTS, LLMAgent
 from prcrew.domain import FileEdit
 from prcrew.editing import PatchApplier
 
@@ -35,7 +35,9 @@ class SoloResult:
 class SoloAgent(LLMAgent):
     role = "solo"
 
-    async def run(self, issue_text: str, applier: PatchApplier, max_steps: int) -> SoloResult:
+    async def run(
+        self, issue_text: str, applier: PatchApplier, max_steps: int, keep_recent: int = KEEP_RECENT_TOOL_RESULTS
+    ) -> SoloResult:
         result = SoloResult()
 
         async def edit_file(path: str, search: str, replace: str) -> str:
@@ -82,5 +84,6 @@ class SoloAgent(LLMAgent):
             max_steps=max_steps,
             extra_handlers={"edit_file": edit_file, "finish": finish},
             stop_tool="finish",
+            keep_recent=keep_recent,
         )
         return result

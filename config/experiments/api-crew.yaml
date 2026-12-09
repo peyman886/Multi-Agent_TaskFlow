@@ -6,8 +6,14 @@ question: >
 hypothesis: >
   With a strong model the gap shrinks: solo solves most single-file issues, the team keeps an edge on
   multi-file issues and on cost per solved issue because its contexts stay small.
+  Added after the first test runs, before the grid: solo-wide keeps 16 tool results verbatim instead of 4. In
+  those test runs the solo agent re-read the same files until its 30-step cap, because the 4-result window
+  (tuned for the 16k local model) compacted each file two steps after reading it. We expect solo-wide to
+  edit and solve far more often than solo, which would make the window, not the single-agent design, the
+  cause of that failure.
 repetitions: 3
 issues: [1, 2, 3, 4, 5, 6, 7]
 arms:
   - {crew: team, profile: avalai-deepseek-flash}
   - {crew: solo, profile: avalai-deepseek-flash}
+  - {crew: solo-wide, profile: avalai-deepseek-flash}

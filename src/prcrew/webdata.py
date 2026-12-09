@@ -10,7 +10,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from prcrew.artefacts import scrub
+from prcrew.artefacts import published_runs, scrub
 from prcrew.context.codegraph import CodeGraph
 from prcrew.settings import Settings, load_yaml
 
@@ -57,7 +57,7 @@ class WebDataExporter:
 
     # ------------------------------------------------------------------ runs
     def _run_dirs(self) -> list[Path]:
-        return sorted(p.parent for p in self.s.runs_dir.rglob("result.json") if (p.parent / "trace.jsonl").exists())
+        return published_runs(self.s.runs_dir)
 
     def _export_run(self, run_dir: Path) -> dict[str, Any]:
         result = _read_json(run_dir / "result.json") or {}

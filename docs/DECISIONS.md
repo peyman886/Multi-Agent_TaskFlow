@@ -131,3 +131,25 @@ each other's update and the hard project cap would under-count.
 The project cap was lowered to $8, below the account's $9.93 credit, so a run can never drain the account.
 **Consequences.** Parallel experiments are safe. The ledger can be checked against AvalAI's `/user/credit`.
 Before the experiments: credit $9.932, ledger $0.074 (the four smoke runs).
+
+## D19 — A reasoning model that thinks until max_tokens is retried, and still paid for
+**Context.** The first `api-crew` run solved ISSUE-01 (L4 on the final workspace) but ended with `status=error`:
+DeepSeek V4.1 Flash spent all 8192 output tokens on hidden reasoning (`reasoning_tokens=8192`), and the OpenAI
+client raised `LengthFinishReasonError` from inside the structured call, which skipped the schema retry. The
+call's usage was never charged either, so the cost ledger under-counted it. On AvalAI, `reasoning_effort: low`
+does not shorten DeepSeek's reasoning; only `none` switches it off.
+**Decision.** Keep reasoning on, because it is what makes this the strong model. `structured()` catches the
+length error, charges the call's usage, and retries once with "think briefly". The two reasoning profiles
+(DeepSeek V4.1 Flash, GPT-5.6 Luna) get `max_tokens: 16384`. The 8 runs made before the fix were set aside
+(`runs/_discarded-before-D19/`, not exported) and the API experiments restarted.
+**Consequences.** A runaway answer costs one retry instead of the run. Tested in `tests/test_agents.py`.
+
+## D20 — The compaction window is a crew setting (`keep_tool_results`)
+**Context.** In the first `injection-api` runs the solo agent on DeepSeek never edited anything. It read 2–3
+files per step, and the ReAct loop keeps only the 4 newest tool results verbatim, a window tuned for the 16k
+local model. Each file was compacted two steps after it was read, so the agent read it again, until the
+30-step cap. The team does not hit this: every role starts with a fresh context and the Coder gets the
+sources injected.
+**Decision.** `keep_tool_results` (default 4, so earlier results are unchanged) is a crew setting.
+`solo-wide` keeps 16, and its arm was added to `api-crew` before the grid started.
+**Consequences.** `api-crew` separates "one agent cannot do it" from "one agent with a too-small window cannot do it".

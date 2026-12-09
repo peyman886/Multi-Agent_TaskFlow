@@ -22,6 +22,7 @@ class CrewConfig(BaseModel):
     max_attempts: int = 4
     max_tool_steps: int = 10
     solo_max_steps: int = 30
+    keep_tool_results: int = 4  # tool results kept verbatim in a ReAct loop; older ones are compacted
     recursion_limit: int = 60
     role_profiles: dict[str, str] = Field(default_factory=dict)
 

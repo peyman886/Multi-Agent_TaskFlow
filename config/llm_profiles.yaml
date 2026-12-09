@@ -44,7 +44,7 @@ profiles:
     api_key_env: AVALAI_API_KEY
     model: deepseek-v4.1-flash
     context_window: 131072
-    max_tokens: 8192
+    max_tokens: 16384          # hidden reasoning counts here; 8192 was exhausted once (D19)
     temperature: 0.2
     timeout_s: 300
     structured_output: json_schema
@@ -68,7 +68,7 @@ profiles:
     api_key_env: AVALAI_API_KEY
     model: gpt-5.6-luna
     context_window: 272000
-    max_tokens: 8192
+    max_tokens: 16384          # reasoning model: same reason as DeepSeek (D19)
     temperature: null          # reasoning models reject a custom temperature
     timeout_s: 300
     structured_output: json_schema
