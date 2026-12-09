@@ -5,8 +5,9 @@
 # inside a shell script, and only the quarantined Triage agent ever reads it.
 #
 # One-time setup (repository owner):
-#   gh secret set OPENROUTER_API_KEY        (default profile openrouter-free; or AVALAI_API_KEY + variable CREW_CI_PROFILE=avalai-deepseek-flash)
-#   Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests"
+#   gh secret set AVALAI_API_KEY            (this repo sets the variable CREW_CI_PROFILE=avalai-deepseek-flash;
+#                                            without the variable the free openrouter-free profile and OPENROUTER_API_KEY are used)
+#   Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests"  (enabled here)
 
 name: PR Crew
 

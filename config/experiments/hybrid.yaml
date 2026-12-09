@@ -1,0 +1,15 @@
+name: hybrid
+description: >
+  Triage and Localizer on the local GPU model (Qwen3.5-9B, llama.cpp), TestWriter, Coder and Reviewer on the
+  API model (DeepSeek V4.1 Flash). Same issues, repetitions and seeds as `api-crew` and `local-models`.
+question: >
+  Can the cheap, private local model do the easy roles without losing quality, and how much API cost does
+  that save compared with the full-API team?
+hypothesis: >
+  The solve rate stays within a few points of the full-API team, because 6 of 7 issues name their files and the
+  local Localizer reached recall 1.00 in `local-models`. API cost per run drops by the Triage and Localizer
+  share (about a quarter of the tokens), but runs get slower because the local model generates at ~47 tokens/s.
+repetitions: 3
+issues: [1, 2, 3, 4, 5, 6, 7]
+arms:
+  - {crew: hybrid, profile: avalai-deepseek-flash}

@@ -62,7 +62,7 @@ class CrewRunner:
         self.crews = CrewCatalog.from_yaml(settings.config_dir / "crews.yaml")
         self.issues = load_yaml(settings.config_dir / "issues.yaml")["issues"]
         self.approver = approver or (lambda _req: False)
-        self.ledger = CostLedger(settings.runs_dir / ".cost_ledger.json", settings.crew_max_usd_total)
+        self.ledger = CostLedger(settings.runs_dir / ".cost_ledger", settings.crew_max_usd_total)
 
     def issue_text(self, issue_id: int) -> str:
         return (self.settings.issues_dir / self.issues[issue_id]["file"]).read_text(encoding="utf-8")

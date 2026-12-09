@@ -1,0 +1,17 @@
+name: api-models
+description: >
+  The same team on three more API models from AvalAI, with the same 7 issues, repetitions and seeds as the
+  team@avalai-deepseek-flash arm of `api-crew`, so the four API models can be compared directly.
+question: >
+  Which API model makes the best crew, and at what cost per solved issue? Does the 27B model of the same
+  family as our local Qwen3.5-9B close the gap, i.e. how much of the local result is model size?
+hypothesis: >
+  All three solve clearly more than the local team (57 %). GPT-5.6 Luna (a reasoning model) solves the most but
+  costs the most per run; Claude Haiku 5.5 is the cheapest per solved issue; Qwen3.5-27B lands between the local
+  9B and the frontier models. ISSUE-07 (`when` conditions) stays the hardest issue for every model.
+repetitions: 3
+issues: [1, 2, 3, 4, 5, 6, 7]
+arms:
+  - {crew: team, profile: avalai-claude-haiku}
+  - {crew: team, profile: avalai-gpt-luna}
+  - {crew: team, profile: avalai-qwen35-27b}

@@ -20,7 +20,7 @@ docker run --rm --network=none --memory=512m --cpus=1 --pids-limit=256 \
 | Guardrail | چه چیزی را محدود می‌کند |
 |---|---|
 | `Budget` | سقف توکن و دلار برای هر اجرا؛ قبل از هر فراخوانی LLM بررسی می‌شود |
-| `CostLedger` | سقف کل هزینه روی همهٔ اجراها (فایل `runs/.cost_ledger.json`)؛ سقف سخت هزینه |
+| `CostLedger` | سقف کل هزینه روی همهٔ اجراها (فایل `runs/.cost_ledger`، یک خط برای هر هزینه، تا اجراهای موازی هزینهٔ هم را پاک نکنند)؛ سقف سخت هزینه |
 | `max_attempts` | حداکثر تلاش Coder (پیش‌فرض ۴) |
 | `max_tool_steps` | حداکثر گام ابزار در حلقهٔ ReAct |
 | `recursion_limit` | سقف گام‌های LangGraph (۶۰) |

@@ -122,3 +122,12 @@ answered without a ```python block and `AgentOutputError` ended the whole run, a
 is optional (the crew already drops it after two failed tries).
 **Decision.** `write_test` catches `AgentOutputError`, feeds the error back once, and then drops the test.
 **Consequences.** Found after `local-models`; that run stays in the results as a failure.
+
+## D18 — The project cost ledger is append-only
+**Context.** With a working AvalAI key, the four API experiments run in three parallel processes. The ledger
+read the total, added a charge and wrote it back, guarded only by a thread lock: two processes could overwrite
+each other's update and the hard project cap would under-count.
+**Decision.** `CostLedger.add` appends one line per charge to `runs/.cost_ledger`; `spent()` sums the lines.
+The project cap was lowered to $8, below the account's $9.93 credit, so a run can never drain the account.
+**Consequences.** Parallel experiments are safe. The ledger can be checked against AvalAI's `/user/credit`.
+Before the experiments: credit $9.932, ledger $0.074 (the four smoke runs).

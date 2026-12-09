@@ -7,9 +7,7 @@ Guardrails badge asks for ("actually triggered in practice").
 from __future__ import annotations
 
 import fnmatch
-import json
 import re
-import threading
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
@@ -20,24 +18,27 @@ class BudgetExceeded(RuntimeError):
 
 
 class CostLedger:
-    """Project-wide spend across runs (a hard cap; AvalAI itself has no spending cap)."""
+    """Project-wide spend across runs (a hard cap; AvalAI itself has no spending cap).
+
+    Append-only, one charge per line: experiments running in parallel processes never overwrite each other's
+    spend, which a read-modify-write total could (D18).
+    """
 
     def __init__(self, path: Path, max_usd_total: float) -> None:
         self.path = path
         self.max_usd_total = max_usd_total
-        self._lock = threading.Lock()
 
     def spent(self) -> float:
         if not self.path.exists():
             return 0.0
-        return float(json.loads(self.path.read_text(encoding="utf-8")).get("usd", 0.0))
+        return sum(float(x) for x in self.path.read_text(encoding="utf-8").split())
 
     def add(self, usd: float) -> None:
         if usd <= 0:
             return
-        with self._lock:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            self.path.write_text(json.dumps({"usd": round(self.spent() + usd, 6)}), encoding="utf-8")
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self.path.open("a", encoding="utf-8") as f:
+            f.write(f"{usd:.8f}\n")
 
 
 @dataclass

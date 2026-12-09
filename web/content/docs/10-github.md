@@ -24,7 +24,8 @@ issue شمارهٔ ۱ مخزن (متن `ISSUE-01`) با مدل Nemotron 3 Ultra 
 
 * **ماشه**: برچسب `crew-fix` روی یک issue، یا اجرای دستی (`workflow_dispatch`).
 * **مجوزها**: فقط `contents`، `pull-requests` و `issues` با دسترسی write.
-* **اسرار**: `OPENROUTER_API_KEY` (پروفایل پیش‌فرض `openrouter-free`) یا `AVALAI_API_KEY` همراه با متغیر `CREW_CI_PROFILE` از `secrets` خوانده می‌شود. سقف هزینه در CI سخت‌گیرانه‌تر است: ۰٫۳۰ دلار برای هر اجرا و ۱ دلار در کل.
+* **اسرار**: در این مخزن متغیر `CREW_CI_PROFILE=avalai-deepseek-flash` تنظیم شده است. پس کلید از secret `AVALAI_API_KEY` خوانده می‌شود. بدون آن متغیر، پروفایل رایگان `openrouter-free` با `OPENROUTER_API_KEY` استفاده می‌شود. سقف هزینه در CI سخت‌گیرانه‌تر است: ۰٫۳۰ دلار برای هر اجرا و ۱ دلار در کل.
+* **مجوز**: گزینهٔ «Allow GitHub Actions to create and approve pull requests» در تنظیمات مخزن روشن است، وگرنه `GITHUB_TOKEN` اجازهٔ باز کردن PR ندارد.
 * **ایمنی در برابر injection در shell**: متن issue هرگز با `${{ }}` داخل دستور shell درج نمی‌شود. ابتدا در یک متغیر محیطی قرار می‌گیرد و سپس در فایل `issue.md` نوشته می‌شود. این همان الگوی توصیه‌شدهٔ GitHub برای ورودی غیرقابل‌اعتماد است.
 * **مراحل**: نصب uv، ساخت ایمیج sandbox، اجرای `crew run --issue-file ... --github-issue N --open-pr --yes`، کامنت روی issue با وضعیت، لینک PR، توکن و هزینه، و آپلود پوشهٔ اجرا به‌عنوان artifact.
 * PR ساخته‌شده برچسب `pr-crew` و عبارت `Closes #N` دارد تا با merge، issue بسته شود.
