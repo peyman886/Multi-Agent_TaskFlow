@@ -140,8 +140,9 @@ call's usage was never charged either, so the cost ledger under-counted it. On A
 does not shorten DeepSeek's reasoning; only `none` switches it off.
 **Decision.** Keep reasoning on, because it is what makes this the strong model. `structured()` catches the
 length error, charges the call's usage, and retries once with "think briefly". The two reasoning profiles
-(DeepSeek V4.1 Flash, GPT-5.6 Luna) get `max_tokens: 16384`. The 8 runs made before the fix were set aside
-(`runs/_discarded-before-D19/`, not exported) and the API experiments restarted.
+(DeepSeek V4.1 Flash, GPT-5.6 Luna) get `max_tokens: 16384`. The 10 runs made before the fix were set aside: 8 API runs, plus 2 `hybrid` runs that
+the interrupted launcher started with the old code. They are in `runs/_discarded-before-D19/` and not exported, and the API
+experiments restarted.
 **Consequences.** A runaway answer costs one retry instead of the run. Tested in `tests/test_agents.py`.
 
 ## D20 — The compaction window is a crew setting (`keep_tool_results`)
@@ -153,3 +154,13 @@ sources injected.
 **Decision.** `keep_tool_results` (default 4, so earlier results are unchanged) is a crew setting.
 `solo-wide` keeps 16, and its arm was added to `api-crew` before the grid started.
 **Consequences.** `api-crew` separates "one agent cannot do it" from "one agent with a too-small window cannot do it".
+
+## D21 — Malformed tool-call arguments are dropped, not replayed
+**Context.** `api-models/team@avalai-claude-haiku/issue-03/rep-2` ended with `status=error` after 21 s. Haiku put
+two JSON objects into one tool call's arguments. LangChain kept it as an `invalid_tool_call` and serialised it back
+into the next request word for word, and the gateway rejected the whole request (HTTP 400).
+**Decision.** The ReAct loop removes invalid tool calls from the AI message, including LangChain's raw copy in
+`additional_kwargs`. It records an `invalid_tool_call` event and tells the model to send the call again with one
+JSON object.
+**Consequences.** Found during `api-models`. Its running processes had already loaded the old code, so that run
+stays a failure. Tested in `tests/test_agents.py`.

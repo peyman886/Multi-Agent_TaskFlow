@@ -86,3 +86,33 @@ def test_cut_off_reasoning_is_charged_and_retried(tmp_path):
     assert asyncio.run(agent.structured(Verdict, [HumanMessage("review")], purpose="review")) == Verdict(ok=True)
     assert budget.tokens == 10732  # the cut-off call is paid for, even though it produced nothing
     assert [e[0] for e in recorder.events] == ["llm_call", "schema_retry", "llm_call"]
+
+
+class FakeToolLLM:
+    """bind_tools() returns a runnable that plays back fixed AI messages."""
+
+    def __init__(self, replies) -> None:
+        self.runnable = FakeRunnable(replies)
+
+    def bind_tools(self, tools):
+        return self.runnable
+
+
+def test_malformed_tool_arguments_are_not_sent_back(tmp_path):
+    from langchain_openai.chat_models.base import _convert_message_to_dict
+
+    bad = AIMessage(
+        content="",
+        invalid_tool_calls=[{"name": "read_file", "args": '{"path": "a"}{"path": "b"}', "id": "c1", "error": "json"}],
+        additional_kwargs={"tool_calls": [{"id": "c1", "type": "function", "function": {"name": "read_file"}}]},
+    )
+    agent, _, recorder = make_agent(tmp_path)
+    agent.llm = FakeToolLLM([bad, AIMessage(content="done")])
+
+    convo = asyncio.run(agent.tool_loop([HumanMessage("go")], [], role="solo", max_steps=3))
+
+    sent = _convert_message_to_dict(convo[1])
+    assert "tool_calls" not in sent  # nothing malformed is replayed to the API
+    assert "invalid JSON" in convo[2].content  # the model is told, and the loop goes on
+    assert convo[-1].content == "done"
+    assert ("invalid_tool_call", {"tools": ["read_file"]}) in [(e[0], e[1]) for e in recorder.events]

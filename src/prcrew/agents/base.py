@@ -141,8 +141,13 @@ class LLMAgent:
         for step in range(1, max_steps + 1):
             self._compact(convo, keep_recent)
             ai = await self.chat(convo, purpose=f"tool_step_{step}", runnable=bound)
+            invalid = [c.get("name") or "?" for c in ai.invalid_tool_calls]
+            if invalid:  # malformed arguments would be sent back verbatim and the API rejects the next request (D21)
+                self.rt.recorder.event("invalid_tool_call", role, tools=invalid)
+                kwargs = {k: v for k, v in ai.additional_kwargs.items() if k != "tool_calls"}
+                ai = ai.model_copy(update={"invalid_tool_calls": [], "additional_kwargs": kwargs})
             convo.append(ai)
-            if not ai.tool_calls:
+            if not ai.tool_calls and not invalid:
                 return convo
             for call in ai.tool_calls:
                 name, args = call["name"], call.get("args") or {}
@@ -158,6 +163,13 @@ class LLMAgent:
                 convo.append(ToolMessage(content=_clip(result), tool_call_id=call["id"], name=name))
                 if stop_tool and name == stop_tool:
                     return convo
+            if invalid:
+                convo.append(
+                    HumanMessage(
+                        f"Your call(s) to {', '.join(invalid)} had invalid JSON arguments and were not run. "
+                        "Send each tool call again with exactly one JSON object as its arguments."
+                    )
+                )
         self.rt.recorder.guardrail(role, "max_tool_steps", f"stopped after {max_steps} tool steps", "loop ended")
         return convo
 
