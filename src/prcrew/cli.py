@@ -217,8 +217,12 @@ def web_data() -> None:
 
 # ====================================================================== traces
 @app.command("export-traces")
-def export_traces(limit: int = 20000) -> None:
-    """Write the submission's traces/: every run's artefacts plus the Phoenix project's spans (gzipped JSONL)."""
+def export_traces(limit: int = 100_000, max_chars: int = 2000) -> None:
+    """Write the submission's traces/: every run's artefacts plus the Phoenix project's spans (gzipped JSONL).
+
+    Every span is kept, but attribute strings longer than `max_chars` are cut, except the model's own output: each
+    LLM call re-sends the whole conversation (440 MB in full), and every tool result is already in traces/runs/.
+    """
     import gzip
     import json
 
@@ -226,13 +230,20 @@ def export_traces(limit: int = 20000) -> None:
 
     from prcrew.artefacts import collect_run_artefacts, scrub
 
+    def shorten(span: dict) -> dict:
+        attrs = span.get("attributes") or {}
+        for key, value in attrs.items():
+            if isinstance(value, str) and len(value) > max_chars and not key.startswith("llm.output_messages"):
+                attrs[key] = f"{value[:max_chars]}…[{len(value) - max_chars} more chars]"
+        return span
+
     settings = get_settings()
     settings.traces_dir.mkdir(exist_ok=True)
     console.print(f"copied {collect_run_artefacts(settings)} runs → {settings.traces_dir / 'runs'}")
     client = Client(base_url=settings.phoenix_collector_endpoint)
     spans = client.spans.get_spans(project_identifier=settings.phoenix_project_name, limit=limit, timeout=120)
-    out = settings.traces_dir / "phoenix_spans.jsonl.gz"  # gzip: full prompts make the plain file ~65 MB
-    lines = (json.dumps(s, ensure_ascii=False, default=str) for s in spans)
+    out = settings.traces_dir / "phoenix_spans.jsonl.gz"
+    lines = (json.dumps(shorten(s), ensure_ascii=False, default=str) for s in spans)
     with gzip.open(out, "wt", encoding="utf-8") as f:
         f.write(scrub("\n".join(lines), settings.root) + "\n")
     console.print(f"exported {len(spans)} Phoenix spans → {out}")

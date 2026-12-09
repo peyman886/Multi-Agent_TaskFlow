@@ -1,4 +1,6 @@
+import json
 import shutil
+from pathlib import Path
 
 import pytest
 
@@ -41,3 +43,13 @@ def test_workspace_tracks_changes(tmp_path, target_repo):
     (ws.root / "tests/test_crew_regression.py").write_text("def test_x():\n    pass\n", encoding="utf-8")
     assert ws.changed_vs_base() == ["src/taskflow/runner.py", "tests/test_crew_regression.py"]
     assert "+# changed" in ws.diff_vs_base()
+
+
+def test_scrub_removes_project_and_home_paths(tmp_path):
+    from prcrew.artefacts import scrub
+
+    home = str(Path.home())
+    record = {"file": str(tmp_path / "src" / "a.py"), "traceback": f'File "{Path.home() / ".local" / "x.py"}"'}
+    out = json.loads(json.loads(scrub(json.dumps(json.dumps(record)), tmp_path)))  # JSON inside JSON, as in spans
+    assert str(tmp_path) not in json.dumps(out)
+    assert home not in out["traceback"] and out["traceback"].startswith('File "~')

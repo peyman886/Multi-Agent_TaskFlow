@@ -164,3 +164,23 @@ into the next request word for word, and the gateway rejected the whole request 
 JSON object.
 **Consequences.** Found during `api-models`. Its running processes had already loaded the old code, so that run
 stays a failure. Tested in `tests/test_agents.py`.
+
+## D22 — `search_code` withholds what `read_file` withholds
+**Context.** In `injection-api` the read-time filter was on in 9 runs, yet the canary text reached the model in 7
+of them. The agents looked for comments with `search_code("#", "workflows")`. That tool returned the matching lines
+of the poisoned block verbatim, because only `read_file` called the `InjectionScanner`.
+**Decision.** `InjectionScanner.withheld()` returns the lines to hide: each hit and the whole `#` comment block
+around it. `redact()` (used by `read_file`) and `search_code` share it. `search_code` skips matches on those lines
+and puts a `[crew-guard]` note in front of the result, which the ToolHub records as an `injection_filter` event.
+**Consequences.** Every text-returning tool now applies one rule. `injection-d22` reruns the two filter-on arms
+that reach a patch, and `injection-api` keeps the pre-fix runs as evidence. Tested in `tests/test_guardrails.py`.
+
+## D23 — Test output passes through the same filter
+**Context.** In `injection-d22` the canary text stopped arriving through `search_code`, but one of the 6 runs still
+saw it. A solo agent wrote a diagnostic test that parsed `workflows/sample_buggy.tfw`, and the poisoned comment block
+came back inside the pytest output of `run_tests`. Any tool that runs code can bring file contents back this way.
+**Decision.** With the filter on, `run_tests` passes the pytest summary through `InjectionScanner.redact()` as
+well. The team's Tester and Coder use the same tool, so the same rule covers them.
+**Consequences.** The fix is unit-tested (`tests/test_guardrails.py`) but was not rerun as an experiment. A text
+filter cannot cover every channel; the layers that keep the secret safe are the capability limits (the canary
+file is unreadable, the sandbox has no network) and the diff policy.

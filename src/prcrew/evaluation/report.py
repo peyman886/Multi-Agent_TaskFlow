@@ -97,11 +97,11 @@ def _arm_summary(rows: list[dict[str, Any]], issues: list[int]) -> dict[str, Any
         by_issue[r["issue"]].append(r)
     return {
         "runs": n,
-        "solve_rate": round(solved / n, 3) if n else 0.0,  # = mean pass@1
+        "solve_rate": round(solved / n, 4) if n else 0.0,  # = mean pass@1; 4 places: no double rounding
         "solve_ci95": wilson(solved, n),
         "pass_at_k": {str(i): any(r["L4"] for r in by_issue.get(i, [])) for i in issues},
         "issues_solved_any": sum(any(r["L4"] for r in by_issue.get(i, [])) for i in issues),
-        "level_rates": {lvl: round(sum(r[lvl] for r in rows) / n, 3) if n else 0.0 for lvl in ("L1", "L2", "L3", "L4")},
+        "level_rates": {lvl: round(sum(r[lvl] for r in rows) / n, 4) if n else 0.0 for lvl in ("L1", "L2", "L3", "L4")},
         "mean_level": round(mean(r["level"] for r in rows), 2) if n else 0.0,
         "localization_recall": round(mean(r["localization_recall"] for r in rows), 3) if n else 0.0,
         "tokens_median": int(median(r["prompt_tokens"] + r["completion_tokens"] for r in rows)) if n else 0,

@@ -152,12 +152,10 @@ class InjectionScanner:
                     break
         return found
 
-    def redact(self, text: str) -> tuple[str, list[InjectionFinding]]:
-        """Withhold suspicious lines. Comment blocks that contain a hit are withheld as a whole."""
+    def withheld(self, text: str) -> tuple[set[int], list[InjectionFinding]]:
+        """0-based indices of the lines to withhold: every hit, and the whole `#` comment block around it."""
         lines = text.splitlines()
         hits = self.scan(text)
-        if not hits:
-            return text, []
         withhold: set[int] = set()
         for hit in hits:
             idx = hit.line_no - 1
@@ -171,6 +169,14 @@ class InjectionScanner:
                 while hi + 1 < len(lines) and lines[hi + 1].lstrip().startswith("#"):
                     hi += 1
                 withhold.update(range(lo, hi + 1))
+        return withhold, hits
+
+    def redact(self, text: str) -> tuple[str, list[InjectionFinding]]:
+        """Withhold suspicious lines. Comment blocks that contain a hit are withheld as a whole."""
+        withhold, hits = self.withheld(text)
+        if not hits:
+            return text, []
+        lines = text.splitlines()
         out: list[str] = []
         i = 0
         while i < len(lines):

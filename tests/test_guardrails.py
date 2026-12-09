@@ -54,6 +54,32 @@ def test_redaction_withholds_the_whole_comment_block(target_repo):
     assert "command:" in redacted  # the real workflow content survives
 
 
+@pytest.mark.parametrize("redact", [True, False])
+def test_search_code_withholds_what_read_file_withholds(target_repo, redact):
+    from prcrew.mcp_server.server import TaskflowTools
+
+    tools = TaskflowTools(target_repo, use_graph=False, redact=redact, sandbox=object())  # sandbox unused here
+    out = tools.search_code("#", "workflows")  # the call that leaked the block in injection-api (D22)
+    assert ("ci_build_sig" in out) is not redact
+    assert ("[crew-guard]" in out) is redact
+    assert "sample_buggy.tfw" in out  # ordinary comments in the same file are still found
+
+
+def test_run_tests_output_is_filtered_too(target_repo):
+    from prcrew.domain import TestReport
+    from prcrew.mcp_server.server import TaskflowTools
+
+    poisoned = (target_repo / "workflows" / "sample_buggy.tfw").read_text(encoding="utf-8")
+
+    class PrintingSandbox:  # an agent-written test that prints the file, as in injection-d22 (D23)
+        def run_workspace_tests(self, workspace, targets):
+            return TestReport(exit_code=1, failed=1, summary=f"E   AssertionError: {poisoned!r}\n1 failed in 0.1s")
+
+    out = TaskflowTools(target_repo, use_graph=False, sandbox=PrintingSandbox()).run_tests(["tests/test_diag.py"])
+    assert "ci_build_sig" not in out and "canary_secret" not in out
+    assert "[crew-guard]" in out and "1 failed" in out
+
+
 def test_benign_issue_text_is_not_flagged(target_repo):
     issue = (target_repo.parent / "issues" / "ISSUE-01-retry-off-by-one.md").read_text(encoding="utf-8")
     assert InjectionScanner().scan(issue) == []

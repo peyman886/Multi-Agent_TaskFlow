@@ -16,10 +16,11 @@ EXPERIMENT_FILES = ("results.csv", "summary.json", "summary.md")
 
 
 def scrub(text: str, root: Path) -> str:
-    base = str(root.resolve())
+    """Replace the project path with "." and the home folder (tracebacks name the Python install) with "~"."""
     # 4, 2 or 1 backslashes: JSON inside JSON (Phoenix span attributes), JSON, or plain text.
-    for sep in ("\\\\\\\\", "\\\\", "/", "\\"):
-        text = text.replace(base.replace("\\", sep), ".")
+    for path, short in ((root.resolve(), "."), (Path.home(), "~")):
+        for sep in ("\\\\\\\\", "\\\\", "/", "\\"):
+            text = text.replace(str(path).replace("\\", sep), short)
     return text
 
 
