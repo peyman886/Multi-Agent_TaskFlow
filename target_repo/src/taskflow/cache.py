@@ -28,11 +28,18 @@ class ResultCache:
     ) -> str:
         """Compute a deterministic cache key for a task execution.
 
-        `upstream_outputs` is accepted as an optional mapping of upstream
-        task names to their produced outputs.
+        The key incorporates the task name, command, params, and upstream
+        outputs. `upstream_outputs` is an optional mapping of upstream task
+        names to their produced outputs; None is treated as an empty mapping.
         """
-        payload = f"{task.name}:{task.command}"
-        return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
+        payload = {
+            "name": task.name,
+            "command": task.command,
+            "params": task.params or {},
+            "upstream_outputs": upstream_outputs or {},
+        }
+        serialized = json.dumps(payload, sort_keys=True, default=str)
+        return hashlib.sha256(serialized.encode("utf-8")).hexdigest()[:16]
 
     def has(self, key: str) -> bool:
         """Return True if key exists in memory or on disk."""
