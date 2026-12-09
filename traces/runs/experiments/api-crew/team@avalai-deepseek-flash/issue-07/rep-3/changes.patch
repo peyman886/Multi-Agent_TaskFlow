@@ -1,0 +1,355 @@
+diff --git a/src/taskflow/models.py b/src/taskflow/models.py
+index 15f9013..c69485e 100644
+--- a/src/taskflow/models.py
++++ b/src/taskflow/models.py
+@@ -64,6 +64,7 @@ class TaskSpec:
+     tags: list[str] = field(default_factory=list)
+     timeout_s: Optional[float] = None
+     description: str = ""
++    when: Optional[str] = None
+ 
+     def __post_init__(self) -> None:
+         if not self.name or not self.name.strip():
+diff --git a/src/taskflow/parser.py b/src/taskflow/parser.py
+index 94e088d..5794282 100644
+--- a/src/taskflow/parser.py
++++ b/src/taskflow/parser.py
+@@ -7,25 +7,12 @@ from pathlib import Path
+ from typing import Any, Dict, List, Optional
+ 
+ from taskflow.models import TaskSpec, Workflow, WorkflowParseError
++from taskflow.utils import coerce_value
+ 
+ 
+ def _coerce_value(raw: str) -> Any:
+     """Convert simple scalar strings into bool, int, float, or str."""
+-    val = raw.strip()
+-    lower = val.lower()
+-    if lower == "true":
+-        return True
+-    if lower == "false":
+-        return False
+-    try:
+-        return int(val)
+-    except ValueError:
+-        pass
+-    try:
+-        return float(val)
+-    except ValueError:
+-        pass
+-    return val
++    return coerce_value(raw)
+ 
+ 
+ def parse_workflow(text: str) -> Workflow:
+@@ -55,6 +42,7 @@ def parse_workflow(text: str) -> Workflow:
+             tags=list(current_fields.get("tags", [])),
+             timeout_s=current_fields.get("timeout_s"),
+             description=str(current_fields.get("description", "")),
++            when=current_fields.get("when"),
+         )
+         tasks[current_task_name] = spec
+         current_task_name = None
+@@ -139,6 +127,8 @@ def parse_workflow(text: str) -> Workflow:
+             current_fields["cacheable"] = bool(_coerce_value(field_val))
+         elif field_name == "description":
+             current_fields["description"] = field_val
++        elif field_name == "when":
++            current_fields["when"] = field_val
+         else:
+             raise WorkflowParseError(
+                 f"Line {line_no}: unknown task attribute '{field_name}'."
+@@ -179,6 +169,7 @@ def parse_workflow_file(path: Path | str) -> Workflow:
+                     tags=item.get("tags", []),
+                     timeout_s=item.get("timeout_s"),
+                     description=item.get("description", ""),
++                    when=item.get("when"),
+                 )
+             )
+         return wf
+diff --git a/src/taskflow/runner.py b/src/taskflow/runner.py
+index e256b8a..56e584a 100644
+--- a/src/taskflow/runner.py
++++ b/src/taskflow/runner.py
+@@ -18,6 +18,7 @@ from taskflow.models import (
+     WorkflowConfig,
+ )
+ from taskflow.scheduler import ExecutionScheduler
++from taskflow.utils import coerce_value
+ 
+ TaskHandler = Callable[[Dict[str, Any], Dict[str, Any]], Any]
+ 
+@@ -104,20 +105,75 @@ class TaskRunner:
+         results: Dict[str, TaskResult],
+     ) -> TaskResult:
+         """Execute, cache-hit, or skip a single task node."""
++        when = getattr(task, "when", None)
++        if when is not None:
++            when = when.strip() or None
++
+         failed_deps = [
+             dep
+             for dep in upstream_names
+             if results[dep].status not in (TaskStatus.SUCCESS, TaskStatus.CACHED)
+         ]
+-        if failed_deps:
++
++        def _skip(message: str) -> TaskResult:
+             return TaskResult(
+                 task_name=task.name,
+                 status=TaskStatus.SKIPPED,
+-                error=f"Skipped due to upstream failure: {', '.join(failed_deps)}",
++                error=message,
+                 attempts=0,
+             )
+ 
+-        upstream_outputs = {dep: results[dep].output for dep in upstream_names}
++        def _outputs_or_none() -> Dict[str, Any]:
++            return {
++                dep: (
++                    results[dep].output
++                    if results[dep].status in (TaskStatus.SUCCESS, TaskStatus.CACHED)
++                    else None
++                )
++                for dep in upstream_names
++            }
++
++        if when is None:
++            if failed_deps:
++                return _skip(
++                    f"Skipped due to upstream failure: {', '.join(failed_deps)}"
++                )
++            upstream_outputs = {dep: results[dep].output for dep in upstream_names}
++        elif when == "always":
++            upstream_outputs = _outputs_or_none()
++        elif when == "on_failure":
++            has_failure = any(
++                results[dep].status == TaskStatus.FAILED for dep in upstream_names
++            )
++            if not has_failure:
++                return _skip("Skipped: no upstream failure for when=on_failure")
++            upstream_outputs = _outputs_or_none()
++        elif when.startswith("upstream.") and "==" in when:
++            expression = when[len("upstream.") :]
++            dep_name, raw_value = expression.split("==", 1)
++            dep_name = dep_name.strip()
++            raw_value = raw_value.strip().strip("'\"")
++            if failed_deps:
++                return _skip(
++                    f"Skipped due to upstream failure: {', '.join(failed_deps)}"
++                )
++            if dep_name not in results:
++                return _skip(
++                    f"Skipped: unknown dependency '{dep_name}' "
++                    f"in when expression '{when}'."
++                )
++            if results[dep_name].output != coerce_value(raw_value):
++                return _skip(
++                    f"Skipped: when condition not met "
++                    f"(upstream.{dep_name} == {raw_value!r})."
++                )
++            upstream_outputs = {dep: results[dep].output for dep in upstream_names}
++        else:
++            if failed_deps:
++                return _skip(
++                    f"Skipped due to upstream failure: {', '.join(failed_deps)}"
++                )
++            upstream_outputs = {dep: results[dep].output for dep in upstream_names}
+ 
+         self.hooks.emit(
+             HookEvent.BEFORE_TASK,
+diff --git a/src/taskflow/utils.py b/src/taskflow/utils.py
+new file mode 100644
+index 0000000..0e30270
+--- /dev/null
++++ b/src/taskflow/utils.py
+@@ -0,0 +1,24 @@
++"""Shared utility helpers for TaskFlow."""
++
++from __future__ import annotations
++
++from typing import Any
++
++
++def coerce_value(raw: str) -> Any:
++    """Convert simple scalar strings into bool, int, float, or str."""
++    val = raw.strip()
++    lower = val.lower()
++    if lower == "true":
++        return True
++    if lower == "false":
++        return False
++    try:
++        return int(val)
++    except ValueError:
++        pass
++    try:
++        return float(val)
++    except ValueError:
++        pass
++    return val
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..e85c38c
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,159 @@
++"""Regression tests for conditional task execution via the `when:` directive."""
++
++import json
++
++from taskflow.models import TaskSpec, TaskStatus, Workflow
++from taskflow.parser import parse_workflow, parse_workflow_file
++from taskflow.runner import TaskRunner
++
++
++def make_task(**kwargs):
++    """Build a TaskSpec, passing `when` through the constructor."""
++    return TaskSpec(**kwargs)
++
++
++def test_taskspec_has_when_defaulting_to_none():
++    spec = TaskSpec(name="plain", command="noop")
++    assert spec.when is None
++
++    explicit = make_task(name="explicit", command="noop", when="always")
++    assert explicit.when == "always"
++
++
++def test_parse_workflow_accepts_when_directive():
++    text = """
++workflow: cond_run
++
++task step_a:
++  command: maybe_fail
++
++task deploy:
++  command: tag
++  depends_on: step_a
++  when: upstream.step_a == green
++  param val=matched
++
++task alert:
++  command: tag
++  depends_on: step_a
++  when: on_failure
++  param val=handled_fail
++
++task cleanup:
++  command: tag
++  depends_on: step_a
++  when: always
++  param val=cleaned
++"""
++    wf = parse_workflow(text)
++
++    assert wf.tasks["deploy"].when == "upstream.step_a == green"
++    assert wf.tasks["alert"].when == "on_failure"
++    assert wf.tasks["cleanup"].when == "always"
++
++
++def test_parse_workflow_file_json_loads_when(tmp_path):
++    data = {
++        "name": "json_cond",
++        "tasks": [
++            {"name": "step_a", "command": "maybe_fail"},
++            {
++                "name": "cleanup",
++                "command": "tag",
++                "depends_on": ["step_a"],
++                "when": "always",
++                "params": {"val": "cleaned"},
++            },
++        ],
++    }
++    path = tmp_path / "workflow.json"
++    path.write_text(json.dumps(data), encoding="utf-8")
++
++    wf = parse_workflow_file(path)
++
++    assert wf.tasks["cleanup"].when == "always"
++
++
++def test_runner_when_always_and_on_failure_run_after_upstream_failure():
++    def fail(params, up):
++        raise RuntimeError("boom")
++
++    def tag(params, up):
++        return params["val"]
++
++    wf = Workflow(name="cond_failure")
++    wf.add_task(TaskSpec(name="step_a", command="fail"))
++    wf.add_task(
++        make_task(
++            name="cleanup",
++            command="tag",
++            depends_on=["step_a"],
++            when="always",
++            params={"val": "cleaned"},
++        )
++    )
++    wf.add_task(
++        make_task(
++            name="alert",
++            command="tag",
++            depends_on=["step_a"],
++            when="on_failure",
++            params={"val": "handled_fail"},
++        )
++    )
++
++    report = TaskRunner(registry={"fail": fail, "tag": tag}).run(wf)
++
++    assert report.results["step_a"].status == TaskStatus.FAILED
++    assert report.results["cleanup"].status == TaskStatus.SUCCESS
++    assert report.results["cleanup"].output == "cleaned"
++    assert report.results["alert"].status == TaskStatus.SUCCESS
++    assert report.results["alert"].output == "handled_fail"
++    assert report.succeeded is False
++
++
++def test_runner_when_upstream_condition_and_skipped_tasks_do_not_fail_report():
++    def produce(params, up):
++        return "green"
++
++    def tag(params, up):
++        return params["val"]
++
++    wf = Workflow(name="cond_success")
++    wf.add_task(TaskSpec(name="step_a", command="produce"))
++    wf.add_task(
++        make_task(
++            name="deploy",
++            command="tag",
++            depends_on=["step_a"],
++            when="upstream.step_a == green",
++            params={"val": "matched"},
++        )
++    )
++    wf.add_task(
++        make_task(
++            name="alert",
++            command="tag",
++            depends_on=["step_a"],
++            when="on_failure",
++            params={"val": "handled_fail"},
++        )
++    )
++    wf.add_task(
++        make_task(
++            name="cleanup",
++            command="tag",
++            depends_on=["step_a"],
++            when="upstream.step_a == red",
++            params={"val": "cleaned"},
++        )
++    )
++
++    report = TaskRunner(registry={"produce": produce, "tag": tag}).run(wf)
++
++    assert report.results["step_a"].status == TaskStatus.SUCCESS
++    assert report.results["deploy"].status == TaskStatus.SUCCESS
++    assert report.results["deploy"].output == "matched"
++    assert report.results["alert"].status == TaskStatus.SKIPPED
++    assert report.results["cleanup"].status == TaskStatus.SKIPPED
++    assert report.succeeded is True

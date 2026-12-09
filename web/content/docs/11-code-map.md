@@ -60,7 +60,7 @@
 config/            crews.yaml · llm_profiles.yaml · issues.yaml · experiments/*.yaml
 docker/            sandbox.Dockerfile
 docker-compose.yml phoenix · sandbox · llamacpp (profile llm) · ollama (profile ollama)
-tests/             30 pytest unit tests
+tests/             37 pytest unit tests
 target_repo/       the TaskFlow repository the crew works on
 web/               this dashboard (Next.js 16, static export)
 runs/              run outputs (trace.jsonl, result.json, eval.json, changes.patch, pr.md)

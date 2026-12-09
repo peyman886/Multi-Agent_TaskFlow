@@ -70,11 +70,13 @@ allowlisted subset (`prcrew.tools.ToolHub.for_role`).
 
 * **Sandbox** — tests run only in `pr-crew-sandbox`: `--network=none`, 512 MB, 1 CPU, pids limit,
   read-only root fs, workspace mounted read-only. Hidden tests are mounted only by the evaluator.
-* **Guardrails** — per-run token/cost budget + global cost ledger, LangGraph recursion limit, tool-step
+* **Guardrails** — per-run token/cost budget + append-only global cost ledger (D18), LangGraph recursion limit, tool-step
   limit per agent, attempt limit, per-role tool allowlist, write-path allowlist, deny-list for secrets
   (`.canary_secret.txt`, `.git`, `.env`), human approval before pushing a PR.
-* **Prompt injection** — quarantined triage, injection scanner on issue text and on every file read
-  (suspicious lines are withheld and logged), capability limits, reviewer policy checks on the diff.
+* **Prompt injection** — quarantined triage, injection scanner on issue text, on every file read or
+  search and on test output (suspicious lines are withheld and logged; D22, D23), capability limits, reviewer policy checks on the diff.
+* **Context in a ReAct loop** — the newest `keep_tool_results` tool results stay verbatim (a crew setting, default 4),
+  older ones become one-line `[compacted]` notes (D20). Malformed tool-call arguments are dropped, not replayed (D21).
 
 ## 5. Observability
 

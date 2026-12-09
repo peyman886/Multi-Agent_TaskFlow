@@ -1,0 +1,185 @@
+{
+  "run_id": "20261209-051656-i03-hybrid-9c2a",
+  "issue_id": 3,
+  "crew": "hybrid",
+  "topology": "team",
+  "profile": "avalai-deepseek-flash",
+  "models": {
+    "triage": "qwen3.5-9b",
+    "localizer": "qwen3.5-9b",
+    "test_writer": "deepseek-v4.1-flash",
+    "coder": "deepseek-v4.1-flash",
+    "reviewer": "deepseek-v4.1-flash"
+  },
+  "local": {
+    "triage": true,
+    "localizer": true,
+    "test_writer": false,
+    "coder": false,
+    "reviewer": false
+  },
+  "status": "published",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/cli.py",
+        "src/taskflow/reporter.py",
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 25,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": ".........................                                                [100%]\n25 passed in 0.42s",
+        "duration_s": 1.4,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "accepted"
+    }
+  ],
+  "n_attempts": 1,
+  "reworks": 0,
+  "localized_files": [
+    "src/taskflow/runner.py",
+    "src/taskflow/reporter.py",
+    "src/taskflow/cli.py"
+  ],
+  "changed_files": [
+    "src/taskflow/cli.py",
+    "src/taskflow/reporter.py",
+    "src/taskflow/runner.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "contested_tests": [],
+  "branch": "crew/issue-03-add-dry-run-mode-and-json-report-output--d-9c2a",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": {
+    "verdict": "approve",
+    "comments": [],
+    "pr_title": "feat(runner): add --dry-run mode and JSON report output",
+    "pr_body": "## Problem\n\nUsers need a way to preview a workflow's execution plan without actually invoking task handlers, and to export structured machine-readable reports for tooling/CI consumption.\n\n## Fix\n\n- **Runner** (`src/taskflow/runner.py`): `TaskRunner.run` now accepts `dry_run: bool = False`. The execution plan is still built first, so cycle and missing-dependency validation continues to raise. When `dry_run=True`, the runner returns early with an `ExecutionReport` whose `execution_order` is `plan.topological_order`, `dry_run=True`, and where every task is recorded as `TaskStatus.PENDING` with `output=None`, `attempts=0`, and `from_cache=False`. No handler callables are invoked.\n- **Reporter** (`src/taskflow/reporter.py`): added `format_json(report)` producing a valid JSON document with `workflow_name`, `dry_run`, `succeeded`, `execution_order`, `summary` (the result of `compute_stats(report)`), and `tasks`. `format_report` now dispatches `fmt=\"json\"` and the unsupported-format error message lists the new option.\n- **CLI** (`src/taskflow/cli.py`): `taskflow run` gains `--dry-run` (`action=\"store_true\"`) and passes `dry_run=args.dry_run` into `runner.run(...)`; `--format` choices are extended with `json`.\n\n## Tests\n\nAdded regression coverage for:\n- dry-run skipping handlers and marking every task `PENDING` with zero attempts / no output / no cache,\n- dry-run still raising on cycles and missing dependencies,\n- JSON output containing the required keys with `summary == compute_stats(report)` and matching `format_report(..., fmt=\"json\")`,\n- CLI end-to-end `--dry-run --format json` behavior.\n\nSandbox result: 25 passed, 0 failed, 0 errors."
+  },
+  "config": {
+    "name": "hybrid",
+    "description": "Triage + Localizer on the local GPU model, TestWriter/Coder/Reviewer on the API model",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "keep_tool_results": 4,
+    "recursion_limit": 60,
+    "role_profiles": {
+      "triage": "local-qwen35-9b",
+      "localizer": "local-qwen35-9b"
+    }
+  },
+  "tags": [
+    "hybrid",
+    "hybrid@avalai-deepseek-flash",
+    "rep-1"
+  ],
+  "started_at": "2026-12-09T01:46:57.666654+00:00",
+  "seconds": 253.2,
+  "total": {
+    "llm_calls": 15,
+    "prompt_tokens": 105503,
+    "completion_tokens": 28430,
+    "cost_usd": 0.018428,
+    "tool_calls": 22,
+    "seconds": 253.24
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 788,
+      "completion_tokens": 550,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 14.87099
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 1,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 11,
+      "prompt_tokens": 88779,
+      "completion_tokens": 1150,
+      "cost_usd": 0.0,
+      "tool_calls": 12,
+      "seconds": 84.675329
+    },
+    "test_writer": {
+      "llm_calls": 1,
+      "prompt_tokens": 5741,
+      "completion_tokens": 9376,
+      "cost_usd": 0.006487,
+      "tool_calls": 0,
+      "seconds": 46.009412
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 2,
+      "seconds": 1.410181
+    },
+    "coder": {
+      "llm_calls": 1,
+      "prompt_tokens": 7064,
+      "completion_tokens": 2217,
+      "cost_usd": 0.00239,
+      "tool_calls": 0,
+      "seconds": 18.957823
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.007865
+    },
+    "reviewer": {
+      "llm_calls": 1,
+      "prompt_tokens": 3131,
+      "completion_tokens": 15137,
+      "cost_usd": 0.009552,
+      "tool_calls": 2,
+      "seconds": 74.214663
+    },
+    "publisher": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 5,
+      "seconds": 4.675419
+    }
+  },
+  "guardrails_triggered": 1,
+  "guardrails": [
+    {
+      "rule": "max_tool_steps",
+      "detail": "stopped after 10 tool steps",
+      "action": "loop ended",
+      "agent": "localizer"
+    }
+  ]
+}

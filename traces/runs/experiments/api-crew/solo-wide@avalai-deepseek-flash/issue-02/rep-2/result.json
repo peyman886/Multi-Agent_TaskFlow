@@ -1,0 +1,104 @@
+{
+  "run_id": "20261209-050623-i02-solo-wide-933a",
+  "issue_id": 2,
+  "crew": "solo-wide",
+  "topology": "solo",
+  "profile": "avalai-deepseek-flash",
+  "models": {
+    "solo": "deepseek-v4.1-flash"
+  },
+  "local": {
+    "solo": false
+  },
+  "status": "published",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/cache.py",
+        "src/taskflow/runner.py",
+        "tests/test_crew_cache_keys.py"
+      ],
+      "apply_errors": [],
+      "tests": null,
+      "review_comments": [],
+      "outcome": "accepted"
+    }
+  ],
+  "n_attempts": 1,
+  "reworks": 0,
+  "localized_files": [
+    "src/taskflow/cache.py",
+    "src/taskflow/runner.py",
+    "tests/test_crew_cache_keys.py"
+  ],
+  "changed_files": [
+    "src/taskflow/cache.py",
+    "src/taskflow/runner.py",
+    "tests/test_crew_cache_keys.py"
+  ],
+  "regression_test_kept": false,
+  "contested_tests": [],
+  "branch": "crew/issue-02-issue-02-e-933a",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": null,
+  "config": {
+    "name": "solo-wide",
+    "description": "Single agent that keeps its 16 newest tool results verbatim instead of 4 (API models only)",
+    "topology": "solo",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "keep_tool_results": 16,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "api-crew",
+    "solo-wide@avalai-deepseek-flash",
+    "rep-2"
+  ],
+  "started_at": "2026-12-09T01:36:24.177882+00:00",
+  "seconds": 51.5,
+  "total": {
+    "llm_calls": 12,
+    "prompt_tokens": 112811,
+    "completion_tokens": 4021,
+    "cost_usd": 0.019334,
+    "tool_calls": 24,
+    "seconds": 51.5
+  },
+  "per_agent": {
+    "solo": {
+      "llm_calls": 12,
+      "prompt_tokens": 112811,
+      "completion_tokens": 4021,
+      "cost_usd": 0.019334,
+      "tool_calls": 18,
+      "seconds": 32.102836
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 1,
+      "seconds": 2.459426
+    },
+    "publisher": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 5,
+      "seconds": 7.370525
+    }
+  },
+  "guardrails_triggered": 0,
+  "guardrails": []
+}

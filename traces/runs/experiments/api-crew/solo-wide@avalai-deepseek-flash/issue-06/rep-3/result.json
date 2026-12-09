@@ -1,0 +1,103 @@
+{
+  "run_id": "20261209-052226-i06-solo-wide-7194",
+  "issue_id": 6,
+  "crew": "solo-wide",
+  "topology": "solo",
+  "profile": "avalai-deepseek-flash",
+  "models": {
+    "solo": "deepseek-v4.1-flash"
+  },
+  "local": {
+    "solo": false
+  },
+  "status": "tests_failing",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/cache.py",
+        "src/taskflow/runner.py",
+        "tests/test_crew_parallel_isolation.py"
+      ],
+      "apply_errors": [],
+      "tests": null,
+      "review_comments": [],
+      "outcome": "accepted"
+    }
+  ],
+  "n_attempts": 1,
+  "reworks": 0,
+  "localized_files": [
+    "src/taskflow/cache.py",
+    "src/taskflow/runner.py",
+    "tests/test_crew_parallel_isolation.py"
+  ],
+  "changed_files": [
+    "src/taskflow/cache.py",
+    "src/taskflow/runner.py",
+    "tests/test_crew_parallel_isolation.py"
+  ],
+  "regression_test_kept": false,
+  "contested_tests": [],
+  "branch": "",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": null,
+  "config": {
+    "name": "solo-wide",
+    "description": "Single agent that keeps its 16 newest tool results verbatim instead of 4 (API models only)",
+    "topology": "solo",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "keep_tool_results": 16,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "api-crew",
+    "solo-wide@avalai-deepseek-flash",
+    "rep-3"
+  ],
+  "started_at": "2026-12-09T01:52:27.964610+00:00",
+  "seconds": 116.1,
+  "total": {
+    "llm_calls": 30,
+    "prompt_tokens": 374481,
+    "completion_tokens": 11946,
+    "cost_usd": 0.06334,
+    "tool_calls": 41,
+    "seconds": 116.13
+  },
+  "per_agent": {
+    "solo": {
+      "llm_calls": 30,
+      "prompt_tokens": 374481,
+      "completion_tokens": 11946,
+      "cost_usd": 0.06334,
+      "tool_calls": 40,
+      "seconds": 99.762132
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 1,
+      "seconds": 2.810203
+    }
+  },
+  "guardrails_triggered": 1,
+  "guardrails": [
+    {
+      "rule": "max_tool_steps",
+      "detail": "stopped after 30 tool steps",
+      "action": "loop ended",
+      "agent": "solo"
+    }
+  ]
+}

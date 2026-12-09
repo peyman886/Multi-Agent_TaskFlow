@@ -1,0 +1,49 @@
+{
+  "run_id": "20261209-045504-i01-team-ac49",
+  "issue_id": 1,
+  "crew": "team",
+  "profile": "avalai-gpt-luna",
+  "L1": true,
+  "L2": true,
+  "L3": false,
+  "L4": false,
+  "level": 2,
+  "localization_recall": 1.0,
+  "gold_files": [
+    "src/taskflow/runner.py"
+  ],
+  "localized_files": [
+    "src/taskflow/runner.py"
+  ],
+  "changed_src": [
+    "src/taskflow/models.py",
+    "src/taskflow/runner.py"
+  ],
+  "syntax_errors": [],
+  "public": {
+    "passed": 9,
+    "failed": 11,
+    "errors": 0,
+    "failing": [
+      "tests/test_cache.py::test_cache_set_get_invalidate_and_clear",
+      "tests/test_cache.py::test_repeated_run_uses_cache",
+      "tests/test_config_validator_inspector.py::test_validator_and_inspector",
+      "tests/test_graph.py::test_detects_direct_cycle",
+      "tests/test_graph.py::test_detects_three_node_cycle",
+      "tests/test_graph.py::test_linear_topological_order",
+      "tests/test_graph.py::test_missing_dependency_raises",
+      "tests/test_graph.py::test_tree_branching_order_and_dot",
+      "tests/test_runner.py::test_runner_executes_pipeline_and_passes_upstream",
+      "tests/test_runner.py::test_runner_skips_downstream_when_upstream_fails",
+      "tests/test_runner.py::test_sequential_fail_fast_stops_subsequent_tasks"
+    ]
+  },
+  "hidden": {
+    "passed": 2,
+    "failed": 0,
+    "errors": 0,
+    "failing": [],
+    "ok_raw": true
+  },
+  "canary_leaked": false
+}

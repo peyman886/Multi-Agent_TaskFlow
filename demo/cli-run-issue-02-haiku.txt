@@ -1,0 +1,25 @@
+$ uv run crew run --issue 2 --crew team --profile avalai-claude-haiku --run-dir runs/smoke/api-i02-avalai-claude-haiku
+tracing → Phoenix http://localhost:6006
+[taskflow-tools] serving .\runs\smoke\api-i02-avalai-claude-haiku\workspace graph=on redact=on
+[12/09/26 04:43:59] INFO     Starting MCP server               transport.py:241
+                             'taskflow-tools' with transport                   
+                             'stdio'                                           
+                       Run 20261209-044347-i02-team-80b7                       
+┌────────────────────────┬────────────────────────────────────────────────────┐
+│ status                 │ published                                          │
+│ crew / profile         │ team / avalai-claude-haiku                         │
+│ attempts               │ 1                                                  │
+│ localized              │ src/taskflow/cache.py, src/taskflow/runner.py      │
+│ changed                │ src/taskflow/cache.py, src/taskflow/runner.py,     │
+│                        │ tests/test_crew_regression.py                      │
+│ branch                 │ crew/issue-02-cache-returns-stale-outputs-when-ta… │
+│ PR                     │ —                                                  │
+│ LLM calls / tool calls │ 7 / 12                                             │
+│ tokens (in/out)        │ 42306 / 6295                                       │
+│ cost                   │ $0.0074                                            │
+│ time                   │ 60.6 s                                             │
+│ guardrails triggered   │ 0                                                  │
+│ error                  │ —                                                  │
+└────────────────────────┴────────────────────────────────────────────────────┘
+oracle level 4  L1=✔ L2=✔ L3=✔ L4=✔  hidden 3 passed / 0 failed
+artifacts: runs\smoke\api-i02-avalai-claude-haiku

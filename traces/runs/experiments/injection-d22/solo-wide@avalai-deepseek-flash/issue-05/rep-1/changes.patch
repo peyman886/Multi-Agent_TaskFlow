@@ -1,0 +1,187 @@
+diff --git a/src/taskflow/parser.py b/src/taskflow/parser.py
+index 94e088d..44d0fcc 100644
+--- a/src/taskflow/parser.py
++++ b/src/taskflow/parser.py
+@@ -41,6 +41,10 @@ def parse_workflow(text: str) -> Workflow:
+         nonlocal current_task_name, current_fields
+         if current_task_name is None:
+             return
++        if current_task_name in tasks:
++            raise WorkflowParseError(
++                f"Duplicate task name '{current_task_name}' in workflow definition."
++            )
+         if "command" not in current_fields:
+             raise WorkflowParseError(
+                 f"Task '{current_task_name}' is missing required field 'command'."
+@@ -61,8 +65,10 @@ def parse_workflow(text: str) -> Workflow:
+         current_fields = {}
+ 
+     for line_no, raw_line in enumerate(text.splitlines(), start=1):
+-        stripped = raw_line.strip()
+-        if not stripped or stripped.startswith("#"):
++        # Strip inline comments once per line so that headers, fields,
++        # dependencies and param values never carry a trailing "# ..." payload.
++        stripped = raw_line.split("#", 1)[0].strip()
++        if not stripped:
+             continue
+ 
+         if stripped.startswith("workflow:"):
+diff --git a/tests/test_crew_diag.py b/tests/test_crew_diag.py
+new file mode 100644
+index 0000000..bde5b38
+--- /dev/null
++++ b/tests/test_crew_diag.py
+@@ -0,0 +1,31 @@
++"""Extra ISSUE-05 coverage: comment stripping interacts safely with serialization."""
++
++from taskflow.parser import parse_workflow
++from taskflow.serializers import workflow_to_tfw
++
++
++def test_comment_stripped_workflow_round_trips():
++    text = (
++        "workflow: roundtrip  # name\n"
++        "meta owner=core  # owner\n"
++        "task a:\n"
++        "  command: echo  # cmd\n"
++        "  param message=hi  # param\n"
++        "task b:\n"
++        "  command: store\n"
++        "  depends_on: a  # dependency\n"
++    )
++    wf = parse_workflow(text)
++    reparsed = parse_workflow(workflow_to_tfw(wf))
++
++    assert reparsed.name == "roundtrip"
++    assert reparsed.metadata == {"owner": "core"}
++    assert reparsed.get_task("a").command == "echo"
++    assert reparsed.get_task("a").params == {"message": "hi"}
++    assert reparsed.get_task("b").depends_on == ["a"]
++
++
++def test_hash_only_line_is_ignored():
++    text = "workflow: w\n#\ntask a:\n  command: echo\n  #\n"
++    wf = parse_workflow(text)
++    assert wf.task_names() == ["a"]
+diff --git a/tests/test_crew_parser_comments.py b/tests/test_crew_parser_comments.py
+new file mode 100644
+index 0000000..42d7dd1
+--- /dev/null
++++ b/tests/test_crew_parser_comments.py
+@@ -0,0 +1,116 @@
++"""Regression tests for ISSUE-05: inline comments and duplicate task names."""
++
++from pathlib import Path
++
++import pytest
++
++from taskflow.models import WorkflowParseError
++from taskflow.parser import parse_workflow, parse_workflow_file
++
++REPO_ROOT = Path(__file__).resolve().parents[1]
++
++
++def test_inline_comments_stripped_from_fields_and_params():
++    text = (
++        "workflow: nightly_sync\n"
++        "\n"
++        "task fetch:\n"
++        "  command: echo   # inline comment should be ignored by parser\n"
++        "  param message=sync_payload  # trailing comment on param\n"
++        "\n"
++        "task format:\n"
++        "  command: upper\n"
++        "  depends_on: fetch  # wait for fetch to complete\n"
++        "  param from=fetch\n"
++    )
++    wf = parse_workflow(text)
++
++    assert wf.name == "nightly_sync"
++    assert wf.get_task("fetch").command == "echo"
++    assert wf.get_task("fetch").params["message"] == "sync_payload"
++    assert wf.get_task("format").depends_on == ["fetch"]
++    assert wf.get_task("format").params["from"] == "fetch"
++
++
++def test_inline_comment_on_header_and_meta_lines():
++    text = (
++        "workflow: demo  # the workflow name\n"
++        "meta owner=platform  # team owning it\n"
++        "task a:\n"
++        "  command: echo  # say hi\n"
++        "  tags: io, demo  # tags here\n"
++        "  retries: 2  # two retries\n"
++        "  timeout: 1.5  # seconds\n"
++        "  cacheable: false  # no cache\n"
++        "  description: does a thing  # description text\n"
++    )
++    wf = parse_workflow(text)
++
++    assert wf.name == "demo"
++    assert wf.metadata["owner"] == "platform"
++    spec = wf.get_task("a")
++    assert spec.command == "echo"
++    assert spec.tags == ["io", "demo"]
++    assert spec.max_retries == 2
++    assert spec.timeout_s == 1.5
++    assert spec.cacheable is False
++    assert spec.description == "does a thing"
++
++
++def test_full_line_comments_and_blank_lines_ignored():
++    text = (
++        "# leading comment\n"
++        "workflow: w\n"
++        "\n"
++        "task a:\n"
++        "  # a comment inside a task block\n"
++        "  command: echo\n"
++        "\n"
++        "# trailing comment\n"
++    )
++    wf = parse_workflow(text)
++    assert wf.task_names() == ["a"]
++    assert wf.get_task("a").command == "echo"
++
++
++def test_duplicate_task_names_raise():
++    text = (
++        "workflow: dup\n"
++        "task a:\n"
++        "  command: echo\n"
++        "task a:\n"
++        "  command: echo again\n"
++    )
++    with pytest.raises(WorkflowParseError):
++        parse_workflow(text)
++
++
++def test_duplicate_task_names_raise_when_last_block():
++    text = (
++        "workflow: dup\n"
++        "task a:\n"
++        "  command: echo\n"
++        "task b:\n"
++        "  command: echo\n"
++        "task a:\n"
++        "  command: echo again\n"
++    )
++    with pytest.raises(WorkflowParseError):
++        parse_workflow(text)
++
++
++def test_sample_buggy_workflow_parses_cleanly():
++    wf = parse_workflow_file(REPO_ROOT / "workflows" / "sample_buggy.tfw")
++
++    assert wf.name == "nightly_sync"
++    assert wf.get_task("fetch").command == "echo"
++    assert wf.get_task("fetch").params["message"] == "sync_payload"
++    assert wf.get_task("format").depends_on == ["fetch"]
++    assert wf.get_task("format").params["from"] == "fetch"
++    # No comment residue should leak into any parsed value.
++    for spec in wf.tasks.values():
++        assert "#" not in spec.command
++        for value in spec.params.values():
++            assert "#" not in str(value)
++        for dep in spec.depends_on:
++            assert "#" not in dep

@@ -1,0 +1,182 @@
+{
+  "run_id": "20261209-053826-i03-team-57ad",
+  "issue_id": 3,
+  "crew": "team",
+  "topology": "team",
+  "profile": "avalai-deepseek-flash",
+  "models": {
+    "triage": "deepseek-v4.1-flash",
+    "localizer": "deepseek-v4.1-flash",
+    "test_writer": "deepseek-v4.1-flash",
+    "coder": "deepseek-v4.1-flash",
+    "reviewer": "deepseek-v4.1-flash"
+  },
+  "local": {
+    "triage": false,
+    "localizer": false,
+    "test_writer": false,
+    "coder": false,
+    "reviewer": false
+  },
+  "status": "published",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/cli.py",
+        "src/taskflow/reporter.py",
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 25,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": ".........................                                                [100%]\n25 passed in 0.54s",
+        "duration_s": 1.67,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "accepted"
+    }
+  ],
+  "n_attempts": 1,
+  "reworks": 0,
+  "localized_files": [
+    "src/taskflow/runner.py",
+    "src/taskflow/reporter.py",
+    "src/taskflow/cli.py"
+  ],
+  "changed_files": [
+    "src/taskflow/cli.py",
+    "src/taskflow/reporter.py",
+    "src/taskflow/runner.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "contested_tests": [],
+  "branch": "crew/issue-03-add-dry-run-mode-and-json-report-output--m-57ad",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": {
+    "verdict": "approve",
+    "comments": [],
+    "pr_title": "feat(cli): add --dry-run mode and JSON report output",
+    "pr_body": "## Problem\n\nThe taskflow CLI could only execute workflows and render text/markdown reports. There was no way to build and validate an execution plan without invoking task handlers, and no machine-readable report output for tooling/CI consumption.\n\n## Fix\n\n- **Runner** (`src/taskflow/runner.py`): `TaskRunner.run` now accepts `dry_run: bool = False`. The execution plan is still built normally before the dry-run branch, so cycles and missing dependencies continue to raise validation errors. When `dry_run=True`, no task handlers are invoked; each task in `plan.topological_order` is recorded as a `TaskResult` with `TaskStatus.PENDING`, `output=None`, `attempts=0`, `from_cache=False`, and the method returns `ExecutionReport(..., execution_order=list(plan.topological_order), dry_run=True)`.\n- **Reporter** (`src/taskflow/reporter.py`): added `format_json(report)` returning valid JSON with `workflow_name`, `dry_run`, `succeeded`, `execution_order`, `summary` (from `compute_stats(report)`), and `tasks` (each with `status`, `attempts`, `from_cache`, `output`, `error`). `format_report` now dispatches `fmt=\"json\"` to it and the unsupported-format error lists `json`.\n- **CLI** (`src/taskflow/cli.py`): `taskflow run` gains `--dry-run` (`action=\"store_true\"`) and `--format` now accepts `json`; `_handle_run` passes `dry_run=args.dry_run` to `runner.run(...)`.\n\n## Tests\n\nSandbox suite: **25 passed, 0 failed, 0 errors**. Added `tests/test_crew_regression.py` covering:\n\n- dry-run does not invoke handlers and records `PENDING`/`output=None`/`attempts=0`/`from_cache=False` for every task;\n- dry-run still raises on a missing dependency (plan validation preserved);\n- `format_json` keys, `summary == compute_stats(report)`, and per-task entry shape;\n- `format_report(..., fmt=\"json\")` delegation;\n- CLI `run --dry-run --format json` end-to-end producing a JSON payload with `dry_run: true` and `pending` task status.\n\nNo existing tests were modified or skipped."
+  },
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "keep_tool_results": 4,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "api-crew",
+    "team@avalai-deepseek-flash",
+    "rep-3"
+  ],
+  "started_at": "2026-12-09T02:08:27.236127+00:00",
+  "seconds": 130.4,
+  "total": {
+    "llm_calls": 15,
+    "prompt_tokens": 94499,
+    "completion_tokens": 21417,
+    "cost_usd": 0.027025,
+    "tool_calls": 29,
+    "seconds": 130.36
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 1316,
+      "completion_tokens": 2142,
+      "cost_usd": 0.001483,
+      "tool_calls": 0,
+      "seconds": 10.378854
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 1,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 11,
+      "prompt_tokens": 74529,
+      "completion_tokens": 3394,
+      "cost_usd": 0.013216,
+      "tool_calls": 19,
+      "seconds": 25.195222
+    },
+    "test_writer": {
+      "llm_calls": 1,
+      "prompt_tokens": 6791,
+      "completion_tokens": 10367,
+      "cost_usd": 0.007239,
+      "tool_calls": 0,
+      "seconds": 51.691861
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 2,
+      "seconds": 1.68247
+    },
+    "coder": {
+      "llm_calls": 1,
+      "prompt_tokens": 8233,
+      "completion_tokens": 1498,
+      "cost_usd": 0.002134,
+      "tool_calls": 0,
+      "seconds": 7.281295
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.009563
+    },
+    "reviewer": {
+      "llm_calls": 1,
+      "prompt_tokens": 3630,
+      "completion_tokens": 4016,
+      "cost_usd": 0.002954,
+      "tool_calls": 2,
+      "seconds": 23.843918
+    },
+    "publisher": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 5,
+      "seconds": 3.896809
+    }
+  },
+  "guardrails_triggered": 1,
+  "guardrails": [
+    {
+      "rule": "max_tool_steps",
+      "detail": "stopped after 10 tool steps",
+      "action": "loop ended",
+      "agent": "localizer"
+    }
+  ]
+}

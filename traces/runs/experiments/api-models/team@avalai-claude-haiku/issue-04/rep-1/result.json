@@ -1,0 +1,170 @@
+{
+  "run_id": "20261209-045909-i04-team-858e",
+  "issue_id": 4,
+  "crew": "team",
+  "topology": "team",
+  "profile": "avalai-claude-haiku",
+  "models": {
+    "triage": "claude-haiku-5-5",
+    "localizer": "claude-haiku-5-5",
+    "test_writer": "claude-haiku-5-5",
+    "coder": "claude-haiku-5-5",
+    "reviewer": "claude-haiku-5-5"
+  },
+  "local": {
+    "triage": false,
+    "localizer": false,
+    "test_writer": false,
+    "coder": false,
+    "reviewer": false
+  },
+  "status": "published",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/graph.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 25,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": ".........................                                                [100%]\n25 passed in 0.70s",
+        "duration_s": 1.93,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "accepted"
+    }
+  ],
+  "n_attempts": 1,
+  "reworks": 0,
+  "localized_files": [
+    "src/taskflow/graph.py",
+    "src/taskflow/validators.py"
+  ],
+  "changed_files": [
+    "src/taskflow/graph.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "contested_tests": [],
+  "branch": "crew/issue-04-workflows-release-audit-tfw-crashes-with-m-858e",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": {
+    "verdict": "approve",
+    "comments": [],
+    "pr_title": "fix(graph): stop reporting converging DAGs as cyclic",
+    "pr_body": "## Problem\n`WorkflowGraph.detect_cycles` used a single `globally_seen` set combined with a per-path set. Once a node was visited via one branch, a second branch reaching the same node (diamond/converging dependency) was treated as a cycle. This made `workflows/release_audit.tfw` fail `validate` and `run` with `CYCLE_DETECTED`, and made `topological_sort()` raise `CycleDetectedError` on an acyclic graph.\n\n## Fix\nReplaced the detection with a standard three-state DFS:\n- `in_progress` holds nodes on the current DFS path; reaching one of them is a real back edge (cycle).\n- `done` holds fully explored nodes; they are skipped on later visits instead of being flagged.\n\nGenuine cycles (2-node, 3-node, cycle hanging off a valid branch) still raise `CycleDetectedError`.\n\n## Tests\n- Added `tests/test_crew_regression.py`:\n  - diamond DAG topological sort succeeds with correct ordering\n  - nested diamond DAG succeeds with correct ordering\n  - 2-node cycle, 3-node cycle, and cycle attached to a valid branch each raise `CycleDetectedError`\n- Sandbox suite: 25 passed, 0 failed, 0 errors.\n- No existing tests were modified."
+  },
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "keep_tool_results": 4,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "api-models",
+    "team@avalai-claude-haiku",
+    "rep-1"
+  ],
+  "started_at": "2026-12-09T01:29:10.533824+00:00",
+  "seconds": 57.6,
+  "total": {
+    "llm_calls": 7,
+    "prompt_tokens": 42299,
+    "completion_tokens": 7287,
+    "cost_usd": 0.007873,
+    "tool_calls": 11,
+    "seconds": 57.64
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 1927,
+      "completion_tokens": 1136,
+      "cost_usd": 0.000761,
+      "tool_calls": 0,
+      "seconds": 5.353482
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 1,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 3,
+      "prompt_tokens": 19389,
+      "completion_tokens": 2703,
+      "cost_usd": 0.00329,
+      "tool_calls": 1,
+      "seconds": 15.672003
+    },
+    "test_writer": {
+      "llm_calls": 1,
+      "prompt_tokens": 7336,
+      "completion_tokens": 1796,
+      "cost_usd": 0.001632,
+      "tool_calls": 0,
+      "seconds": 10.042246
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 2,
+      "seconds": 1.946833
+    },
+    "coder": {
+      "llm_calls": 1,
+      "prompt_tokens": 9672,
+      "completion_tokens": 1103,
+      "cost_usd": 0.001519,
+      "tool_calls": 0,
+      "seconds": 5.058247
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.005564
+    },
+    "reviewer": {
+      "llm_calls": 1,
+      "prompt_tokens": 3975,
+      "completion_tokens": 549,
+      "cost_usd": 0.000672,
+      "tool_calls": 2,
+      "seconds": 6.527575
+    },
+    "publisher": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 5,
+      "seconds": 5.413907
+    }
+  },
+  "guardrails_triggered": 0,
+  "guardrails": []
+}

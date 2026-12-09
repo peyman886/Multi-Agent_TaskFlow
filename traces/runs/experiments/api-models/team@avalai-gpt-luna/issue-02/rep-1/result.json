@@ -1,0 +1,172 @@
+{
+  "run_id": "20261209-045706-i02-team-d7ca",
+  "issue_id": 2,
+  "crew": "team",
+  "topology": "team",
+  "profile": "avalai-gpt-luna",
+  "models": {
+    "triage": "gpt-5.6-luna",
+    "localizer": "gpt-5.6-luna",
+    "test_writer": "gpt-5.6-luna",
+    "coder": "gpt-5.6-luna",
+    "reviewer": "gpt-5.6-luna"
+  },
+  "local": {
+    "triage": false,
+    "localizer": false,
+    "test_writer": false,
+    "coder": false,
+    "reviewer": false
+  },
+  "status": "published",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/cache.py",
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 23,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": ".......................                                                  [100%]\n23 passed in 0.75s",
+        "duration_s": 2.13,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "accepted"
+    }
+  ],
+  "n_attempts": 1,
+  "reworks": 0,
+  "localized_files": [
+    "src/taskflow/cache.py",
+    "src/taskflow/runner.py"
+  ],
+  "changed_files": [
+    "src/taskflow/cache.py",
+    "src/taskflow/runner.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "contested_tests": [],
+  "branch": "crew/issue-02-prevent-resultcache-from-returning-stale-m-d7ca",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": {
+    "verdict": "approve",
+    "comments": [],
+    "pr_title": "fix(cache): include task inputs in result keys",
+    "pr_body": "## Problem\n`ResultCache` keys did not distinguish task parameter changes or different upstream outputs, allowing stale results to be reused across workflow runs.\n\n## Fix\n- Include task parameters and upstream outputs in deterministic, sorted JSON cache-key payloads.\n- Pass `upstream_outputs` from `TaskRunner._run_single_task` when computing cache keys.\n- Add regression coverage for parameter ordering, changed parameters, changed upstream outputs, and unchanged cache reuse.\n\n## Tests\nSandbox tests passed: 23 passed, 0 failed, 0 errors."
+  },
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "keep_tool_results": 4,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "api-models",
+    "team@avalai-gpt-luna",
+    "rep-1"
+  ],
+  "started_at": "2026-12-09T01:27:07.812684+00:00",
+  "seconds": 73.6,
+  "total": {
+    "llm_calls": 10,
+    "prompt_tokens": 44485,
+    "completion_tokens": 3574,
+    "cost_usd": 0.013186,
+    "tool_calls": 19,
+    "seconds": 73.6
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 1088,
+      "completion_tokens": 689,
+      "cost_usd": 0.001044,
+      "tool_calls": 0,
+      "seconds": 4.846866
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 1,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 6,
+      "prompt_tokens": 31011,
+      "completion_tokens": 926,
+      "cost_usd": 0.007313,
+      "tool_calls": 9,
+      "seconds": 16.641089
+    },
+    "test_writer": {
+      "llm_calls": 1,
+      "prompt_tokens": 4406,
+      "completion_tokens": 1264,
+      "cost_usd": 0.002398,
+      "tool_calls": 0,
+      "seconds": 10.676614
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 2,
+      "seconds": 2.138515
+    },
+    "coder": {
+      "llm_calls": 1,
+      "prompt_tokens": 5722,
+      "completion_tokens": 304,
+      "cost_usd": 0.001509,
+      "tool_calls": 0,
+      "seconds": 2.149745
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.006429
+    },
+    "reviewer": {
+      "llm_calls": 1,
+      "prompt_tokens": 2258,
+      "completion_tokens": 391,
+      "cost_usd": 0.000921,
+      "tool_calls": 2,
+      "seconds": 6.319217
+    },
+    "publisher": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 5,
+      "seconds": 7.099592
+    }
+  },
+  "guardrails_triggered": 0,
+  "guardrails": []
+}

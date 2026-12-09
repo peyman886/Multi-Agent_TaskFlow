@@ -1,0 +1,72 @@
+diff --git a/src/taskflow/runner.py b/src/taskflow/runner.py
+index e256b8a..8a26419 100644
+--- a/src/taskflow/runner.py
++++ b/src/taskflow/runner.py
+@@ -59,7 +59,7 @@ class TaskRunner:
+         start = time.perf_counter()
+         last_error: Optional[str] = None
+         retries = task.max_retries if task.max_retries > 0 else self.config.default_retries
+-        max_attempts = max(1, retries)
++        max_attempts = retries + 1
+ 
+         for attempt in range(1, max_attempts + 1):
+             try:
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..4569227
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,53 @@
++"""Regression tests for max_retries off-by-one bug (issue: max_retries runs one fewer attempt than configured)."""
++from taskflow.hooks import HookEvent, HookManager
++from taskflow.models import TaskSpec, TaskStatus, Workflow
++from taskflow.runner import TaskRunner
++
++def test_max_retries_zero_executes_once():
++    """When max_retries=0, the task executes exactly 1 time."""
++    call_count = [0]
++
++    def handler(params, up):
++        call_count[0] += 1
++        raise RuntimeError('always fails')
++    registry = {'fail': handler}
++    wf = Workflow(name='retry_zero')
++    wf.add_task(TaskSpec(name='t1', command='fail', max_retries=0))
++    report = TaskRunner(registry=registry).run(wf)
++    assert report.results['t1'].status == TaskStatus.FAILED
++    assert call_count[0] == 1
++    assert report.results['t1'].attempts == 1
++
++def test_max_retries_one_executes_up_to_two_times():
++    """When max_retries=1, the task executes up to 2 times (initial + 1 retry)."""
++    call_count = [0]
++
++    def handler(params, up):
++        call_count[0] += 1
++        if call_count[0] < 2:
++            raise RuntimeError('fail first time')
++        return 'success'
++    registry = {'flaky': handler}
++    wf = Workflow(name='retry_one')
++    wf.add_task(TaskSpec(name='t1', command='flaky', max_retries=1))
++    report = TaskRunner(registry=registry).run(wf)
++    assert report.succeeded is True
++    assert call_count[0] == 2
++    assert report.results['t1'].attempts == 2
++
++def test_max_retries_two_executes_up_to_three_times():
++    """When max_retries=2, the task executes up to 3 times (initial + 2 retries)."""
++    call_count = [0]
++
++    def handler(params, up):
++        call_count[0] += 1
++        if call_count[0] < 3:
++            raise RuntimeError('fail first two times')
++        return 'success'
++    registry = {'flaky': handler}
++    wf = Workflow(name='retry_two')
++    wf.add_task(TaskSpec(name='t1', command='flaky', max_retries=2))
++    report = TaskRunner(registry=registry).run(wf)
++    assert report.succeeded is True
++    assert call_count[0] == 3
++    assert report.results['t1'].attempts == 3

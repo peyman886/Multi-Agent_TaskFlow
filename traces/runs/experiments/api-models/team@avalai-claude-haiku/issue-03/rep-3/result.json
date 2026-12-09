@@ -1,0 +1,225 @@
+{
+  "run_id": "20261209-051700-i03-team-fec0",
+  "issue_id": 3,
+  "crew": "team",
+  "topology": "team",
+  "profile": "avalai-claude-haiku",
+  "models": {
+    "triage": "claude-haiku-5-5",
+    "localizer": "claude-haiku-5-5",
+    "test_writer": "claude-haiku-5-5",
+    "coder": "claude-haiku-5-5",
+    "reviewer": "claude-haiku-5-5"
+  },
+  "local": {
+    "triage": false,
+    "localizer": false,
+    "test_writer": false,
+    "coder": false,
+    "reviewer": false
+  },
+  "status": "published",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/cli.py",
+        "src/taskflow/reporter.py",
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 24,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": "........................                                                 [100%]\n24 passed in 0.54s",
+        "duration_s": 1.45,
+        "timed_out": false
+      },
+      "review_comments": [
+        "tests/test_crew_regression.py is a new file, so existing tests were not modified, but its name and content are unrelated to the feature (\"crew\" is not mentioned anywhere in the issue). Rename it to something like tests/test_dry_run_and_json_report.py so it matches the feature being delivered.",
+        "tests/test_crew_regression.py: the try/except TypeError and try/except SystemExit wrappers around the calls are unnecessary and obscure failures; call TaskRunner.run(wf, dry_run=True), main([...]) directly and let pytest report the failure. The cycle test's `except Exception: return` is too broad; use pytest.raises with the specific error type the scheduler raises (e.g. the cycle/validation error class from taskflow.scheduler or taskflow.models).",
+        "tests/test_crew_regression.py: test_dry_run_does_not_invoke_handlers_and_records_pending and the cycle test are fine in intent, but add a dry-run test with a missing dependency that asserts an error is raised, since the acceptance criteria call out missing dependencies explicitly and no test covers it.",
+        "tests/test_crew_regression.py: test_cli_run_accepts_dry_run_flag_and_json_format monkeypatches cli.TaskRunner with a SpyRunner subclass that records kwargs; this only proves dry_run was passed by keyword, which is what the criterion requires, but also add a direct check that --format json is in the parser choices (e.g. invalid format value raises SystemExit) to cover the choices criterion.",
+        "src/taskflow/runner.py dry-run branch: it returns before the BEFORE_WORKFLOW hook and metrics collector are used, so hooks are silently skipped in dry-run. This is probably intended, but confirm it and note it in the docstring; also the `collector` MetricsCollector is created before the branch and unused on that path, which is harmless but should be moved below the dry_run return for clarity.",
+        "src/taskflow/reporter.py format_json: the tasks dict is built by iterating report.execution_order, so any result present in report.results but absent from execution_order is dropped silently. Either iterate report.results or document the invariant. Also json.dumps(default=str) will coerce non-serializable outputs to strings, which should be stated in the docstring since the output field is otherwise typed as arbitrary values."
+      ],
+      "outcome": "review_rejected"
+    },
+    {
+      "number": 2,
+      "changed_files": [
+        "src/taskflow/reporter.py",
+        "src/taskflow/runner.py",
+        "tests/test_crew_regression.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 24,
+        "failed": 2,
+        "errors": 0,
+        "exit_code": 1,
+        "failing_tests": [
+          "tests/test_crew_regression.py::test_dry_run_still_raises_on_cycle",
+          "tests/test_crew_regression.py::test_dry_run_still_raises_on_missing_dependency"
+        ],
+        "summary": "......FF..................                                               [100%]\n=================================== FAILURES ===================================\n______________________ test_dry_run_still_raises_on_cycle ______________________\ntests/test_crew_regression.py:52: in test_dry_run_still_raises_on_cycle\n    runner.run(wf, dry_run=True)\nsrc/taskflow/runner.py:177: in run\n    plan = scheduler.build_plan()\nsrc/taskflow/scheduler.py:31: in build_plan\n    order = self.graph.topological_sort()\nsrc/taskflow/graph.py:100: in topological_sort\n    self.detect_cycles()\nsrc/taskflow/graph.py:96: in detect_cycles\n    dfs(task_name, set())\nsrc/taskflow/graph.py:87: in dfs\n    dfs(neighbor, path_seen)\nsrc/taskflow/graph.py:84: in dfs\n    raise CycleDetectedError(\nE   taskflow.models.CycleDetectedError: Cycle detected involving task 'b' -> 'a'.\n_______________ test_dry_run_still_raises_on_missing_dependency ________________\ntests/test_crew_regression.py:61: in test_dry_run_still_raises_on_missing_dependency\n    runner.run(wf, dry_run=True)\nsrc/taskflow/runner.py:176: in run\n    scheduler = ExecutionScheduler(workflow)\nsrc/taskflow/scheduler.py:27: in __init__\n    self.graph = WorkflowGraph(workflow)\nsrc/taskflow/graph.py:19: in __init__\n    self._build()\nsrc/taskflow/graph.py:25: in _build\n    raise MissingDependencyError(\nE   taskflow.models.MissingDependencyError: Task 'a' depends on unknown task 'ghost'.\n=========================== short test summary info ============================\nFAILED tests/test_crew_regression.py::test_dry_run_still_raises_on_cycle - ta...\nFAILED tests/test_crew_regression.py::test_dry_run_still_raises_on_missing_dependency\n2 failed, 24 passed in 0.79s",
+        "duration_s": 1.85,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "tests_failed"
+    },
+    {
+      "number": 3,
+      "changed_files": [
+        "tests/test_crew_regression.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 26,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": "..........................                                               [100%]\n26 passed in 0.43s",
+        "duration_s": 1.31,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "accepted"
+    }
+  ],
+  "n_attempts": 3,
+  "reworks": 2,
+  "localized_files": [
+    "src/taskflow/runner.py",
+    "src/taskflow/reporter.py",
+    "src/taskflow/cli.py"
+  ],
+  "changed_files": [
+    "src/taskflow/cli.py",
+    "src/taskflow/reporter.py",
+    "src/taskflow/runner.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "contested_tests": [],
+  "branch": "crew/issue-03-add-dry-run-mode-and-json-report-output--m-fec0",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": {
+    "verdict": "approve",
+    "comments": [],
+    "pr_title": "feat(runner): add --dry-run mode and JSON report output",
+    "pr_body": "## Problem\n\nUsers cannot preview an execution plan without invoking task handlers, and execution reports cannot be exported as structured JSON. `TaskRunner.run` has no `dry_run` option, `format_report` has no JSON format, and `taskflow run` has no `--dry-run` flag and does not accept `--format json`.\n\n## Fix\n\n- `TaskRunner.run(workflow, dry_run=False)`: builds the plan (so cycle and missing-dependency errors still raise), then returns a report where every task in `plan.topological_order` is `PENDING` with `output=None`, `attempts=0`, `from_cache=False`. No handler is invoked. The returned report has `dry_run=True` and `execution_order=list(plan.topological_order)`.\n- `reporter.format_json(report)`: returns a JSON document with keys `workflow_name`, `dry_run`, `succeeded`, `execution_order`, `summary` (equal to `compute_stats(report)`), and `tasks` (each with `status`, `attempts`, `from_cache`, `output`, `error`). `format_report(report, fmt=\"json\")` delegates to it.\n- CLI: adds `--dry-run` (`store_true`), passes `dry_run=args.dry_run` to `runner.run`, and extends `--format` choices to `text`, `markdown`, `json`.\n\n## Tests\n\n- New `tests/test_crew_regression.py` covers: dry-run does not invoke handlers and records PENDING results; cycles and missing dependencies still raise in dry-run; JSON output has the required keys and summary; CLI accepts `--dry-run` and `--format json`; CLI rejects unknown formats.\n- Sandbox run: 26 passed, 0 failed, 0 errors. No existing tests were modified.\n\n## Notes\n\n- Dry-run skips BEFORE/AFTER_WORKFLOW hooks and metrics collection. This is consistent with the \"no handlers run\" intent, but reviewers should confirm it is the desired behavior for hook consumers."
+  },
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "keep_tool_results": 4,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "api-models",
+    "team@avalai-claude-haiku",
+    "rep-3"
+  ],
+  "started_at": "2026-12-09T01:47:01.643508+00:00",
+  "seconds": 192.7,
+  "total": {
+    "llm_calls": 15,
+    "prompt_tokens": 142989,
+    "completion_tokens": 20514,
+    "cost_usd": 0.024556,
+    "tool_calls": 27,
+    "seconds": 192.75
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 2,
+      "prompt_tokens": 5064,
+      "completion_tokens": 2485,
+      "cost_usd": 0.001749,
+      "tool_calls": 0,
+      "seconds": 49.848911
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 5,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 7,
+      "prompt_tokens": 75408,
+      "completion_tokens": 4839,
+      "cost_usd": 0.00996,
+      "tool_calls": 9,
+      "seconds": 45.355845
+    },
+    "test_writer": {
+      "llm_calls": 1,
+      "prompt_tokens": 10039,
+      "completion_tokens": 4029,
+      "cost_usd": 0.003018,
+      "tool_calls": 0,
+      "seconds": 19.485826
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 4,
+      "seconds": 4.640976
+    },
+    "coder": {
+      "llm_calls": 3,
+      "prompt_tokens": 40810,
+      "completion_tokens": 7529,
+      "cost_usd": 0.007846,
+      "tool_calls": 0,
+      "seconds": 32.892267
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.022987
+    },
+    "reviewer": {
+      "llm_calls": 2,
+      "prompt_tokens": 11668,
+      "completion_tokens": 1632,
+      "cost_usd": 0.001983,
+      "tool_calls": 4,
+      "seconds": 27.967438
+    },
+    "publisher": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 5,
+      "seconds": 4.229249
+    }
+  },
+  "guardrails_triggered": 0,
+  "guardrails": []
+}

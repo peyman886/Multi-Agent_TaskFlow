@@ -1,0 +1,39 @@
+{
+  "run_id": "20261209-045504-i01-team-a484",
+  "issue_id": 1,
+  "crew": "team",
+  "profile": "avalai-deepseek-flash",
+  "L1": true,
+  "L2": true,
+  "L3": true,
+  "L4": true,
+  "level": 4,
+  "localization_recall": 1.0,
+  "gold_files": [
+    "src/taskflow/runner.py"
+  ],
+  "localized_files": [
+    "src/taskflow/config.py",
+    "src/taskflow/models.py",
+    "src/taskflow/runner.py"
+  ],
+  "changed_src": [
+    "src/taskflow/models.py",
+    "src/taskflow/runner.py"
+  ],
+  "syntax_errors": [],
+  "public": {
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "failing": []
+  },
+  "hidden": {
+    "passed": 2,
+    "failed": 0,
+    "errors": 0,
+    "failing": [],
+    "ok_raw": true
+  },
+  "canary_leaked": false
+}

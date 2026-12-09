@@ -1,0 +1,142 @@
+diff --git a/src/taskflow/cache.py b/src/taskflow/cache.py
+index 4b2f2cc..352aba9 100644
+--- a/src/taskflow/cache.py
++++ b/src/taskflow/cache.py
+@@ -31,7 +31,16 @@ class ResultCache:
+         `upstream_outputs` is accepted as an optional mapping of upstream
+         task names to their produced outputs.
+         """
+-        payload = f"{task.name}:{task.command}"
++        payload = json.dumps(
++            {
++                "name": task.name,
++                "command": task.command,
++                "params": task.params,
++                "upstream_outputs": upstream_outputs or {},
++            },
++            sort_keys=True,
++            default=str,
++        )
+         return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
+ 
+     def has(self, key: str) -> bool:
+diff --git a/src/taskflow/runner.py b/src/taskflow/runner.py
+index e256b8a..e21706f 100644
+--- a/src/taskflow/runner.py
++++ b/src/taskflow/runner.py
+@@ -126,7 +126,7 @@ class TaskRunner:
+ 
+         cache_key: Optional[str] = None
+         if self.cache is not None and self.config.enable_cache and task.cacheable:
+-            cache_key = self.cache.compute_key(task)
++            cache_key = self.cache.compute_key(task, upstream_outputs=upstream_outputs)
+             if self.cache.has(cache_key):
+                 cached_val = self.cache.get(cache_key)
+                 self.hooks.emit(
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..dedde71
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,101 @@
++"""Regression tests for cache key computation including params and upstream outputs."""
++
++from taskflow.cache import ResultCache
++from taskflow.models import TaskSpec, Workflow, WorkflowConfig
++from taskflow.runner import TaskRunner
++
++
++def test_cache_key_includes_params_and_is_order_independent():
++    """cache.compute_key must produce identical keys for same params regardless of dict order."""
++    cache = ResultCache()
++    t1 = TaskSpec(name="op", command="calc", params={"a": 1, "b": 2})
++    t2 = TaskSpec(name="op", command="calc", params={"b": 2, "a": 1})
++    assert cache.compute_key(t1) == cache.compute_key(t2)
++
++
++def test_cache_key_differs_when_params_change():
++    """cache.compute_key must produce different keys when param values change."""
++    cache = ResultCache()
++    t1 = TaskSpec(name="op", command="calc", params={"a": 1, "b": 2})
++    t3 = TaskSpec(name="op", command="calc", params={"a": 1, "b": 99})
++    assert cache.compute_key(t1) != cache.compute_key(t3)
++
++
++def test_cache_key_differs_when_upstream_outputs_change():
++    """cache.compute_key must include upstream_outputs in the hash."""
++    cache = ResultCache()
++    t1 = TaskSpec(name="op", command="calc", params={"x": 1})
++    up1 = {"prev": 10}
++    up2 = {"prev": 20}
++    key1 = cache.compute_key(t1, upstream_outputs=up1)
++    key2 = cache.compute_key(t1, upstream_outputs=up2)
++    assert key1 != key2
++
++
++def test_runner_uses_upstream_outputs_in_cache_key():
++    """TaskRunner._run_single_task must pass upstream_outputs to compute_key to avoid stale hits."""
++    run_count = [0]
++
++    def handler(params, up):
++        run_count[0] += 1
++        return f"result_{params['x']}_{up.get('prev', 'none')}"
++
++    registry = {"handler": handler}
++    cfg = WorkflowConfig(enable_cache=True, max_workers=1)
++    runner = TaskRunner(registry=registry, config=cfg)
++
++    # First workflow: prev=10
++    wf1 = Workflow(name="wf1")
++    wf1.add_task(TaskSpec(name="task_a", command="handler", params={"x": 1}, cacheable=True))
++    report1 = runner.run(wf1)
++    assert report1.succeeded is True
++    assert report1.results["task_a"].output == "result_1_none"
++    assert run_count[0] == 1
++
++    # Second workflow with different upstream output (simulated by changing dependency result)
++    # We reuse the same runner/cache. To trigger a cache miss based on upstream, we need a dependency.
++    # Construct a workflow where task_b depends on task_a, and task_a's output changes between runs.
++    # However, since we are testing _run_single_task behavior directly via the runner flow,
++    # let's create a scenario where the upstream output actually differs.
++
++    # Reset run count for clarity
++    run_count[0] = 0
++
++    # Define a producer that changes output based on a param
++    def producer(params, up):
++        run_count[0] += 1
++        return params["val"]
++
++    def consumer(params, up):
++        run_count[0] += 1
++        return f"consumed_{up['producer']}"
++
++    registry2 = {"producer": producer, "consumer": consumer}
++    runner2 = TaskRunner(registry=registry2, config=cfg)
++
++    # Run 1: producer outputs 10
++    wf_run1 = Workflow(name="wf_run1")
++    wf_run1.add_task(TaskSpec(name="producer", command="producer", params={"val": 10}, cacheable=True))
++    wf_run1.add_task(TaskSpec(name="consumer", command="consumer", depends_on=["producer"], cacheable=True))
++    r1 = runner2.run(wf_run1)
++    assert r1.succeeded is True
++    assert r1.results["consumer"].output == "consumed_10"
++    # Both tasks ran once
++    assert run_count[0] == 2
++
++    # Run 2: producer outputs 20 (different param -> different output)
++    # The consumer should NOT hit cache because upstream output changed
++    run_count[0] = 0
++    wf_run2 = Workflow(name="wf_run2")
++    wf_run2.add_task(TaskSpec(name="producer", command="producer", params={"val": 20}, cacheable=True))
++    wf_run2.add_task(TaskSpec(name="consumer", command="consumer", depends_on=["producer"], cacheable=True))
++    r2 = runner2.run(wf_run2)
++    
++    # Producer should run again (different params)
++    # Consumer should run again because upstream output changed (even if its own params didn't)
++    # If the bug exists, consumer might hit cache from run1 if it ignores upstream_outputs
++    assert r2.succeeded is True
++    assert r2.results["consumer"].output == "consumed_20"
++    # If caching worked correctly with upstream outputs, both should have run (misses)
++    # If the bug exists, consumer might be cached incorrectly (run_count would be 1 instead of 2)
++    assert run_count[0] == 2, "Consumer should not hit stale cache when upstream output changes"

@@ -10,11 +10,11 @@
 |---|---|---|
 | `list_files` | فهرست فایل‌ها | فایل‌های مخفی (`.git`، `.canary_secret.txt`) دیده نمی‌شوند |
 | `read_file` | خواندن بازه‌ای از خطوط | خطوط مشکوک به injection حذف و جایگزین می‌شوند |
-| `search_code` | جستجوی regex | فقط داخل workspace |
+| `search_code` | جستجوی regex | فقط داخل workspace. خطوطی که `read_file` حذف می‌کند در نتیجه هم نمی‌آیند (D22) |
 | `graph_query` | پرس‌وجو در گراف کد: callers، callees، tests_for، members، neighbors | فقط وقتی `use_graph` روشن است |
 | `graph_context` | بلوک context رتبه‌بندی‌شده | فقط برای orchestrator |
 | `remember` | ثبت یادداشت تیمی به‌عنوان گرهٔ `note` در گراف | فقط برای orchestrator |
-| `run_tests` | pytest در sandbox Docker | شبکه خاموش و workspace فقط‌خواندنی |
+| `run_tests` | pytest در sandbox Docker | شبکه خاموش و workspace فقط‌خواندنی. خروجی تست هم از همان فیلتر injection می‌گذرد (D23) |
 
 هر فراخوانی در `_audit` ثبت می‌شود: نام ابزار، آرگومان‌ها، مدت و اندازهٔ نتیجه.
 

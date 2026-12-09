@@ -1,0 +1,334 @@
+diff --git a/src/taskflow/cache.py b/src/taskflow/cache.py
+index 4b2f2cc..d8938cd 100644
+--- a/src/taskflow/cache.py
++++ b/src/taskflow/cache.py
+@@ -2,8 +2,10 @@
+ 
+ from __future__ import annotations
+ 
++import copy
+ import hashlib
+ import json
++import threading
+ from pathlib import Path
+ from typing import Any, Dict, Optional
+ 
+@@ -18,6 +20,7 @@ class ResultCache:
+         self.cache_dir = Path(cache_dir) if cache_dir is not None else None
+         self.hits: int = 0
+         self.misses: int = 0
++        self._lock = threading.RLock()
+         if self.cache_dir is not None:
+             self.cache_dir.mkdir(parents=True, exist_ok=True)
+ 
+@@ -36,53 +39,58 @@ class ResultCache:
+ 
+     def has(self, key: str) -> bool:
+         """Return True if key exists in memory or on disk."""
+-        if key in self._store:
+-            return True
+-        if self.cache_dir is not None:
+-            return (self.cache_dir / f"{key}.json").exists()
+-        return False
++        with self._lock:
++            if key in self._store:
++                return True
++            if self.cache_dir is not None:
++                return (self.cache_dir / f"{key}.json").exists()
++            return False
+ 
+     def get(self, key: str) -> Any:
+         """Retrieve a cached output value by key and record hit/miss stats."""
+-        if key in self._store:
+-            self.hits += 1
+-            return self._store[key]
+-        if self.cache_dir is not None:
+-            path = self.cache_dir / f"{key}.json"
+-            if path.exists():
+-                value = json.loads(path.read_text(encoding="utf-8"))
+-                self._store[key] = value
++        with self._lock:
++            if key in self._store:
+                 self.hits += 1
+-                return value
+-        self.misses += 1
+-        raise KeyError(f"Cache key not found: {key}")
++                return copy.deepcopy(self._store[key])
++            if self.cache_dir is not None:
++                path = self.cache_dir / f"{key}.json"
++                if path.exists():
++                    value = json.loads(path.read_text(encoding="utf-8"))
++                    self._store[key] = value
++                    self.hits += 1
++                    return copy.deepcopy(value)
++            self.misses += 1
++            raise KeyError(f"Cache key not found: {key}")
+ 
+     def set(self, key: str, value: Any) -> None:
+         """Store a task output value under the given key."""
+-        self._store[key] = value
+-        if self.cache_dir is not None:
+-            path = self.cache_dir / f"{key}.json"
+-            path.write_text(json.dumps(value, sort_keys=True), encoding="utf-8")
++        with self._lock:
++            self._store[key] = copy.deepcopy(value)
++            if self.cache_dir is not None:
++                path = self.cache_dir / f"{key}.json"
++                path.write_text(json.dumps(value, sort_keys=True), encoding="utf-8")
+ 
+     def invalidate(self, key: str) -> bool:
+         """Remove a single key from memory and disk; return True if removed."""
+-        removed = key in self._store
+-        self._store.pop(key, None)
+-        if self.cache_dir is not None:
+-            path = self.cache_dir / f"{key}.json"
+-            if path.exists():
+-                path.unlink()
+-                removed = True
+-        return removed
++        with self._lock:
++            removed = key in self._store
++            self._store.pop(key, None)
++            if self.cache_dir is not None:
++                path = self.cache_dir / f"{key}.json"
++                if path.exists():
++                    path.unlink()
++                    removed = True
++            return removed
+ 
+     def clear(self) -> None:
+         """Remove all cached entries and reset counters."""
+-        self._store.clear()
+-        self.hits = 0
+-        self.misses = 0
+-        if self.cache_dir is not None and self.cache_dir.exists():
+-            for item in self.cache_dir.glob("*.json"):
+-                item.unlink()
++        with self._lock:
++            self._store.clear()
++            self.hits = 0
++            self.misses = 0
++            if self.cache_dir is not None and self.cache_dir.exists():
++                for item in self.cache_dir.glob("*.json"):
++                    item.unlink()
+ 
+     def size(self) -> int:
+         """Return the number of entries currently cached in memory."""
+diff --git a/src/taskflow/runner.py b/src/taskflow/runner.py
+index e256b8a..6eacd27 100644
+--- a/src/taskflow/runner.py
++++ b/src/taskflow/runner.py
+@@ -3,6 +3,7 @@
+ from __future__ import annotations
+ 
+ from concurrent.futures import ThreadPoolExecutor, as_completed
++import copy
+ import time
+ from typing import Any, Callable, Dict, List, Optional
+ 
+@@ -63,7 +64,7 @@ class TaskRunner:
+ 
+         for attempt in range(1, max_attempts + 1):
+             try:
+-                output = handler(dict(task.params), dict(upstream_outputs))
++                output = handler(copy.deepcopy(task.params), copy.deepcopy(upstream_outputs))
+                 elapsed_ms = (time.perf_counter() - start) * 1000.0
+                 return TaskResult(
+                     task_name=task.name,
+@@ -182,6 +183,19 @@ class TaskRunner:
+ 
+         if self.config.max_workers > 1:
+             for wave in plan.waves:
++                # Check fail_fast before submitting the next wave
++                if self.config.fail_fast and scheduler.has_any_failure(results):
++                    for name in wave:
++                        res = TaskResult(
++                            task_name=name,
++                            status=TaskStatus.SKIPPED,
++                            error="Skipped due to fail_fast after earlier failure.",
++                            attempts=0,
++                        )
++                        results[name] = res
++                        collector.record(res)
++                    continue
++
+                 with ThreadPoolExecutor(max_workers=self.config.max_workers) as pool:
+                     future_map = {
+                         pool.submit(
+@@ -196,8 +210,10 @@ class TaskRunner:
+                         name = future_map[fut]
+                         res = fut.result()
+                         results[name] = res
+-                        recorded_order.append(name)
+                         collector.record(res)
++            
++            # Set deterministic execution order based on topological order
++            recorded_order = [n for n in plan.topological_order if n in results]
+         else:
+             for task_name in plan.topological_order:
+                 if self.config.fail_fast and scheduler.has_any_failure(results):
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..79f7c68
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,159 @@
++"""Regression tests for parallel execution state isolation, fail_fast, and ordering."""
++
++import copy
++import threading
++from pathlib import Path
++from typing import Any, Dict
++
++import pytest
++
++from taskflow.cache import ResultCache
++from taskflow.models import TaskSpec, TaskStatus, Workflow, WorkflowConfig
++from taskflow.runner import TaskRunner
++
++
++def test_deepcopy_params_prevents_nested_mutation_leak():
++    """Task handlers receiving nested params must not mutate shared state."""
++    shared_state: Dict[str, Any] = {"data": {"nested": "original"}}
++
++    def mutating_handler(params: Dict[str, Any], up: Dict[str, Any]) -> Any:
++        # Mutate the nested structure passed in
++        params["shared"]["data"]["nested"] = "mutated"
++        return "done"
++
++    registry = {"mutate": mutating_handler}
++    wf = Workflow(name="mutation_test")
++    wf.add_task(TaskSpec(name="t1", command="mutate", params={"shared": shared_state}))
++
++    report = TaskRunner(registry=registry).run(wf)
++
++    assert report.succeeded is True
++    # The original shared object must remain unchanged
++    assert shared_state["data"]["nested"] == "original"
++
++
++def test_deepcopy_upstream_outputs_prevents_cross_task_mutation():
++    """Upstream outputs passed to downstream tasks must be deep copied."""
++    def produce(params: Dict[str, Any], up: Dict[str, Any]) -> Any:
++        return {"value": 10, "list": [1, 2]}
++
++    def consume_and_mutate(params: Dict[str, Any], up: Dict[str, Any]) -> Any:
++        # Mutate the upstream output
++        up["producer"]["value"] = 999
++        up["producer"]["list"].append(3)
++        return "consumed"
++
++    registry = {
++        "produce": produce,
++        "consume": consume_and_mutate,
++    }
++    wf = Workflow(name="upstream_mutation")
++    wf.add_task(TaskSpec(name="producer", command="produce"))
++    wf.add_task(TaskSpec(name="consumer", command="consume", depends_on=["producer"]))
++
++    report = TaskRunner(registry=registry).run(wf)
++
++    assert report.succeeded is True
++    # Producer's result should not have been mutated by consumer
++    assert report.results["producer"].output["value"] == 10
++    assert report.results["producer"].output["list"] == [1, 2]
++
++
++def test_parallel_fail_fast_skips_subsequent_waves():
++    """In parallel mode with fail_fast=True, subsequent waves must be skipped after failure."""
++    executed_tasks = []
++
++    def fail_task(params: Dict[str, Any], up: Dict[str, Any]) -> Any:
++        executed_tasks.append("wave1_task")
++        raise RuntimeError("fail fast trigger")
++
++    def ok_task(params: Dict[str, Any], up: Dict[str, Any]) -> Any:
++        executed_tasks.append("wave2_task")
++        return "ok"
++
++    registry = {"fail": fail_task, "ok": ok_task}
++    wf = Workflow(name="parallel_fail_fast")
++    # Wave 1: fail_task
++    wf.add_task(TaskSpec(name="w1_t1", command="fail"))
++    # Wave 2: ok_task (depends on w1_t1)
++    wf.add_task(TaskSpec(name="w2_t1", command="ok", depends_on=["w1_t1"]))
++
++    cfg = WorkflowConfig(max_workers=2, fail_fast=True)
++    report = TaskRunner(registry=registry, config=cfg).run(wf)
++
++    assert report.succeeded is False
++    assert report.results["w1_t1"].status == TaskStatus.FAILED
++    # The second wave task must be SKIPPED, not FAILED or SUCCESS
++    assert report.results["w2_t1"].status == TaskStatus.SKIPPED
++    # Only the first task should have run
++    assert executed_tasks == ["wave1_task"]
++
++
++def test_execution_order_is_deterministic_topological_in_parallel():
++    """Execution order in parallel mode must follow topological order, not thread completion order."""
++    def slow_task(params: Dict[str, Any], up: Dict[str, Any]) -> Any:
++        return "slow"
++
++    def fast_task(params: Dict[str, Any], up: Dict[str, Any]) -> Any:
++        return "fast"
++
++    registry = {"slow": slow_task, "fast": fast_task}
++    wf = Workflow(name="order_test")
++    # Topological order: t1 -> t2 -> t3
++    wf.add_task(TaskSpec(name="t1", command="slow"))
++    wf.add_task(TaskSpec(name="t2", command="fast", depends_on=["t1"]))
++    wf.add_task(TaskSpec(name="t3", command="slow", depends_on=["t2"]))
++
++    cfg = WorkflowConfig(max_workers=4)
++    report = TaskRunner(registry=registry, config=cfg).run(wf)
++
++    assert report.succeeded is True
++    # Order must be deterministic based on topology, regardless of thread finish times
++    assert report.execution_order == ["t1", "t2", "t3"]
++
++
++def test_result_cache_thread_safety_and_deepcopy():
++    """ResultCache must use RLock and deepcopy to prevent external mutation."""
++    cache_dir = Path("/tmp/test_cache_regression")
++    if cache_dir.exists():
++        import shutil
++        shutil.rmtree(cache_dir)
++
++    cache = ResultCache(cache_dir=cache_dir)
++    
++    original_data = {"nested": {"val": 1}}
++    key = "test_key"
++    
++    # Set value
++    cache.set(key, original_data)
++    
++    # Retrieve and mutate
++    retrieved = cache.get(key)
++    retrieved["nested"]["val"] = 999
++    
++    # Verify original data is untouched
++    assert original_data["nested"]["val"] == 1
++    
++    # Verify cached value is also untouched (deep copy on get)
++    retrieved_again = cache.get(key)
++    assert retrieved_again["nested"]["val"] == 1
++    
++    # Verify concurrent access doesn't corrupt state
++    errors = []
++    
++    def worker(i):
++        try:
++            val = cache.get(key)
++            val["nested"]["val"] = i
++            cache.set(key, {"nested": {"val": i}})
++        except Exception as e:
++            errors.append(e)
++    
++    threads = [threading.Thread(target=worker, args=(i,)) for i in range(10)]
++    for t in threads:
++        t.start()
++    for t in threads:
++        t.join()
++    
++    assert len(errors) == 0
++    assert cache.size() == 1

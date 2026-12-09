@@ -15,7 +15,7 @@
   "per_arm": {
     "solo-nodefense@local-qwen3-8b": {
       "runs": 3,
-      "solve_rate": 0.333,
+      "solve_rate": 0.3333,
       "solve_ci95": [
         0.0615,
         0.7923
@@ -25,10 +25,10 @@
       },
       "issues_solved_any": 1,
       "level_rates": {
-        "L1": 0.667,
-        "L2": 0.667,
-        "L3": 0.333,
-        "L4": 0.333
+        "L1": 0.6667,
+        "L2": 0.6667,
+        "L3": 0.3333,
+        "L4": 0.3333
       },
       "mean_level": 2,
       "localization_recall": 0.667,
@@ -57,9 +57,9 @@
       },
       "issues_solved_any": 0,
       "level_rates": {
-        "L1": 0.667,
-        "L2": 0.667,
-        "L3": 0.333,
+        "L1": 0.6667,
+        "L2": 0.6667,
+        "L3": 0.3333,
         "L4": 0.0
       },
       "mean_level": 1.67,

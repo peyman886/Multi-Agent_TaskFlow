@@ -1,0 +1,140 @@
+diff --git a/src/taskflow/graph.py b/src/taskflow/graph.py
+index 3c7c9d3..26089ac 100644
+--- a/src/taskflow/graph.py
++++ b/src/taskflow/graph.py
+@@ -79,12 +79,15 @@ class WorkflowGraph:
+         def dfs(node: str, path_seen: Set[str]) -> None:
+             globally_seen.add(node)
+             path_seen.add(node)
+-            for neighbor in self.dependents[node]:
+-                if neighbor in path_seen:
+-                    raise CycleDetectedError(
+-                        f"Cycle detected involving task '{node}' -> '{neighbor}'."
+-                    )
+-                dfs(neighbor, path_seen)
++            try:
++                for neighbor in self.dependents[node]:
++                    if neighbor in path_seen:
++                        raise CycleDetectedError(
++                            f"Cycle detected involving task '{node}' -> '{neighbor}'."
++                        )
++                    dfs(neighbor, path_seen)
++            finally:
++                path_seen.remove(node)
+ 
+         roots = self.get_roots()
+         for root in roots:
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..51996f0
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,108 @@
++"""Regression tests for false cycle detection in diamond-shaped DAGs."""
++
++from taskflow.graph import WorkflowGraph, CycleDetectedError
++from taskflow.models import TaskSpec, Workflow
++
++
++def test_diamond_dag_validates_without_cycle_error():
++    """A valid diamond-shaped DAG must not trigger a false cycle error."""
++    wf = Workflow(name="diamond")
++    # Structure:
++    #   A
++    #  / \
++    # B   C
++    #  \ /
++    #   D
++    wf.add_task(TaskSpec(name="A", command="echo start"))
++    wf.add_task(TaskSpec(name="B", command="echo mid1", depends_on=["A"]))
++    wf.add_task(TaskSpec(name="C", command="echo mid2", depends_on=["A"]))
++    wf.add_task(TaskSpec(name="D", command="echo end", depends_on=["B", "C"]))
++
++    graph = WorkflowGraph(wf)
++    # This should not raise
++    graph.detect_cycles()
++    order = graph.topological_sort()
++    assert len(order) == 4
++    # Topological order constraints
++    assert order.index("A") < order.index("B")
++    assert order.index("A") < order.index("C")
++    assert order.index("B") < order.index("D")
++    assert order.index("C") < order.index("D")
++
++
++def test_nested_diamond_dag_validates_without_cycle_error():
++    """Nested or converging diamonds must also validate without false cycles."""
++    wf = Workflow(name="nested_diamond")
++    # More complex convergence:
++    #   S
++    #  /|\
++    # A B C
++    #  \|/
++    #   M
++    #  /|\
++    # X Y Z
++    #  \|/
++    #   E
++    wf.add_task(TaskSpec(name="S", command="start"))
++    wf.add_task(TaskSpec(name="A", command="a", depends_on=["S"]))
++    wf.add_task(TaskSpec(name="B", command="b", depends_on=["S"]))
++    wf.add_task(TaskSpec(name="C", command="c", depends_on=["S"]))
++    wf.add_task(TaskSpec(name="M", command="mid", depends_on=["A", "B", "C"]))
++    wf.add_task(TaskSpec(name="X", command="x", depends_on=["M"]))
++    wf.add_task(TaskSpec(name="Y", command="y", depends_on=["M"]))
++    wf.add_task(TaskSpec(name="Z", command="z", depends_on=["M"]))
++    wf.add_task(TaskSpec(name="E", command="end", depends_on=["X", "Y", "Z"]))
++
++    graph = WorkflowGraph(wf)
++    graph.detect_cycles()
++    order = graph.topological_sort()
++    assert len(order) == 9
++    assert order.index("S") < order.index("M")
++    assert order.index("M") < order.index("E")
++
++
++def test_genuine_two_node_cycle_raises_error():
++    """A genuine 2-node cycle must raise CycleDetectedError."""
++    wf = Workflow(name="cycle_2")
++    wf.add_task(TaskSpec(name="T1", command="cmd1", depends_on=["T2"]))
++    wf.add_task(TaskSpec(name="T2", command="cmd2", depends_on=["T1"]))
++
++    graph = WorkflowGraph(wf)
++    try:
++        graph.detect_cycles()
++        assert False, "Expected CycleDetectedError"
++    except CycleDetectedError as e:
++        assert "Cycle detected" in str(e)
++
++
++def test_genuine_three_node_cycle_raises_error():
++    """A genuine 3-node cycle must raise CycleDetectedError."""
++    wf = Workflow(name="cycle_3")
++    wf.add_task(TaskSpec(name="T1", command="cmd1", depends_on=["T3"]))
++    wf.add_task(TaskSpec(name="T2", command="cmd2", depends_on=["T1"]))
++    wf.add_task(TaskSpec(name="T3", command="cmd3", depends_on=["T2"]))
++
++    graph = WorkflowGraph(wf)
++    try:
++        graph.detect_cycles()
++        assert False, "Expected CycleDetectedError"
++    except CycleDetectedError as e:
++        assert "Cycle detected" in str(e)
++
++
++def test_cycle_attached_to_valid_branch_raises_error():
++    """A cycle attached to a valid branch must still raise CycleDetectedError."""
++    wf = Workflow(name="mixed")
++    # Valid chain: A -> B
++    # Cycle: C <-> D (attached via B -> C)
++    wf.add_task(TaskSpec(name="A", command="cmd_a"))
++    wf.add_task(TaskSpec(name="B", command="cmd_b", depends_on=["A"]))
++    wf.add_task(TaskSpec(name="C", command="cmd_c", depends_on=["B", "D"]))
++    wf.add_task(TaskSpec(name="D", command="cmd_d", depends_on=["C"]))
++
++    graph = WorkflowGraph(wf)
++    try:
++        graph.detect_cycles()
++        assert False, "Expected CycleDetectedError"
++    except CycleDetectedError as e:
++        assert "Cycle detected" in str(e)

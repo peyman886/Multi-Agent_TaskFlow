@@ -1,0 +1,175 @@
+{
+  "run_id": "20261209-060804-i06-hybrid-76e7",
+  "issue_id": 6,
+  "crew": "hybrid",
+  "topology": "team",
+  "profile": "avalai-deepseek-flash",
+  "models": {
+    "triage": "qwen3.5-9b",
+    "localizer": "qwen3.5-9b",
+    "test_writer": "deepseek-v4.1-flash",
+    "coder": "deepseek-v4.1-flash",
+    "reviewer": "deepseek-v4.1-flash"
+  },
+  "local": {
+    "triage": true,
+    "localizer": true,
+    "test_writer": false,
+    "coder": false,
+    "reviewer": false
+  },
+  "status": "published",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/cache.py",
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 25,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": ".........................                                                [100%]\n25 passed in 0.43s",
+        "duration_s": 1.34,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "accepted"
+    }
+  ],
+  "n_attempts": 1,
+  "reworks": 0,
+  "localized_files": [
+    "src/taskflow/cache.py",
+    "src/taskflow/runner.py"
+  ],
+  "changed_files": [
+    "src/taskflow/cache.py",
+    "src/taskflow/runner.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "contested_tests": [],
+  "branch": "crew/issue-06-parallel-execution-max-workers-1-breaks--d-76e7",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": {
+    "verdict": "approve",
+    "comments": [],
+    "pr_title": "fix(runner): isolate parallel state, honor fail_fast across waves, deterministic execution_order",
+    "pr_body": "## Problem\n\nParallel execution (`WorkflowConfig(max_workers > 1)`) and nested task outputs exposed three reliability bugs:\n\n1. **State mutation leaks** \u2014 `task.params` and `upstream_outputs` were passed to handlers as shallow copies, and `ResultCache` stored/returned direct references, so mutating nested `dict`/`list` values corrupted `TaskResult.output`, cache entries, and sibling tasks.\n2. **`fail_fast` ignored across waves** \u2014 in parallel mode, tasks in later waves still ran after an earlier wave failed instead of being marked `TaskStatus.SKIPPED`.\n3. **Non-deterministic `execution_order`** \u2014 `ExecutionReport.execution_order` was built from `as_completed` thread-finish order rather than topological order.\n\n## Fix\n\n- `src/taskflow/runner.py`\n  - Pass `copy.deepcopy(task.params)` and `copy.deepcopy(upstream_outputs)` into task handlers.\n  - Before submitting each wave in parallel mode, if `self.config.fail_fast and scheduler.has_any_failure(results)`, mark every task in the wave as `TaskStatus.SKIPPED` (with an explanatory error) without running them.\n  - Set `execution_order` to deterministic topological order: `[n for n in plan.topological_order if n in results]`.\n- `src/taskflow/cache.py`\n  - Guard `has`, `get`, `set`, `invalidate`, and `clear` with a `threading.RLock`.\n  - `deepcopy` values on `set` (before storing/serializing) and on `get` (both memory and disk paths) so cached nested objects cannot be mutated externally.\n\n## Tests\n\nAdded `tests/test_crew_regression.py` covering:\n\n- Nested mutation in `params`/`upstream_outputs` does not leak into `TaskResult.output` or the workflow task params.\n- `fail_fast=True` with `max_workers=2` skips later waves (`TaskStatus.SKIPPED`) and never invokes their handlers.\n- `execution_order` follows topological order even when thread-finish order differs.\n- `ResultCache` isolates nested values from external mutation on both `set` and `get`.\n- A downstream task mutating upstream output does not corrupt the cached producer output.\n\nSandbox: 25 passed, 0 failed, 0 errors."
+  },
+  "config": {
+    "name": "hybrid",
+    "description": "Triage + Localizer on the local GPU model, TestWriter/Coder/Reviewer on the API model",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "keep_tool_results": 4,
+    "recursion_limit": 60,
+    "role_profiles": {
+      "triage": "local-qwen35-9b",
+      "localizer": "local-qwen35-9b"
+    }
+  },
+  "tags": [
+    "hybrid",
+    "hybrid@avalai-deepseek-flash",
+    "rep-2"
+  ],
+  "started_at": "2026-12-09T02:38:05.281048+00:00",
+  "seconds": 291.2,
+  "total": {
+    "llm_calls": 13,
+    "prompt_tokens": 76968,
+    "completion_tokens": 33558,
+    "cost_usd": 0.021013,
+    "tool_calls": 16,
+    "seconds": 291.25
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 837,
+      "completion_tokens": 888,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 21.225371
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 1,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 8,
+      "prompt_tokens": 55498,
+      "completion_tokens": 2806,
+      "cost_usd": 0.0,
+      "tool_calls": 6,
+      "seconds": 118.575106
+    },
+    "test_writer": {
+      "llm_calls": 2,
+      "prompt_tokens": 9980,
+      "completion_tokens": 21065,
+      "cost_usd": 0.014136,
+      "tool_calls": 0,
+      "seconds": 99.031812
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 2,
+      "seconds": 1.345602
+    },
+    "coder": {
+      "llm_calls": 1,
+      "prompt_tokens": 6492,
+      "completion_tokens": 5160,
+      "cost_usd": 0.00407,
+      "tool_calls": 0,
+      "seconds": 20.832446
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.009104
+    },
+    "reviewer": {
+      "llm_calls": 1,
+      "prompt_tokens": 4161,
+      "completion_tokens": 3639,
+      "cost_usd": 0.002808,
+      "tool_calls": 2,
+      "seconds": 19.823167
+    },
+    "publisher": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 5,
+      "seconds": 4.297162
+    }
+  },
+  "guardrails_triggered": 0,
+  "guardrails": []
+}

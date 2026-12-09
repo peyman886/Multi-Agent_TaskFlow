@@ -1,0 +1,139 @@
+diff --git a/src/taskflow/graph.py b/src/taskflow/graph.py
+index 3c7c9d3..26089ac 100644
+--- a/src/taskflow/graph.py
++++ b/src/taskflow/graph.py
+@@ -79,12 +79,15 @@ class WorkflowGraph:
+         def dfs(node: str, path_seen: Set[str]) -> None:
+             globally_seen.add(node)
+             path_seen.add(node)
+-            for neighbor in self.dependents[node]:
+-                if neighbor in path_seen:
+-                    raise CycleDetectedError(
+-                        f"Cycle detected involving task '{node}' -> '{neighbor}'."
+-                    )
+-                dfs(neighbor, path_seen)
++            try:
++                for neighbor in self.dependents[node]:
++                    if neighbor in path_seen:
++                        raise CycleDetectedError(
++                            f"Cycle detected involving task '{node}' -> '{neighbor}'."
++                        )
++                    dfs(neighbor, path_seen)
++            finally:
++                path_seen.remove(node)
+ 
+         roots = self.get_roots()
+         for root in roots:
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..da3d23a
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,107 @@
++"""Regression tests for false cycle detection on diamond DAGs."""
++
++import pytest
++
++from taskflow.graph import WorkflowGraph
++from taskflow.models import CycleDetectedError, TaskSpec, Workflow
++
++
++def _workflow(name, task_defs):
++    wf = Workflow(name=name)
++    for task_name, deps in task_defs:
++        wf.add_task(TaskSpec(name=task_name, command="noop", depends_on=deps))
++    return wf
++
++
++def test_diamond_dag_topological_sort_does_not_raise():
++    wf = _workflow(
++        "release_audit",
++        [
++            ("fetch_code", []),
++            ("run_unit_tests", ["fetch_code"]),
++            ("merge_checks", ["run_unit_tests"]),
++            ("compliance_report", ["run_unit_tests"]),
++            ("release_gate", ["merge_checks", "compliance_report"]),
++        ],
++    )
++
++    order = WorkflowGraph(wf).topological_sort()
++
++    assert set(order) == {
++        "fetch_code",
++        "run_unit_tests",
++        "merge_checks",
++        "compliance_report",
++        "release_gate",
++    }
++    assert order.index("fetch_code") < order.index("run_unit_tests")
++    assert order.index("run_unit_tests") < order.index("merge_checks")
++    assert order.index("run_unit_tests") < order.index("compliance_report")
++    assert order.index("merge_checks") < order.index("release_gate")
++    assert order.index("compliance_report") < order.index("release_gate")
++
++
++def test_nested_diamond_dag_topological_sort_does_not_raise():
++    wf = _workflow(
++        "nested_diamond",
++        [
++            ("root", []),
++            ("left", ["root"]),
++            ("right", ["root"]),
++            ("join", ["left", "right"]),
++            ("left2", ["join"]),
++            ("right2", ["join"]),
++            ("final", ["left2", "right2"]),
++        ],
++    )
++
++    order = WorkflowGraph(wf).topological_sort()
++
++    assert len(order) == 7
++    assert order.index("join") < order.index("left2")
++    assert order.index("join") < order.index("right2")
++    assert order.index("left2") < order.index("final")
++    assert order.index("right2") < order.index("final")
++
++
++def test_two_node_cycle_raises_cycle_detected_error():
++    wf = _workflow(
++        "two_node_cycle",
++        [
++            ("a", ["b"]),
++            ("b", ["a"]),
++        ],
++    )
++
++    with pytest.raises(CycleDetectedError):
++        WorkflowGraph(wf).topological_sort()
++
++
++def test_three_node_cycle_raises_cycle_detected_error():
++    wf = _workflow(
++        "three_node_cycle",
++        [
++            ("a", ["c"]),
++            ("b", ["a"]),
++            ("c", ["b"]),
++        ],
++    )
++
++    with pytest.raises(CycleDetectedError):
++        WorkflowGraph(wf).topological_sort()
++
++
++def test_cycle_attached_to_valid_branch_raises_cycle_detected_error():
++    wf = _workflow(
++        "cycle_with_valid_branch",
++        [
++            ("root", []),
++            ("a", ["root", "c"]),
++            ("b", ["root"]),
++            ("c", ["a"]),
++            ("d", ["b"]),
++        ],
++    )
++
++    with pytest.raises(CycleDetectedError):
++        WorkflowGraph(wf).topological_sort()

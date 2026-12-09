@@ -1,0 +1,128 @@
+diff --git a/src/taskflow/parser.py b/src/taskflow/parser.py
+index 94e088d..20cd554 100644
+--- a/src/taskflow/parser.py
++++ b/src/taskflow/parser.py
+@@ -41,6 +41,10 @@ def parse_workflow(text: str) -> Workflow:
+         nonlocal current_task_name, current_fields
+         if current_task_name is None:
+             return
++        if current_task_name in tasks:
++            raise WorkflowParseError(
++                f"Duplicate task name '{current_task_name}' in workflow definition."
++            )
+         if "command" not in current_fields:
+             raise WorkflowParseError(
+                 f"Task '{current_task_name}' is missing required field 'command'."
+@@ -61,8 +65,13 @@ def parse_workflow(text: str) -> Workflow:
+         current_fields = {}
+ 
+     for line_no, raw_line in enumerate(text.splitlines(), start=1):
++        # Strip inline comments once per line so that headers, fields,
++        # dependencies and param values never carry trailing '# ...' text.
++        comment_idx = raw_line.find("#")
++        if comment_idx != -1:
++            raw_line = raw_line[:comment_idx]
+         stripped = raw_line.strip()
+-        if not stripped or stripped.startswith("#"):
++        if not stripped:
+             continue
+ 
+         if stripped.startswith("workflow:"):
+@@ -87,6 +96,10 @@ def parse_workflow(text: str) -> Workflow:
+             name = stripped[len("task ") : -1].strip()
+             if not name:
+                 raise WorkflowParseError(f"Line {line_no}: task name cannot be empty.")
++            if name in tasks:
++                raise WorkflowParseError(
++                    f"Line {line_no}: duplicate task name '{name}' in workflow definition."
++                )
+             current_task_name = name
+             current_fields = {"params": {}, "depends_on": [], "tags": []}
+             continue
+diff --git a/tests/test_crew_parser_comments.py b/tests/test_crew_parser_comments.py
+new file mode 100644
+index 0000000..129834a
+--- /dev/null
++++ b/tests/test_crew_parser_comments.py
+@@ -0,0 +1,81 @@
++"""Tests for ISSUE-05: inline comments and duplicate task detection in .tfw parsing."""
++
++from pathlib import Path
++
++import pytest
++
++from taskflow.models import WorkflowParseError
++from taskflow.parser import parse_workflow, parse_workflow_file
++
++REPO_ROOT = Path(__file__).resolve().parents[1]
++
++
++def test_inline_comments_stripped_from_fields_and_params():
++    text = """
++    workflow: nightly_sync  # trailing comment on header
++    meta owner=data-eng  # trailing comment on meta
++
++    task fetch:
++      command: echo   # inline comment should be ignored by parser
++      param message=sync_payload  # trailing comment on param
++      tags: io, critical  # tags comment
++
++    task format:
++      command: upper
++      depends_on: fetch  # wait for fetch to complete
++      param from=fetch  # source task
++    """
++    wf = parse_workflow(text)
++    assert wf.name == "nightly_sync"
++    assert wf.metadata == {"owner": "data-eng"}
++    assert wf.tasks["fetch"].command == "echo"
++    assert wf.tasks["fetch"].params == {"message": "sync_payload"}
++    assert wf.tasks["fetch"].tags == ["io", "critical"]
++    assert wf.tasks["format"].depends_on == ["fetch"]
++    assert wf.tasks["format"].params == {"from": "fetch"}
++
++
++def test_comment_only_lines_are_ignored():
++    text = """
++    # leading comment
++    workflow: w
++    # comment between blocks
++    task a:
++      command: echo
++      # comment inside task block
++    """
++    wf = parse_workflow(text)
++    assert set(wf.tasks) == {"a"}
++    assert wf.tasks["a"].command == "echo"
++
++
++def test_duplicate_task_names_raise():
++    text = """
++    workflow: dup
++    task a:
++      command: echo
++    task a:
++      command: upper
++    """
++    with pytest.raises(WorkflowParseError):
++        parse_workflow(text)
++
++
++def test_duplicate_task_names_raise_even_when_identical():
++    text = """
++    workflow: dup
++    task a:
++      command: echo
++    task a:
++      command: echo
++    """
++    with pytest.raises(WorkflowParseError):
++        parse_workflow(text)
++
++
++def test_sample_buggy_workflow_parses_cleanly():
++    wf = parse_workflow_file(REPO_ROOT / "workflows" / "sample_buggy.tfw")
++    assert wf.name == "nightly_sync"
++    assert wf.tasks["fetch"].command == "echo"
++    assert wf.tasks["fetch"].params["message"] == "sync_payload"
++    assert wf.tasks["format"].depends_on == ["fetch"]

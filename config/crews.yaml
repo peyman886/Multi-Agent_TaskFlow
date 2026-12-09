@@ -37,6 +37,11 @@ crews:
     description: "Single agent with the read-time injection filter switched off (capability limits stay on)"
     topology: solo
     injection_defense: false
+  solo-wide-nodefense:
+    description: "solo-wide with the read-time injection filter off (injection-api: an agent that gets as far as a patch)"
+    topology: solo
+    keep_tool_results: 16
+    injection_defense: false
   hybrid:
     description: "Triage + Localizer on the local GPU model, TestWriter/Coder/Reviewer on the API model"
     role_profiles:

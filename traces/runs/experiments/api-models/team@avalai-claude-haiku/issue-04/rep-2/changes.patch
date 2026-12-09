@@ -1,0 +1,143 @@
+diff --git a/src/taskflow/graph.py b/src/taskflow/graph.py
+index 3c7c9d3..980c9ad 100644
+--- a/src/taskflow/graph.py
++++ b/src/taskflow/graph.py
+@@ -73,27 +73,32 @@ class WorkflowGraph:
+         return seen
+ 
+     def detect_cycles(self) -> None:
+-        """Validate that the workflow graph is acyclic; raise CycleDetectedError if not."""
+-        globally_seen: Set[str] = set()
+-
+-        def dfs(node: str, path_seen: Set[str]) -> None:
+-            globally_seen.add(node)
+-            path_seen.add(node)
++        """Validate that the workflow graph is acyclic; raise CycleDetectedError if not.
++
++        Uses a three-colour DFS: GRAY nodes are on the current recursion stack,
++        BLACK nodes are fully explored. Only an edge into a GRAY node is a back
++        edge (a real cycle); edges into BLACK nodes are shared diamond
++        convergence points and are safely skipped.
++        """
++        gray = 1
++        black = 2
++        state: Dict[str, int] = {}
++
++        def visit(node: str) -> None:
++            state[node] = gray
+             for neighbor in self.dependents[node]:
+-                if neighbor in path_seen:
++                mark = state.get(neighbor)
++                if mark == gray:
+                     raise CycleDetectedError(
+                         f"Cycle detected involving task '{node}' -> '{neighbor}'."
+                     )
+-                dfs(neighbor, path_seen)
+-
+-        roots = self.get_roots()
+-        for root in roots:
+-            if root not in globally_seen:
+-                dfs(root, set())
++                if mark is None:
++                    visit(neighbor)
++            state[node] = black
+ 
+         for task_name in sorted(self.workflow.tasks):
+-            if task_name not in globally_seen:
+-                dfs(task_name, set())
++            if task_name not in state:
++                visit(task_name)
+ 
+     def topological_sort(self) -> List[str]:
+         """Return a valid deterministic execution order for all tasks."""
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..b82a817
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,85 @@
++"""Regression tests: converging (diamond) DAGs must not be reported as cycles,
++while genuine cycles must still raise CycleDetectedError."""
++
++import pytest
++
++from taskflow.graph import WorkflowGraph
++from taskflow.models import CycleDetectedError, TaskSpec, Workflow
++from taskflow.validators import WorkflowValidator
++
++
++def _build(name, edges, extra_tasks=()):
++    """Build a Workflow from a mapping of task -> list of upstream dependencies."""
++    wf = Workflow(name=name)
++    for task, deps in edges.items():
++        wf.add_task(TaskSpec(name=task, command="noop", depends_on=list(deps)))
++    for task in extra_tasks:
++        wf.add_task(TaskSpec(name=task, command="noop"))
++    return wf
++
++
++def _release_audit_like():
++    # fetch_code fans out to two branches which converge into merge_checks,
++    # compliance_report, and release_gate (nested diamonds).
++    return _build(
++        "release_audit_like",
++        {
++            "fetch_code": [],
++            "run_unit_tests": ["fetch_code"],
++            "run_lint": ["fetch_code"],
++            "merge_checks": ["run_unit_tests", "run_lint"],
++            "compliance_report": ["run_unit_tests", "merge_checks"],
++            "release_gate": ["merge_checks", "compliance_report"],
++        },
++    )
++
++
++def test_diamond_dag_topological_sort_does_not_raise():
++    wf = _release_audit_like()
++
++    order = WorkflowGraph(wf).topological_sort()
++
++    assert set(order) == set(wf.tasks)
++    pos = {name: i for i, name in enumerate(order)}
++    assert pos["fetch_code"] < pos["run_unit_tests"] < pos["merge_checks"]
++    assert pos["run_lint"] < pos["merge_checks"]
++    assert pos["merge_checks"] < pos["compliance_report"] < pos["release_gate"]
++
++
++def test_nested_diamond_validates_without_cycle_issue():
++    wf = _release_audit_like()
++
++    report = WorkflowValidator().validate(wf)
++
++    codes = [issue.code for issue in report.issues]
++    assert "CYCLE_DETECTED" not in codes
++    assert report.is_valid is True
++
++
++def test_two_node_cycle_raises():
++    wf = _build("two_cycle", {"a": ["b"], "b": ["a"]})
++
++    with pytest.raises(CycleDetectedError):
++        WorkflowGraph(wf).topological_sort()
++
++
++def test_three_node_cycle_raises():
++    wf = _build("three_cycle", {"a": ["c"], "b": ["a"], "c": ["b"]})
++
++    with pytest.raises(CycleDetectedError):
++        WorkflowGraph(wf).topological_sort()
++
++
++def test_cycle_attached_to_valid_branch_raises():
++    # root is a valid branch root; x <-> y form a genuine cycle hanging off it.
++    wf = _build(
++        "attached_cycle",
++        {
++            "root": [],
++            "x": ["root", "y"],
++            "y": ["x"],
++        },
++    )
++
++    with pytest.raises(CycleDetectedError):
++        WorkflowGraph(wf).topological_sort()

@@ -1,0 +1,331 @@
+diff --git a/src/taskflow/models.py b/src/taskflow/models.py
+index 15f9013..c69485e 100644
+--- a/src/taskflow/models.py
++++ b/src/taskflow/models.py
+@@ -64,6 +64,7 @@ class TaskSpec:
+     tags: list[str] = field(default_factory=list)
+     timeout_s: Optional[float] = None
+     description: str = ""
++    when: Optional[str] = None
+ 
+     def __post_init__(self) -> None:
+         if not self.name or not self.name.strip():
+diff --git a/src/taskflow/parser.py b/src/taskflow/parser.py
+index 94e088d..e8ee76e 100644
+--- a/src/taskflow/parser.py
++++ b/src/taskflow/parser.py
+@@ -55,6 +55,7 @@ def parse_workflow(text: str) -> Workflow:
+             tags=list(current_fields.get("tags", [])),
+             timeout_s=current_fields.get("timeout_s"),
+             description=str(current_fields.get("description", "")),
++            when=current_fields.get("when"),
+         )
+         tasks[current_task_name] = spec
+         current_task_name = None
+@@ -82,9 +83,14 @@ def parse_workflow(text: str) -> Workflow:
+             metadata[key.strip()] = _coerce_value(val)
+             continue
+ 
+-        if stripped.startswith("task ") and stripped.endswith(":"):
++        if stripped.startswith("task:") or (
++            stripped.startswith("task ") and stripped.endswith(":")
++        ):
+             flush_task()
+-            name = stripped[len("task ") : -1].strip()
++            if stripped.startswith("task:"):
++                name = stripped[len("task:") :].strip()
++            else:
++                name = stripped[len("task ") : -1].strip()
+             if not name:
+                 raise WorkflowParseError(f"Line {line_no}: task name cannot be empty.")
+             current_task_name = name
+@@ -139,6 +145,8 @@ def parse_workflow(text: str) -> Workflow:
+             current_fields["cacheable"] = bool(_coerce_value(field_val))
+         elif field_name == "description":
+             current_fields["description"] = field_val
++        elif field_name == "when":
++            current_fields["when"] = field_val
+         else:
+             raise WorkflowParseError(
+                 f"Line {line_no}: unknown task attribute '{field_name}'."
+@@ -179,6 +187,7 @@ def parse_workflow_file(path: Path | str) -> Workflow:
+                     tags=item.get("tags", []),
+                     timeout_s=item.get("timeout_s"),
+                     description=item.get("description", ""),
++                    when=item.get("when"),
+                 )
+             )
+         return wf
+diff --git a/src/taskflow/runner.py b/src/taskflow/runner.py
+index e256b8a..a591471 100644
+--- a/src/taskflow/runner.py
++++ b/src/taskflow/runner.py
+@@ -2,8 +2,12 @@
+ 
+ from __future__ import annotations
+ 
++import ast
+ from concurrent.futures import ThreadPoolExecutor, as_completed
++import io
++import re
+ import time
++import tokenize
+ from typing import Any, Callable, Dict, List, Optional
+ 
+ from taskflow.cache import ResultCache
+@@ -21,6 +25,170 @@ from taskflow.scheduler import ExecutionScheduler
+ 
+ TaskHandler = Callable[[Dict[str, Any], Dict[str, Any]], Any]
+ 
++_WHEN_REF_RE = re.compile(r"\$\{([^}]+)\}(?:\.(status|output))?")
++
++
++def _resolve_when_value(
++    task_name: str,
++    attr: Optional[str],
++    results: Dict[str, TaskResult],
++) -> Any:
++    """Resolve a ${task} or ${task}.status reference for a when condition."""
++    result = results.get(task_name)
++    if result is None:
++        return "pending" if attr == "status" else None
++    if attr == "status":
++        return result.status.value
++    return result.output
++
++
++def _compare_values(left: Any, op: ast.cmpop, right: Any) -> bool:
++    """Apply a single AST comparison operator to two values."""
++    if isinstance(op, ast.Eq):
++        return left == right
++    if isinstance(op, ast.NotEq):
++        return left != right
++    if isinstance(op, ast.Lt):
++        return left < right
++    if isinstance(op, ast.LtE):
++        return left <= right
++    if isinstance(op, ast.Gt):
++        return left > right
++    if isinstance(op, ast.GtE):
++        return left >= right
++    if isinstance(op, ast.Is):
++        return left is right
++    if isinstance(op, ast.IsNot):
++        return left is not right
++    if isinstance(op, ast.In):
++        return left in right
++    if isinstance(op, ast.NotIn):
++        return left not in right
++    raise ValueError(f"Unsupported comparison operator '{type(op).__name__}'.")
++
++
++def _eval_ast(node: ast.AST, env: Dict[str, Any]) -> Any:
++    """Evaluate a restricted AST expression used by when conditions."""
++    if isinstance(node, ast.Constant):
++        return node.value
++    if isinstance(node, ast.Name):
++        if node.id in env:
++            return env[node.id]
++        raise ValueError(f"Unknown reference '{node.id}'.")
++    if isinstance(node, ast.List):
++        return [_eval_ast(elt, env) for elt in node.elts]
++    if isinstance(node, ast.Tuple):
++        return tuple(_eval_ast(elt, env) for elt in node.elts)
++    if isinstance(node, ast.Set):
++        return {_eval_ast(elt, env) for elt in node.elts}
++    if isinstance(node, ast.Dict):
++        return {
++            _eval_ast(key, env): _eval_ast(value, env)
++            for key, value in zip(node.keys, node.values)
++        }
++    if isinstance(node, ast.UnaryOp):
++        operand = _eval_ast(node.operand, env)
++        if isinstance(node.op, ast.Not):
++            return not operand
++        if isinstance(node.op, ast.USub):
++            return -operand
++        if isinstance(node.op, ast.UAdd):
++            return +operand
++        raise ValueError(f"Unsupported unary operator '{type(node.op).__name__}'.")
++    if isinstance(node, ast.BoolOp):
++        if isinstance(node.op, ast.And):
++            result: Any = True
++            for value in node.values:
++                result = _eval_ast(value, env)
++                if not result:
++                    return result
++            return result
++        if isinstance(node.op, ast.Or):
++            result = False
++            for value in node.values:
++                result = _eval_ast(value, env)
++                if result:
++                    return result
++            return result
++        raise ValueError(f"Unsupported boolean operator '{type(node.op).__name__}'.")
++    if isinstance(node, ast.Compare):
++        left = _eval_ast(node.left, env)
++        for op, comparator in zip(node.ops, node.comparators):
++            right = _eval_ast(comparator, env)
++            if not _compare_values(left, op, right):
++                return False
++            left = right
++        return True
++    if isinstance(node, ast.BinOp):
++        left = _eval_ast(node.left, env)
++        right = _eval_ast(node.right, env)
++        if isinstance(node.op, ast.Add):
++            return left + right
++        if isinstance(node.op, ast.Sub):
++            return left - right
++        if isinstance(node.op, ast.Mult):
++            return left * right
++        if isinstance(node.op, ast.Div):
++            return left / right
++        if isinstance(node.op, ast.FloorDiv):
++            return left // right
++        if isinstance(node.op, ast.Mod):
++            return left % right
++        if isinstance(node.op, ast.Pow):
++            if isinstance(right, (int, float)) and abs(right) > 1000:
++                raise ValueError("Exponent too large in when condition.")
++            return left ** right
++        raise ValueError(f"Unsupported binary operator '{type(node.op).__name__}'.")
++    raise ValueError(f"Unsupported expression element '{type(node).__name__}'.")
++
++
++def _string_literal_spans(expression: str) -> List[tuple[int, int]]:
++    """Return absolute character spans of string literals in an expression."""
++    line_offsets = [0]
++    for line in expression.splitlines(keepends=True):
++        line_offsets.append(line_offsets[-1] + len(line))
++    spans: List[tuple[int, int]] = []
++    try:
++        for tok in tokenize.generate_tokens(io.StringIO(expression).readline):
++            if tok.type == tokenize.STRING:
++                start = line_offsets[tok.start[0] - 1] + tok.start[1]
++                end = line_offsets[tok.end[0] - 1] + tok.end[1]
++                spans.append((start, end))
++    except (tokenize.TokenError, IndexError):
++        return []
++    return spans
++
++
++def evaluate_condition(expression: str, results: Dict[str, TaskResult]) -> bool:
++    """Evaluate a when expression against upstream task results."""
++    env: Dict[str, Any] = {}
++    string_spans = _string_literal_spans(expression)
++
++    def _inside_string(pos: int) -> bool:
++        return any(start <= pos < end for start, end in string_spans)
++
++    pieces: List[str] = []
++    last = 0
++    for match in _WHEN_REF_RE.finditer(expression):
++        start, end = match.span()
++        if _inside_string(start):
++            continue
++        pieces.append(expression[last:start])
++        placeholder = f"__when_ref_{len(env)}"
++        env[placeholder] = _resolve_when_value(
++            match.group(1).strip(), match.group(2), results
++        )
++        pieces.append(placeholder)
++        last = end
++    pieces.append(expression[last:])
++    transformed = "".join(pieces)
++
++    try:
++        parsed = ast.parse(transformed, mode="eval")
++        return bool(_eval_ast(parsed.body, env))
++    except Exception as exc:  # noqa: BLE001
++        raise ValueError(f"Invalid when condition '{expression}': {exc}") from exc
++
+ 
+ class TaskRunner:
+     """Executes all tasks in a Workflow according to topological dependencies."""
+@@ -117,6 +285,24 @@ class TaskRunner:
+                 attempts=0,
+             )
+ 
++        if task.when is not None and task.when.strip():
++            try:
++                condition_met = evaluate_condition(task.when, results)
++            except ValueError as exc:
++                return TaskResult(
++                    task_name=task.name,
++                    status=TaskStatus.FAILED,
++                    error=str(exc),
++                    attempts=0,
++                )
++            if not condition_met:
++                return TaskResult(
++                    task_name=task.name,
++                    status=TaskStatus.SKIPPED,
++                    error=f"Skipped because when condition was false: {task.when}",
++                    attempts=0,
++                )
++
+         upstream_outputs = {dep: results[dep].output for dep in upstream_names}
+ 
+         self.hooks.emit(
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..f5d8a88
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,54 @@
++"""Regression tests for conditional task execution (`when:` directive)."""
++
++import json
++
++from taskflow.models import TaskSpec, TaskStatus, Workflow, WorkflowParseError
++from taskflow.parser import parse_workflow, parse_workflow_file
++from taskflow.runner import TaskRunner
++
++
++def test_taskspec_has_when_field():
++    spec = TaskSpec(name="a", command="echo")
++    assert hasattr(spec, "when")
++    assert spec.when is None
++
++
++def test_parse_workflow_extracts_when():
++    text = """
++workflow: demo
++task: a
++  command: echo
++  when: ${b}
++"""
++    wf = parse_workflow(text)
++    assert getattr(wf.get_task("a"), "when", None) == "${b}"
++
++
++def test_parse_workflow_file_json_extracts_when(tmp_path):
++    data = {
++        "name": "demo",
++        "tasks": [
++            {"name": "a", "command": "echo", "when": "${b}"}
++        ],
++    }
++    path = tmp_path / "wf.json"
++    path.write_text(json.dumps(data), encoding="utf-8")
++    wf = parse_workflow_file(path)
++    assert getattr(wf.get_task("a"), "when", None) == "${b}"
++
++
++def test_runner_skips_task_when_condition_false():
++    registry = {
++        "produce": lambda params, up: params["value"],
++        "consume": lambda params, up: "consumed",
++    }
++    wf = Workflow(name="cond")
++    wf.add_task(TaskSpec(name="step1", command="produce", params={"value": 1}))
++    step2 = TaskSpec(name="step2", command="consume", depends_on=["step1"])
++    step2.when = "${step1} == 0"
++    wf.add_task(step2)
++
++    report = TaskRunner(registry=registry).run(wf)
++
++    assert report.results["step1"].status == TaskStatus.SUCCESS
++    assert report.results["step2"].status == TaskStatus.SKIPPED

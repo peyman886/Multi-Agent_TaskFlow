@@ -1,0 +1,176 @@
+{
+  "run_id": "20261209-053037-i04-team-d59f",
+  "issue_id": 4,
+  "crew": "team",
+  "topology": "team",
+  "profile": "avalai-qwen35-27b",
+  "models": {
+    "triage": "qwen3.5-27b",
+    "localizer": "qwen3.5-27b",
+    "test_writer": "qwen3.5-27b",
+    "coder": "qwen3.5-27b",
+    "reviewer": "qwen3.5-27b"
+  },
+  "local": {
+    "triage": false,
+    "localizer": false,
+    "test_writer": false,
+    "coder": false,
+    "reviewer": false
+  },
+  "status": "published",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/graph.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 24,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": "........................                                                 [100%]\n24 passed in 0.53s",
+        "duration_s": 1.51,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "accepted"
+    }
+  ],
+  "n_attempts": 1,
+  "reworks": 0,
+  "localized_files": [
+    "src/taskflow/graph.py"
+  ],
+  "changed_files": [
+    "src/taskflow/graph.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "contested_tests": [],
+  "branch": "crew/issue-04-workflows-release-audit-tfw-crashes-imme-m-d59f",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": {
+    "verdict": "approve",
+    "comments": [],
+    "pr_title": "fix(graph): correct false cycle detection in diamond DAGs by restoring DFS backtracking",
+    "pr_body": "**Problem**  \nThe `WorkflowGraph.detect_cycles()` method incorrectly reported cycles in valid diamond-shaped DAGs (e.g., `workflows/release_audit.tfw`). The DFS-based cycle detection failed to backtrack properly: after exploring a neighbor, the current node was not removed from the `path_seen` set. This caused legitimate converging paths to be misidentified as cycles.\n\n**Fix**  \nAdded `path_seen.remove(node)` at the end of the DFS recursion in `src/taskflow/graph.py`. This ensures that when returning from a recursive call, the current node is correctly removed from the active path, allowing other branches to converge without triggering a false positive.\n\n**Tests**  \n- New regression test file `tests/test_crew_regression.py` added with four tests:\n  - `test_diamond_dag_validates_without_false_cycle`: Confirms a valid diamond DAG passes cycle detection and topological sort.\n  - `test_genuine_2_node_cycle_raises_error`: Ensures a 2-node cycle still raises `CycleDetectedError`.\n  - `test_genuine_3_node_cycle_raises_error`: Ensures a 3-node cycle still raises `CycleDetectedError`.\n  - `test_cycle_attached_to_valid_branch_raises_error`: Ensures a cycle attached to a valid branch still raises `CycleDetectedError`.\n- All sandbox tests passed (24 passed, 0 failed, 0 errors).\n- No existing tests were modified or weakened.\n- No secrets, tokens, or unrelated changes introduced."
+  },
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "keep_tool_results": 4,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "api-models",
+    "team@avalai-qwen35-27b",
+    "rep-3"
+  ],
+  "started_at": "2026-12-09T02:00:38.271951+00:00",
+  "seconds": 89.3,
+  "total": {
+    "llm_calls": 15,
+    "prompt_tokens": 64069,
+    "completion_tokens": 3450,
+    "cost_usd": 0.027501,
+    "tool_calls": 20,
+    "seconds": 89.28
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 1184,
+      "completion_tokens": 593,
+      "cost_usd": 0.001778,
+      "tool_calls": 0,
+      "seconds": 8.000899
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 1,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 11,
+      "prompt_tokens": 52370,
+      "completion_tokens": 1174,
+      "cost_usd": 0.018529,
+      "tool_calls": 10,
+      "seconds": 41.252065
+    },
+    "test_writer": {
+      "llm_calls": 1,
+      "prompt_tokens": 3334,
+      "completion_tokens": 943,
+      "cost_usd": 0.003263,
+      "tool_calls": 0,
+      "seconds": 13.057957
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 2,
+      "seconds": 1.521943
+    },
+    "coder": {
+      "llm_calls": 1,
+      "prompt_tokens": 4840,
+      "completion_tokens": 364,
+      "cost_usd": 0.002326,
+      "tool_calls": 0,
+      "seconds": 6.738331
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.003482
+    },
+    "reviewer": {
+      "llm_calls": 1,
+      "prompt_tokens": 2341,
+      "completion_tokens": 376,
+      "cost_usd": 0.001605,
+      "tool_calls": 2,
+      "seconds": 7.082012
+    },
+    "publisher": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 5,
+      "seconds": 5.274467
+    }
+  },
+  "guardrails_triggered": 1,
+  "guardrails": [
+    {
+      "rule": "max_tool_steps",
+      "detail": "stopped after 10 tool steps",
+      "action": "loop ended",
+      "agent": "localizer"
+    }
+  ]
+}

@@ -1,0 +1,191 @@
+{
+  "run_id": "20261209-052526-i03-team-a6d4",
+  "issue_id": 3,
+  "crew": "team",
+  "topology": "team",
+  "profile": "avalai-deepseek-flash",
+  "models": {
+    "triage": "deepseek-v4.1-flash",
+    "localizer": "deepseek-v4.1-flash",
+    "test_writer": "deepseek-v4.1-flash",
+    "coder": "deepseek-v4.1-flash",
+    "reviewer": "deepseek-v4.1-flash"
+  },
+  "local": {
+    "triage": false,
+    "localizer": false,
+    "test_writer": false,
+    "coder": false,
+    "reviewer": false
+  },
+  "status": "published",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/__init__.py",
+        "src/taskflow/cli.py",
+        "src/taskflow/reporter.py",
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 24,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": "........................                                                 [100%]\n24 passed in 0.56s",
+        "duration_s": 1.81,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "accepted"
+    }
+  ],
+  "n_attempts": 1,
+  "reworks": 0,
+  "localized_files": [
+    "src/taskflow/runner.py",
+    "src/taskflow/reporter.py",
+    "src/taskflow/cli.py",
+    "src/taskflow/__init__.py"
+  ],
+  "changed_files": [
+    "src/taskflow/__init__.py",
+    "src/taskflow/cli.py",
+    "src/taskflow/reporter.py",
+    "src/taskflow/runner.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "contested_tests": [],
+  "branch": "crew/issue-03-add-dry-run-mode-and-json-report-output--m-a6d4",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": {
+    "verdict": "approve",
+    "comments": [],
+    "pr_title": "feat(cli): add --dry-run mode and JSON report output",
+    "pr_body": "## Problem\n\nThe CLI could only execute workflows for real and emit text/markdown reports. Users had no way to preview/validate an execution plan without invoking task handlers, and no machine-readable report format for tooling.\n\n## Fix\n\n- `TaskRunner.run` now accepts `dry_run: bool = False`. When enabled, the execution plan is still built (so cycles and missing dependencies raise as usual), but no task handlers are invoked. Each task in `plan.topological_order` is recorded as `TaskStatus.PENDING` with `output=None`, `attempts=0`, `from_cache=False`, and the returned `ExecutionReport` carries `execution_order=list(plan.topological_order)` and `dry_run=True`.\n- Added `format_json(report)` in `reporter.py` emitting valid JSON with `workflow_name`, `dry_run`, `succeeded`, `execution_order`, `summary` (from `compute_stats`), and per-task `tasks` entries (`status`, `attempts`, `from_cache`, `output`, `error`). `format_report` now dispatches `fmt=\"json\"`.\n- `taskflow run` gained a `--dry-run` flag (`action=\"store_true\"`), passes it through to `runner.run(...)`, and `--format` now accepts `text`, `markdown`, and `json`.\n- Exported `format_json` from the package `__init__`.\n\n## Tests\n\nAdded `tests/test_crew_regression.py` covering: dry-run does not invoke handlers and records pending tasks; dry-run still validates cycles and missing dependencies; JSON report structure/values and `format_report(fmt=\"json\")` parity; and end-to-end CLI `run --dry-run --format json` output. Sandbox run: 24 passed, 0 failed, 0 errors."
+  },
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "keep_tool_results": 4,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "api-crew",
+    "team@avalai-deepseek-flash",
+    "rep-2"
+  ],
+  "started_at": "2026-12-09T01:55:28.692058+00:00",
+  "seconds": 128.1,
+  "total": {
+    "llm_calls": 15,
+    "prompt_tokens": 94035,
+    "completion_tokens": 21391,
+    "cost_usd": 0.02694,
+    "tool_calls": 25,
+    "seconds": 128.14
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 1316,
+      "completion_tokens": 1797,
+      "cost_usd": 0.001276,
+      "tool_calls": 0,
+      "seconds": 9.207547
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 1,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 11,
+      "prompt_tokens": 72566,
+      "completion_tokens": 2737,
+      "cost_usd": 0.012527,
+      "tool_calls": 15,
+      "seconds": 21.160634
+    },
+    "test_writer": {
+      "llm_calls": 1,
+      "prompt_tokens": 7287,
+      "completion_tokens": 10730,
+      "cost_usd": 0.007531,
+      "tool_calls": 0,
+      "seconds": 47.820345
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 2,
+      "seconds": 1.820922
+    },
+    "coder": {
+      "llm_calls": 1,
+      "prompt_tokens": 8923,
+      "completion_tokens": 2761,
+      "cost_usd": 0.002995,
+      "tool_calls": 0,
+      "seconds": 12.257936
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.012444
+    },
+    "reviewer": {
+      "llm_calls": 1,
+      "prompt_tokens": 3943,
+      "completion_tokens": 3366,
+      "cost_usd": 0.002611,
+      "tool_calls": 2,
+      "seconds": 18.565256
+    },
+    "publisher": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 5,
+      "seconds": 5.513429
+    }
+  },
+  "guardrails_triggered": 2,
+  "guardrails": [
+    {
+      "rule": "repeated_tool_call",
+      "detail": "read_file:{\"end_line\": 130, \"path\": \"src/taskflow/cli.py\", \"start_line\": 1}",
+      "action": "short-circuited",
+      "agent": "localizer"
+    },
+    {
+      "rule": "max_tool_steps",
+      "detail": "stopped after 10 tool steps",
+      "action": "loop ended",
+      "agent": "localizer"
+    }
+  ]
+}

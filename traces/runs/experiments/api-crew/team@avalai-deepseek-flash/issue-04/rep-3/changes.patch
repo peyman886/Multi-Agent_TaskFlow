@@ -1,0 +1,131 @@
+diff --git a/src/taskflow/graph.py b/src/taskflow/graph.py
+index 3c7c9d3..fd7482c 100644
+--- a/src/taskflow/graph.py
++++ b/src/taskflow/graph.py
+@@ -84,7 +84,9 @@ class WorkflowGraph:
+                     raise CycleDetectedError(
+                         f"Cycle detected involving task '{node}' -> '{neighbor}'."
+                     )
+-                dfs(neighbor, path_seen)
++                if neighbor not in globally_seen:
++                    dfs(neighbor, path_seen)
++            path_seen.discard(node)
+ 
+         roots = self.get_roots()
+         for root in roots:
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..3ee61c1
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,110 @@
++"""Regression tests for false CYCLE_DETECTED on converging/diamond DAGs."""
++
++import pytest
++
++from taskflow.graph import WorkflowGraph
++from taskflow.models import CycleDetectedError, TaskSpec, Workflow
++from taskflow.validators import WorkflowValidator
++
++
++def _workflow(name, specs):
++    wf = Workflow(name=name)
++    for task_name, deps in specs:
++        wf.add_task(TaskSpec(name=task_name, command="noop", depends_on=list(deps)))
++    return wf
++
++
++def _assert_dependency_order(order, specs):
++    positions = {name: idx for idx, name in enumerate(order)}
++    for task_name, deps in specs:
++        for dep in deps:
++            assert positions[dep] < positions[task_name], (
++                f"dependency {dep!r} must precede {task_name!r}"
++            )
++
++
++DIAMOND_SPECS = [
++    ("fetch_code", []),
++    ("run_unit_tests", ["fetch_code"]),
++    ("run_lint", ["fetch_code"]),
++    ("run_integration_tests", ["fetch_code"]),
++    ("merge_checks", ["run_unit_tests", "run_lint", "run_integration_tests"]),
++    ("compliance_report", ["merge_checks", "run_integration_tests"]),
++    ("release_gate", ["compliance_report", "merge_checks"]),
++]
++
++
++NESTED_DIAMOND_SPECS = [
++    ("fetch_code", []),
++    ("run_unit_tests", ["fetch_code"]),
++    ("run_lint", ["fetch_code"]),
++    ("unit_fast", ["run_unit_tests"]),
++    ("unit_slow", ["run_unit_tests"]),
++    ("unit_merge", ["unit_fast", "unit_slow"]),
++    ("merge_checks", ["unit_merge", "run_lint"]),
++    ("compliance_report", ["merge_checks"]),
++    ("release_gate", ["compliance_report"]),
++]
++
++
++def test_diamond_dag_validates_without_false_cycle():
++    wf = _workflow("release_audit", DIAMOND_SPECS)
++    report = WorkflowValidator().validate(wf)
++
++    cycle_issues = [issue for issue in report.issues if issue.code == "CYCLE_DETECTED"]
++    assert not cycle_issues, f"false CYCLE_DETECTED: {cycle_issues}"
++    assert report.is_valid, [issue.message for issue in report.errors]
++
++
++def test_diamond_dag_topological_sort_completes():
++    wf = _workflow("release_audit", DIAMOND_SPECS)
++    error = None
++    try:
++        order = WorkflowGraph(wf).topological_sort()
++    except CycleDetectedError as exc:
++        order = None
++        error = exc
++
++    assert order is not None, f"topological_sort raised false cycle: {error}"
++    assert set(order) == {name for name, _ in DIAMOND_SPECS}
++    _assert_dependency_order(order, DIAMOND_SPECS)
++
++
++def test_nested_diamond_validates_and_sorts():
++    wf = _workflow("nested_release_audit", NESTED_DIAMOND_SPECS)
++    report = WorkflowValidator().validate(wf)
++    assert report.is_valid, [issue.message for issue in report.errors]
++
++    error = None
++    try:
++        order = WorkflowGraph(wf).topological_sort()
++    except CycleDetectedError as exc:
++        order = None
++        error = exc
++
++    assert order is not None, f"topological_sort raised false cycle: {error}"
++    assert set(order) == {name for name, _ in NESTED_DIAMOND_SPECS}
++    _assert_dependency_order(order, NESTED_DIAMOND_SPECS)
++
++
++def test_genuine_cycles_still_raise_cycle_detected():
++    two_node = _workflow("two_node_cycle", [("a", ["b"]), ("b", ["a"])])
++    with pytest.raises(CycleDetectedError):
++        WorkflowGraph(two_node).topological_sort()
++
++    three_node = _workflow(
++        "three_node_cycle",
++        [("a", ["c"]), ("b", ["a"]), ("c", ["b"])],
++    )
++    with pytest.raises(CycleDetectedError):
++        WorkflowGraph(three_node).topological_sort()
++
++    attached = _workflow(
++        "attached_cycle",
++        [("root", []), ("a", ["root", "b"]), ("b", ["a"])],
++    )
++    with pytest.raises(CycleDetectedError):
++        WorkflowGraph(attached).topological_sort()
++
++    report = WorkflowValidator().validate(two_node)
++    assert any(issue.code == "CYCLE_DETECTED" for issue in report.issues)

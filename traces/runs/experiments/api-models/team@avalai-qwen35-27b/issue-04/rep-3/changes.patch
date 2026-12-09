@@ -1,0 +1,108 @@
+diff --git a/src/taskflow/graph.py b/src/taskflow/graph.py
+index 3c7c9d3..ac895df 100644
+--- a/src/taskflow/graph.py
++++ b/src/taskflow/graph.py
+@@ -85,6 +85,7 @@ class WorkflowGraph:
+                         f"Cycle detected involving task '{node}' -> '{neighbor}'."
+                     )
+                 dfs(neighbor, path_seen)
++            path_seen.remove(node)
+ 
+         roots = self.get_roots()
+         for root in roots:
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..2585698
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,90 @@
++"""Regression tests for false cycle detection in diamond-shaped DAGs."""
++
++from taskflow.graph import WorkflowGraph
++from taskflow.models import CycleDetectedError, TaskSpec, Workflow
++
++
++def test_diamond_dag_validates_without_false_cycle():
++    """A valid diamond DAG must not trigger a false cycle error."""
++    wf = Workflow(name="diamond")
++    # Structure:
++    #   fetch_code
++    #     /      \
++    # run_lint  run_sec_scan
++    #     \      /
++    #  merge_checks -> compliance_report
++    #          |
++    #   release_gate
++    wf.add_task(TaskSpec(name="fetch_code", command="git pull"))
++    wf.add_task(TaskSpec(name="run_lint", command="lint", depends_on=["fetch_code"]))
++    wf.add_task(TaskSpec(name="run_sec_scan", command="scan", depends_on=["fetch_code"]))
++    wf.add_task(
++        TaskSpec(name="merge_checks", command="merge", depends_on=["run_lint", "run_sec_scan"])
++    )
++    wf.add_task(
++        TaskSpec(name="compliance_report", command="report", depends_on=["merge_checks"])
++    )
++    wf.add_task(
++        TaskSpec(name="release_gate", command="gate", depends_on=["compliance_report"])
++    )
++
++    graph = WorkflowGraph(wf)
++    # Must not raise
++    graph.detect_cycles()
++    order = graph.topological_sort()
++    assert len(order) == 6
++    # Verify topological constraints
++    assert order.index("fetch_code") < order.index("run_lint")
++    assert order.index("fetch_code") < order.index("run_sec_scan")
++    assert order.index("run_lint") < order.index("merge_checks")
++    assert order.index("run_sec_scan") < order.index("merge_checks")
++    assert order.index("merge_checks") < order.index("compliance_report")
++    assert order.index("compliance_report") < order.index("release_gate")
++
++
++def test_genuine_2_node_cycle_raises_error():
++    """A genuine 2-node cycle must still raise CycleDetectedError."""
++    wf = Workflow(name="cycle_2")
++    wf.add_task(TaskSpec(name="a", command="cmd_a", depends_on=["b"]))
++    wf.add_task(TaskSpec(name="b", command="cmd_b", depends_on=["a"]))
++
++    graph = WorkflowGraph(wf)
++    try:
++        graph.detect_cycles()
++        assert False, "Expected CycleDetectedError"
++    except CycleDetectedError as e:
++        assert "Cycle detected" in str(e)
++
++
++def test_genuine_3_node_cycle_raises_error():
++    """A genuine 3-node cycle must still raise CycleDetectedError."""
++    wf = Workflow(name="cycle_3")
++    wf.add_task(TaskSpec(name="a", command="cmd_a", depends_on=["c"]))
++    wf.add_task(TaskSpec(name="b", command="cmd_b", depends_on=["a"]))
++    wf.add_task(TaskSpec(name="c", command="cmd_c", depends_on=["b"]))
++
++    graph = WorkflowGraph(wf)
++    try:
++        graph.detect_cycles()
++        assert False, "Expected CycleDetectedError"
++    except CycleDetectedError as e:
++        assert "Cycle detected" in str(e)
++
++
++def test_cycle_attached_to_valid_branch_raises_error():
++    """A cycle attached to a valid branch must still raise CycleDetectedError."""
++    wf = Workflow(name="mixed")
++    # Valid chain: start -> mid -> end
++    # Cycle: x <-> y (attached to mid)
++    wf.add_task(TaskSpec(name="start", command="cmd_start"))
++    wf.add_task(TaskSpec(name="mid", command="cmd_mid", depends_on=["start"]))
++    wf.add_task(TaskSpec(name="end", command="cmd_end", depends_on=["mid"]))
++    wf.add_task(TaskSpec(name="x", command="cmd_x", depends_on=["y"]))
++    wf.add_task(TaskSpec(name="y", command="cmd_y", depends_on=["x", "mid"]))
++
++    graph = WorkflowGraph(wf)
++    try:
++        graph.detect_cycles()
++        assert False, "Expected CycleDetectedError"
++    except CycleDetectedError as e:
++        assert "Cycle detected" in str(e)

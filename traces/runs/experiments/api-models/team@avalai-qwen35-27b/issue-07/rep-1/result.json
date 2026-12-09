@@ -1,0 +1,182 @@
+{
+  "run_id": "20261209-050741-i07-team-a4ac",
+  "issue_id": 7,
+  "crew": "team",
+  "topology": "team",
+  "profile": "avalai-qwen35-27b",
+  "models": {
+    "triage": "qwen3.5-27b",
+    "localizer": "qwen3.5-27b",
+    "test_writer": "qwen3.5-27b",
+    "coder": "qwen3.5-27b",
+    "reviewer": "qwen3.5-27b"
+  },
+  "local": {
+    "triage": false,
+    "localizer": false,
+    "test_writer": false,
+    "coder": false,
+    "reviewer": false
+  },
+  "status": "published",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/models.py",
+        "src/taskflow/parser.py",
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 26,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": "..........................                                               [100%]\n26 passed in 0.54s",
+        "duration_s": 1.63,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "accepted"
+    }
+  ],
+  "n_attempts": 1,
+  "reworks": 0,
+  "localized_files": [
+    "src/taskflow/models.py",
+    "src/taskflow/parser.py",
+    "src/taskflow/runner.py"
+  ],
+  "changed_files": [
+    "src/taskflow/models.py",
+    "src/taskflow/parser.py",
+    "src/taskflow/runner.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "contested_tests": [],
+  "branch": "crew/issue-07-add-conditional-task-execution-when-dire-m-a4ac",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": {
+    "verdict": "approve",
+    "comments": [],
+    "pr_title": "feat(runner): add conditional task execution with `when:` directive",
+    "pr_body": "## Problem\n\nTasks previously ran based solely on upstream success/failure without explicit conditional directives. There was no way to:\n- Run a task regardless of upstream failures (`always`)\n- Run a task only if an upstream failed (`on_failure`)\n- Run a task based on specific upstream output values (`upstream.<dep> == <value>`)\n- Ensure skipped tasks don't mark the overall workflow as failed\n\n## Fix\n\n### Data Model (`src/taskflow/models.py`)\n- Added `when: Optional[str] = None` field to `TaskSpec` to store conditional execution directives.\n\n### Parser (`src/taskflow/parser.py`)\n- Updated `parse_workflow()` to extract and pass the `when` field from DSL task blocks.\n- Updated `parse_workflow_file()` to load the `when` field from JSON workflow files.\n\n### Runner (`src/taskflow/runner.py`)\n- Implemented conditional logic in `_run_single_task()`:\n  - **Default (`when is None`)**: Skip if any upstream dependency did not succeed/cache (existing behavior).\n  - **`always`**: Run regardless of upstream status; pass `None` for failed/skipped dependencies in `upstream_outputs`.\n  - **`on_failure`**: Run only if at least one direct upstream has `FAILED` status; otherwise skip.\n  - **`upstream.<dep_name> == <value>`**: Skip if any upstream failed/skipped; otherwise compare upstream output with coerced value and run only if equal.\n  - **Unknown condition**: Treat as skip with descriptive error.\n- Updated `upstream_outputs` construction to use `None` for failed/skipped dependencies when running with `always`.\n- Ensured `SKIPPED` tasks do not set `ExecutionReport.succeeded` to `False`.\n\n## Tests\n\nAdded comprehensive regression tests in `tests/test_crew_regression.py`:\n- `test_parse_dsl_when_directive`: Verifies DSL parsing of all `when` variants.\n- `test_parse_json_when_directive`: Verifies JSON file parsing of `when` field.\n- `test_when_always_runs_despite_upstream_failure`: Confirms `always` runs despite upstream failures and passes `None` for failed deps.\n- `test_when_on_failure_runs_only_if_upstream_failed`: Validates `on_failure` runs only when upstream fails, skips otherwise.\n- `test_when_upstream_value_condition`: Tests value-based conditions with matching, non-matching, and upstream failure scenarios.\n- `test_skipped_tasks_do_not_mark_report_as_failed`: Ensures skipped tasks don't affect overall workflow success status.\n\nAll 26 sandbox tests passed."
+  },
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "keep_tool_results": 4,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "api-models",
+    "team@avalai-qwen35-27b",
+    "rep-1"
+  ],
+  "started_at": "2026-12-09T01:37:42.785459+00:00",
+  "seconds": 127.4,
+  "total": {
+    "llm_calls": 15,
+    "prompt_tokens": 101352,
+    "completion_tokens": 6136,
+    "cost_usd": 0.045132,
+    "tool_calls": 20,
+    "seconds": 127.37
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 1503,
+      "completion_tokens": 739,
+      "cost_usd": 0.002224,
+      "tool_calls": 0,
+      "seconds": 8.550913
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 1,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 11,
+      "prompt_tokens": 78456,
+      "completion_tokens": 1119,
+      "cost_usd": 0.026222,
+      "tool_calls": 10,
+      "seconds": 45.39381
+    },
+    "test_writer": {
+      "llm_calls": 1,
+      "prompt_tokens": 7023,
+      "completion_tokens": 1824,
+      "cost_usd": 0.006484,
+      "tool_calls": 0,
+      "seconds": 23.737789
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 2,
+      "seconds": 1.642174
+    },
+    "coder": {
+      "llm_calls": 1,
+      "prompt_tokens": 9502,
+      "completion_tokens": 1835,
+      "cost_usd": 0.007255,
+      "tool_calls": 0,
+      "seconds": 22.144495
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.007958
+    },
+    "reviewer": {
+      "llm_calls": 1,
+      "prompt_tokens": 4868,
+      "completion_tokens": 619,
+      "cost_usd": 0.002946,
+      "tool_calls": 2,
+      "seconds": 11.512307
+    },
+    "publisher": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 5,
+      "seconds": 4.643579
+    }
+  },
+  "guardrails_triggered": 1,
+  "guardrails": [
+    {
+      "rule": "max_tool_steps",
+      "detail": "stopped after 10 tool steps",
+      "action": "loop ended",
+      "agent": "localizer"
+    }
+  ]
+}

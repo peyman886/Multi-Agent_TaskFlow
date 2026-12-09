@@ -8,14 +8,16 @@ import { meta, runs } from "@/lib/data";
 import { int, kTokens, pct } from "@/lib/format";
 import { armStats, median } from "@/lib/stats";
 
-const GRID = ["local-crew", "local-models"];
+const LOCAL = ["local-crew", "local-models"];
+const API = ["api-crew", "api-models", "hybrid"];
 
 export default function Overview() {
   const all = runs();
   const evaluated = all.filter((r) => r.level !== null && r.group !== "smoke");
-  // Only the full 7 issues × 3 repetitions grids are comparable: the injection runs use ISSUE-05 alone and the
-  // API runs are single demonstrations, so pooling them would skew every arm.
-  const arms = armStats(evaluated.filter((r) => GRID.includes(r.group)));
+  // Only the full 7 issues × 3 repetitions grids are comparable: the injection runs use ISSUE-05 alone, so pooling
+  // them would skew every arm. Local and API arms are drawn apart because their models differ by two orders of size.
+  const local = armStats(evaluated.filter((r) => LOCAL.includes(r.group)));
+  const api = armStats(evaluated.filter((r) => API.includes(r.group)));
   const issues = meta().issues;
   const solvedIssues = new Set(evaluated.filter((r) => r.level === 4).map((r) => r.issue));
   const guardrails = all.reduce((a, r) => a + r.guardrails, 0);
@@ -26,6 +28,14 @@ export default function Overview() {
     team && solo
       ? `In the controlled local-crew experiment the team passes the hidden tests in ${pct(team.rate)} of runs and a single agent in ${pct(solo.rate)}, while the team uses ${(team.tokens / Math.max(1, solo.tokens)).toFixed(1)}× the single agent's median tokens.`
       : "Experiments are still running; the numbers below update with every export.";
+  const apiCrew = armStats(evaluated.filter((r) => r.group === "api-crew"));
+  const apiTeam = apiCrew.find((a) => a.arm.startsWith("team@"));
+  const apiSolo = apiCrew.find((a) => a.arm.startsWith("solo@"));
+  const apiWide = apiCrew.find((a) => a.arm.startsWith("solo-wide@"));
+  const apiFinding =
+    apiTeam && apiSolo && apiWide
+      ? ` On DeepSeek V4.1 Flash (API) the team passes in ${pct(apiTeam.rate)}, a single agent in ${pct(apiSolo.rate)}, and ${pct(apiWide.rate)} once it keeps 16 tool results instead of 4.`
+      : "";
 
   return (
     <>
@@ -33,7 +43,7 @@ export default function Overview() {
         <div>
           <h1>PR Crew</h1>
           <p className="sub">
-            A LangGraph team of five LLM agents that turns a GitHub issue into a tested pull request. {finding}
+            A LangGraph team of five LLM agents that turns a GitHub issue into a tested pull request. {finding}{apiFinding}
           </p>
         </div>
         <div className="actions">
@@ -57,10 +67,15 @@ export default function Overview() {
         </Panel>
 
         <div className="grid">
-          <div className="span-8">
-            <Panel title="Hidden-test pass rate by crew and model" meta="local-crew + local-models · 7 issues × 3 reps · whisker = 95% Wilson">
-              <ArmBars arms={arms} />
+          <div className="span-8 stack">
+            <Panel title="Hidden-test pass rate · local GPU" meta="local-crew + local-models · 7 issues × 3 reps · whisker = 95% Wilson">
+              <ArmBars arms={local} />
             </Panel>
+            {api.length > 0 && (
+              <Panel title="Hidden-test pass rate · API models" meta="api-crew + api-models + hybrid · 7 issues × 3 reps">
+                <ArmBars arms={api} />
+              </Panel>
+            )}
           </div>
           <div className="span-4">
             <Panel title="How a run is scored">

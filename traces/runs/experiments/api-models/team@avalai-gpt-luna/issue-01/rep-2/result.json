@@ -1,0 +1,225 @@
+{
+  "run_id": "20261209-050606-i01-team-3fe8",
+  "issue_id": 1,
+  "crew": "team",
+  "topology": "team",
+  "profile": "avalai-gpt-luna",
+  "models": {
+    "triage": "gpt-5.6-luna",
+    "localizer": "gpt-5.6-luna",
+    "test_writer": "gpt-5.6-luna",
+    "coder": "gpt-5.6-luna",
+    "reviewer": "gpt-5.6-luna"
+  },
+  "local": {
+    "triage": false,
+    "localizer": false,
+    "test_writer": false,
+    "coder": false,
+    "reviewer": false
+  },
+  "status": "tests_failing",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 23,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": ".......................                                                  [100%]\n23 passed in 0.63s",
+        "duration_s": 2.42,
+        "timed_out": false
+      },
+      "review_comments": [
+        "src/taskflow/runner.py: The retry selection still treats an explicitly configured `max_retries=0` as a request to use `config.default_retries` (`task.max_retries if task.max_retries > 0 else ...`). This violates the acceptance criterion that `max_retries=0` performs at most one attempt when the workflow default is nonzero. Distinguish an omitted task-level retry setting from an explicit zero, and add a regression test using a nonzero `default_retries` to verify that explicit zero still performs only one attempt."
+      ],
+      "outcome": "review_rejected"
+    },
+    {
+      "number": 2,
+      "changed_files": [],
+      "apply_errors": [
+        "block 1 (src/taskflow/models.py): SEARCH text not found in the file. The closest lines in the file are:\n    depends_on: list[str] = field(default_factory=list)\n    params: dict[str, Any] = field(default_factory=dict)\n    max_retries: int = 0\n    cacheable: bool = True\n    tags: list[str] = field(default_factory=list)\n    timeout_s: Optional[float] = None\nCopy the SEARCH lines exactly from the file."
+      ],
+      "tests": null,
+      "review_comments": [],
+      "outcome": "apply_failed"
+    },
+    {
+      "number": 3,
+      "changed_files": [
+        "src/taskflow/models.py",
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 12,
+        "failed": 11,
+        "errors": 0,
+        "exit_code": 1,
+        "failing_tests": [
+          "tests/test_cache.py::test_cache_set_get_invalidate_and_clear",
+          "tests/test_cache.py::test_repeated_run_uses_cache",
+          "tests/test_config_validator_inspector.py::test_validator_and_inspector",
+          "tests/test_graph.py::test_detects_direct_cycle",
+          "tests/test_graph.py::test_detects_three_node_cycle",
+          "tests/test_graph.py::test_linear_topological_order",
+          "tests/test_graph.py::test_missing_dependency_raises",
+          "tests/test_graph.py::test_tree_branching_order_and_dot",
+          "tests/test_runner.py::test_runner_executes_pipeline_and_passes_upstream",
+          "tests/test_runner.py::test_runner_skips_downstream_when_upstream_fails",
+          "tests/test_runner.py::test_sequential_fail_fast_stops_subsequent_tasks"
+        ],
+        "summary": "FF.F....FFFFF......FF.F                                                  [100%]\n=================================== FAILURES ===================================\n___________________ test_cache_set_get_invalidate_and_clear ____________________\ntests/test_cache.py:10: in test_cache_set_get_invalidate_and_clear\n    task = TaskSpec(name=\"step1\", command=\"echo\")\n<string>:12: in __init__\n    ???\nsrc/taskflow/models.py:73: in __post_init__\n    if self.max_retries < 0:\nE   TypeError: '<' not supported between instances of 'NoneType' and 'int'\n_________________________ test_repeated_run_uses_cache _________________________\ntests/test_cache.py:40: in test_repeated_run_uses_cache\n    wf.add_task(TaskSpec(name=\"job\", command=\"compute\", cacheable=True))\n<string>:12: in __init__\n    ???\nsrc/taskflow/models.py:73: in __post_init__\n    if self.max_retries < 0:\nE   TypeError: '<' not supported between instances of 'NoneType' and 'int'\n_________________________ test_validator_and_inspector _________________________\ntests/test_config_validator_inspector.py:32: in test_validator_and_inspector\n    wf.add_task(TaskSpec(name=\"ingest\", command=\"echo\"))\n<string>:12: in __init__\n    ???\nsrc/taskflow/models.py:73: in __post_init__\n    if self.max_retries < 0:\nE   TypeError: '<' not supported between instances of 'NoneType' and 'int'\n________________________ test_linear_topological_order _________________________\ntests/test_graph.py:16: in test_linear_topological_order\n    wf.add_task(TaskSpec(name=\"extract\", command=\"echo\"))\n<string>:12: in __init__\n    ???\nsrc/taskflow/models.py:73: in __post_init__\n    if self.max_retries < 0:\nE   TypeError: '<' not supported between instances of 'NoneType' and 'int'\n______________________ test_tree_branching_order_and_dot _______________________\ntests/test_graph.py:27: in test_tree_branching_order_and_dot\n    wf.add_task(TaskSpec(name=\"root\", command=\"echo\"))\n<string>:12: in __init__\n    ???\nsrc/taskflow/models.py:73: in __post_init__\n    if self.max_retries < 0:\nE   TypeError: '<' not supported between instances of 'NoneType' and 'int'\n__________________________ test_detects_direct_cycle ___________________________\ntests/test_graph.py:41: in test_detects_direct_cycle\n    wf.add_task(TaskSpec(name=\"a\", command=\"echo\", depends_on=[\"b\"]))\n<string>:12: in __init__\n    ???\nsrc/taskflow/models.py:73: in __post_init__\n    if self.max_retries < 0:\nE   TypeError: '<' not supported between instances of 'NoneType' and 'int'\n________________________ test_detects_three_node_cycle _________________________\ntests/test_graph.py:51: in test_detects_three_node_c\n... [1477 chars of pytest output elided] ...\ne' and 'int'\n_______________ test_sequential_fail_fast_stops_subsequent_tasks _______________\ntests/test_runner.py:75: in test_sequential_fail_fast_stops_subsequent_tasks\n    wf.add_task(TaskSpec(name=\"a_first\", command=\"fail\"))\n<string>:12: in __init__\n    ???\nsrc/taskflow/models.py:73: in __post_init__\n    if self.max_retries < 0:\nE   TypeError: '<' not supported between instances of 'NoneType' and 'int'\n=========================== short test summary info ============================\nFAILED tests/test_cache.py::test_cache_set_get_invalidate_and_clear - TypeErr...\nFAILED tests/test_cache.py::test_repeated_run_uses_cache - TypeError: '<' not...\nFAILED tests/test_config_validator_inspector.py::test_validator_and_inspector\nFAILED tests/test_graph.py::test_linear_topological_order - TypeError: '<' no...\nFAILED tests/test_graph.py::test_tree_branching_order_and_dot - TypeError: '<...\nFAILED tests/test_graph.py::test_detects_direct_cycle - TypeError: '<' not su...\nFAILED tests/test_graph.py::test_detects_three_node_cycle - TypeError: '<' no...\nFAILED tests/test_graph.py::test_missing_dependency_raises - TypeError: '<' n...\nFAILED tests/test_runner.py::test_runner_executes_pipeline_and_passes_upstream\nFAILED tests/test_runner.py::test_runner_skips_downstream_when_upstream_fails\nFAILED tests/test_runner.py::test_sequential_fail_fast_stops_subsequent_tasks\n11 failed, 12 passed in 0.97s",
+        "duration_s": 2.55,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "tests_failed"
+    },
+    {
+      "number": 4,
+      "changed_files": [],
+      "apply_errors": [
+        "block 1 (src/taskflow/models.py): SEARCH text not found in the file. The closest lines in the file are:\n    description: str = \"\"\n\n    def __post_init__(self) -> None:\n        if not self.name or not self.name.strip():\n            raise ValueError(\"Task name must be a non-empty string.\")\n        if not self.command or not self.command.strip():\nCopy the SEARCH lines exactly from the file."
+      ],
+      "tests": null,
+      "review_comments": [],
+      "outcome": "apply_failed"
+    }
+  ],
+  "n_attempts": 4,
+  "reworks": 3,
+  "localized_files": [
+    "src/taskflow/runner.py"
+  ],
+  "changed_files": [
+    "src/taskflow/models.py",
+    "src/taskflow/runner.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "contested_tests": [],
+  "branch": "",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": {
+    "verdict": "request_changes",
+    "comments": [
+      "src/taskflow/runner.py: The retry selection still treats an explicitly configured `max_retries=0` as a request to use `config.default_retries` (`task.max_retries if task.max_retries > 0 else ...`). This violates the acceptance criterion that `max_retries=0` performs at most one attempt when the workflow default is nonzero. Distinguish an omitted task-level retry setting from an explicit zero, and add a regression test using a nonzero `default_retries` to verify that explicit zero still performs only one attempt."
+    ],
+    "pr_title": "",
+    "pr_body": ""
+  },
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "keep_tool_results": 4,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "api-models",
+    "team@avalai-gpt-luna",
+    "rep-2"
+  ],
+  "started_at": "2026-12-09T01:36:07.806610+00:00",
+  "seconds": 106.6,
+  "total": {
+    "llm_calls": 14,
+    "prompt_tokens": 66442,
+    "completion_tokens": 9256,
+    "cost_usd": 0.024396,
+    "tool_calls": 23,
+    "seconds": 106.62
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 966,
+      "completion_tokens": 679,
+      "cost_usd": 0.001008,
+      "tool_calls": 0,
+      "seconds": 4.779674
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 8,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 7,
+      "prompt_tokens": 38299,
+      "completion_tokens": 1298,
+      "cost_usd": 0.009217,
+      "tool_calls": 10,
+      "seconds": 22.091322
+    },
+    "test_writer": {
+      "llm_calls": 1,
+      "prompt_tokens": 3532,
+      "completion_tokens": 2747,
+      "cost_usd": 0.004003,
+      "tool_calls": 0,
+      "seconds": 24.639292
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 3,
+      "seconds": 5.004563
+    },
+    "coder": {
+      "llm_calls": 4,
+      "prompt_tokens": 21755,
+      "completion_tokens": 3883,
+      "cost_usd": 0.009011,
+      "tool_calls": 0,
+      "seconds": 33.133444
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.062647
+    },
+    "reviewer": {
+      "llm_calls": 1,
+      "prompt_tokens": 1890,
+      "completion_tokens": 649,
+      "cost_usd": 0.001157,
+      "tool_calls": 2,
+      "seconds": 8.782621
+    }
+  },
+  "guardrails_triggered": 1,
+  "guardrails": [
+    {
+      "rule": "max_attempts",
+      "detail": "4 attempts used",
+      "action": "stopped rework loop",
+      "agent": "orchestrator"
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+diff --git a/src/taskflow/parser.py b/src/taskflow/parser.py
+index 94e088d..f4fa82f 100644
+--- a/src/taskflow/parser.py
++++ b/src/taskflow/parser.py
+@@ -41,6 +41,8 @@ def parse_workflow(text: str) -> Workflow:
+         nonlocal current_task_name, current_fields
+         if current_task_name is None:
+             return
++        if current_task_name in tasks:
++            raise WorkflowParseError(f"Duplicate task name: '{current_task_name}'.")
+         if "command" not in current_fields:
+             raise WorkflowParseError(
+                 f"Task '{current_task_name}' is missing required field 'command'."
+@@ -61,8 +63,8 @@ def parse_workflow(text: str) -> Workflow:
+         current_fields = {}
+ 
+     for line_no, raw_line in enumerate(text.splitlines(), start=1):
+-        stripped = raw_line.strip()
+-        if not stripped or stripped.startswith("#"):
++        stripped = raw_line.split("#", 1)[0].strip()
++        if not stripped:
+             continue
+ 
+         if stripped.startswith("workflow:"):
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..678b0bd
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,57 @@
++import pytest
++
++from taskflow.models import WorkflowParseError
++from taskflow.parser import parse_workflow
++
++
++def test_inline_comment_stripped_from_command():
++    wf = parse_workflow(
++        """
++workflow: sample
++task build:
++  command: echo   # inline comment
++"""
++    )
++
++    assert wf.tasks["build"].command == "echo"
++
++
++def test_inline_comment_stripped_from_param_value():
++    wf = parse_workflow(
++        """
++workflow: sample
++task build:
++  command: echo
++  param message=sync_payload  # trailing comment
++"""
++    )
++
++    assert wf.tasks["build"].params["message"] == "sync_payload"
++
++
++def test_inline_comment_stripped_from_depends_on():
++    wf = parse_workflow(
++        """
++workflow: sample
++task fetch:
++  command: fetch
++task build:
++  command: echo
++  depends_on: fetch  # wait for fetch
++"""
++    )
++
++    assert wf.tasks["build"].depends_on == ["fetch"]
++
++
++def test_duplicate_task_names_raise_parse_error():
++    text = """
++workflow: duplicate
++task build:
++  command: echo
++task build:
++  command: echo
++"""
++
++    with pytest.raises(WorkflowParseError):
++        parse_workflow(text)

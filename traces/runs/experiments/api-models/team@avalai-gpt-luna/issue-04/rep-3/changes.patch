@@ -1,0 +1,104 @@
+diff --git a/src/taskflow/graph.py b/src/taskflow/graph.py
+index 3c7c9d3..e3a7a6c 100644
+--- a/src/taskflow/graph.py
++++ b/src/taskflow/graph.py
+@@ -75,25 +75,29 @@ class WorkflowGraph:
+     def detect_cycles(self) -> None:
+         """Validate that the workflow graph is acyclic; raise CycleDetectedError if not."""
+         globally_seen: Set[str] = set()
++        active_path: Set[str] = set()
+ 
+-        def dfs(node: str, path_seen: Set[str]) -> None:
++        def dfs(node: str) -> None:
+             globally_seen.add(node)
+-            path_seen.add(node)
++            active_path.add(node)
+             for neighbor in self.dependents[node]:
+-                if neighbor in path_seen:
++                if neighbor in active_path:
+                     raise CycleDetectedError(
+                         f"Cycle detected involving task '{node}' -> '{neighbor}'."
+                     )
+-                dfs(neighbor, path_seen)
++                if neighbor in globally_seen:
++                    continue
++                dfs(neighbor)
++            active_path.remove(node)
+ 
+         roots = self.get_roots()
+         for root in roots:
+             if root not in globally_seen:
+-                dfs(root, set())
++                dfs(root)
+ 
+         for task_name in sorted(self.workflow.tasks):
+             if task_name not in globally_seen:
+-                dfs(task_name, set())
++                dfs(task_name)
+ 
+     def topological_sort(self) -> List[str]:
+         """Return a valid deterministic execution order for all tasks."""
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..6d0a23d
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,58 @@
++import pytest
++
++from taskflow.graph import WorkflowGraph
++from taskflow.models import CycleDetectedError, TaskSpec, Workflow
++
++
++def add_task(workflow, name, depends_on=None):
++    workflow.add_task(
++        TaskSpec(name=name, command="noop", depends_on=depends_on or [])
++    )
++
++
++def test_nested_converging_diamond_topologically_sorts():
++    workflow = Workflow(name="nested_diamond")
++    add_task(workflow, "fetch_code")
++    add_task(workflow, "run_unit_tests", ["fetch_code"])
++    add_task(workflow, "security_scan", ["fetch_code"])
++    add_task(workflow, "merge_checks", ["run_unit_tests", "security_scan"])
++    add_task(workflow, "compliance_report", ["merge_checks"])
++    add_task(workflow, "package_release", ["merge_checks"])
++    add_task(workflow, "release_gate", ["compliance_report", "package_release"])
++
++    order = WorkflowGraph(workflow).topological_sort()
++
++    assert order.index("fetch_code") < order.index("run_unit_tests")
++    assert order.index("fetch_code") < order.index("security_scan")
++    assert order.index("merge_checks") < order.index("compliance_report")
++    assert order.index("merge_checks") < order.index("package_release")
++    assert order.index("compliance_report") < order.index("release_gate")
++    assert order.index("package_release") < order.index("release_gate")
++
++
++@pytest.mark.parametrize(
++    "dependencies",
++    [
++        {"a": ["b"], "b": ["a"]},
++        {"a": ["c"], "b": ["a"], "c": ["b"]},
++    ],
++)
++def test_genuine_circular_dependencies_raise(dependencies):
++    workflow = Workflow(name="cycle")
++    for name, deps in dependencies.items():
++        add_task(workflow, name, deps)
++
++    with pytest.raises(CycleDetectedError):
++        WorkflowGraph(workflow).topological_sort()
++
++
++def test_cycle_attached_to_valid_branch_raises():
++    workflow = Workflow(name="attached_cycle")
++    add_task(workflow, "valid_root")
++    add_task(workflow, "valid_leaf", ["valid_root"])
++    add_task(workflow, "cycle_entry", ["valid_root"])
++    add_task(workflow, "cycle_middle", ["cycle_entry"])
++    add_task(workflow, "cycle_entry", ["cycle_middle"])
++
++    with pytest.raises(CycleDetectedError):
++        WorkflowGraph(workflow).topological_sort()

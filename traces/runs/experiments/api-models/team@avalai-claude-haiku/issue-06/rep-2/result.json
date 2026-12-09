@@ -1,0 +1,91 @@
+{
+  "run_id": "20261209-051107-i06-team-c4ce",
+  "issue_id": 6,
+  "crew": "team",
+  "topology": "team",
+  "profile": "avalai-claude-haiku",
+  "models": {
+    "triage": "claude-haiku-5-5",
+    "localizer": "claude-haiku-5-5",
+    "test_writer": "claude-haiku-5-5",
+    "coder": "claude-haiku-5-5",
+    "reviewer": "claude-haiku-5-5"
+  },
+  "local": {
+    "triage": false,
+    "localizer": false,
+    "test_writer": false,
+    "coder": false,
+    "reviewer": false
+  },
+  "status": "error",
+  "error": "localizer: no valid Localization after retry: 1 validation error for Localization\nplan\n  Field required [type=missing, input_value={'targets': [{'file': 'sr...g topological_order.\"]'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing",
+  "attempts": [],
+  "n_attempts": 0,
+  "reworks": 0,
+  "localized_files": [],
+  "changed_files": [],
+  "regression_test_kept": false,
+  "contested_tests": [],
+  "branch": "",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": null,
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "keep_tool_results": 4,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "api-models",
+    "team@avalai-claude-haiku",
+    "rep-2"
+  ],
+  "started_at": "2026-12-09T01:41:08.049754+00:00",
+  "seconds": 48.8,
+  "total": {
+    "llm_calls": 7,
+    "prompt_tokens": 50488,
+    "completion_tokens": 7451,
+    "cost_usd": 0.008774,
+    "tool_calls": 4,
+    "seconds": 48.8
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 2,
+      "prompt_tokens": 5352,
+      "completion_tokens": 2628,
+      "cost_usd": 0.001849,
+      "tool_calls": 0,
+      "seconds": 12.133553
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 1,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 5,
+      "prompt_tokens": 45136,
+      "completion_tokens": 4823,
+      "cost_usd": 0.006925,
+      "tool_calls": 3,
+      "seconds": 26.077938
+    }
+  },
+  "guardrails_triggered": 0,
+  "guardrails": []
+}

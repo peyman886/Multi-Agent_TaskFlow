@@ -1,0 +1,113 @@
+diff --git a/src/taskflow/cache.py b/src/taskflow/cache.py
+index 4b2f2cc..53df58a 100644
+--- a/src/taskflow/cache.py
++++ b/src/taskflow/cache.py
+@@ -31,7 +31,11 @@ class ResultCache:
+         `upstream_outputs` is accepted as an optional mapping of upstream
+         task names to their produced outputs.
+         """
+-        payload = f"{task.name}:{task.command}"
++        payload = (
++            f"{task.name}:{task.command}:"
++            f"{json.dumps(task.params, sort_keys=True, default=str)}:"
++            f"{json.dumps(upstream_outputs, sort_keys=True, default=str)}"
++        )
+         return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
+ 
+     def has(self, key: str) -> bool:
+diff --git a/src/taskflow/runner.py b/src/taskflow/runner.py
+index e256b8a..e21706f 100644
+--- a/src/taskflow/runner.py
++++ b/src/taskflow/runner.py
+@@ -126,7 +126,7 @@ class TaskRunner:
+ 
+         cache_key: Optional[str] = None
+         if self.cache is not None and self.config.enable_cache and task.cacheable:
+-            cache_key = self.cache.compute_key(task)
++            cache_key = self.cache.compute_key(task, upstream_outputs=upstream_outputs)
+             if self.cache.has(cache_key):
+                 cached_val = self.cache.get(cache_key)
+                 self.hooks.emit(
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..82803f1
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,77 @@
++from taskflow.cache import ResultCache
++from taskflow.models import TaskSpec, TaskStatus, Workflow
++from taskflow.runner import TaskRunner
++
++
++def test_cache_key_includes_parameters_and_upstream_outputs_deterministically():
++    cache = ResultCache()
++    first = TaskSpec(name="op", command="calc", params={"a": 1, "b": 2})
++    equivalent = TaskSpec(name="op", command="calc", params={"b": 2, "a": 1})
++    changed = TaskSpec(name="op", command="calc", params={"a": 1, "b": 99})
++
++    assert cache.compute_key(first) == cache.compute_key(equivalent)
++    assert cache.compute_key(first) != cache.compute_key(changed)
++    assert cache.compute_key(first, upstream_outputs={"source": 1}) != cache.compute_key(
++        first, upstream_outputs={"source": 2}
++    )
++
++
++def test_runner_invalidates_cache_when_task_parameters_change_and_reuses_unchanged_results():
++    calls = []
++
++    def calculate(params, upstream):
++        calls.append(params["value"])
++        return params["value"] * 10
++
++    cache = ResultCache()
++    runner = TaskRunner(registry={"calculate": calculate}, cache=cache)
++
++    first = Workflow(name="params")
++    first.add_task(TaskSpec(name="task", command="calculate", params={"value": 1}))
++    second = Workflow(name="params")
++    second.add_task(TaskSpec(name="task", command="calculate", params={"value": 2}))
++    equivalent = Workflow(name="params")
++    equivalent.add_task(TaskSpec(name="task", command="calculate", params={"value": 2}))
++
++    first_report = runner.run(first)
++    second_report = runner.run(second)
++    reused_report = runner.run(equivalent)
++
++    assert first_report.results["task"].output == 10
++    assert second_report.results["task"].output == 20
++    assert reused_report.results["task"].status == TaskStatus.CACHED
++    assert reused_report.results["task"].output == 20
++    assert calls == [1, 2]
++
++
++def test_runner_invalidates_downstream_cache_when_upstream_output_changes():
++    source_calls = []
++    sink_calls = []
++
++    def produce(params, upstream):
++        source_calls.append(len(source_calls) + 1)
++        return source_calls[-1]
++
++    def consume(params, upstream):
++        sink_calls.append(upstream["source"])
++        return upstream["source"] * 10
++
++    workflow = Workflow(name="upstream")
++    workflow.add_task(
++        TaskSpec(name="source", command="produce", cacheable=False)
++    )
++    workflow.add_task(
++        TaskSpec(name="sink", command="consume", depends_on=["source"])
++    )
++
++    runner = TaskRunner(
++        registry={"produce": produce, "consume": consume},
++        cache=ResultCache(),
++    )
++
++    first = runner.run(workflow)
++    second = runner.run(workflow)
++
++    assert first.results["sink"].output == 10
++    assert second.results["sink"].output == 20
++    assert sink_calls == [1, 2]

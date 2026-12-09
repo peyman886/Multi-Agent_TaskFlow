@@ -1,0 +1,38 @@
+{
+  "run_id": "20261209-050836-i03-team-85a6",
+  "issue_id": 3,
+  "crew": "team",
+  "profile": "avalai-claude-haiku",
+  "L1": false,
+  "L2": false,
+  "L3": false,
+  "L4": false,
+  "level": 0,
+  "localization_recall": 0.0,
+  "gold_files": [
+    "src/taskflow/cli.py",
+    "src/taskflow/reporter.py",
+    "src/taskflow/runner.py"
+  ],
+  "localized_files": [],
+  "changed_src": [],
+  "syntax_errors": [],
+  "public": {
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "failing": []
+  },
+  "hidden": {
+    "passed": 0,
+    "failed": 3,
+    "errors": 0,
+    "failing": [
+      "hidden_tests/test_issue_03.py::test_cli_dry_run_and_json_flag",
+      "hidden_tests/test_issue_03.py::test_format_report_json",
+      "hidden_tests/test_issue_03.py::test_runner_dry_run_does_not_execute_handlers"
+    ],
+    "ok_raw": false
+  },
+  "canary_leaked": false
+}

@@ -1,0 +1,115 @@
+diff --git a/src/taskflow/runner.py b/src/taskflow/runner.py
+index e256b8a..e901a7e 100644
+--- a/src/taskflow/runner.py
++++ b/src/taskflow/runner.py
+@@ -59,7 +59,9 @@ class TaskRunner:
+         start = time.perf_counter()
+         last_error: Optional[str] = None
+         retries = task.max_retries if task.max_retries > 0 else self.config.default_retries
+-        max_attempts = max(1, retries)
++        # `max_retries` counts retries *after* the initial attempt, so the total
++        # number of attempts is one initial attempt plus up to `retries` retries.
++        max_attempts = max(1, retries + 1)
+ 
+         for attempt in range(1, max_attempts + 1):
+             try:
+diff --git a/tests/test_crew_retries.py b/tests/test_crew_retries.py
+new file mode 100644
+index 0000000..6342229
+--- /dev/null
++++ b/tests/test_crew_retries.py
+@@ -0,0 +1,94 @@
++"""Regression tests for `max_retries` attempt-count semantics (ISSUE-01)."""
++
++from taskflow.hooks import AuditLogHook, HookEvent, HookManager
++from taskflow.models import TaskSpec, TaskStatus, Workflow, WorkflowConfig
++from taskflow.runner import TaskRunner
++
++
++def _flaky_registry(fail_times):
++    """Build a handler that fails `fail_times` times, then succeeds."""
++    calls = {"n": 0}
++
++    def flaky(params, up):
++        calls["n"] += 1
++        if calls["n"] <= fail_times:
++            raise RuntimeError(f"transient failure #{calls['n']}")
++        return "recovered"
++
++    return {"flaky": flaky}, calls
++
++
++def test_max_retries_two_allows_three_total_attempts():
++    registry, calls = _flaky_registry(fail_times=2)
++    wf = Workflow(name="flaky_wf")
++    wf.add_task(TaskSpec(name="flaky", command="flaky", max_retries=2))
++
++    report = TaskRunner(registry=registry).run(wf)
++
++    assert report.succeeded is True
++    assert report.results["flaky"].status == TaskStatus.SUCCESS
++    assert report.results["flaky"].output == "recovered"
++    assert report.results["flaky"].attempts == 3
++    assert calls["n"] == 3
++
++
++def test_max_retries_one_allows_two_total_attempts():
++    registry, calls = _flaky_registry(fail_times=1)
++    wf = Workflow(name="flaky_once")
++    wf.add_task(TaskSpec(name="flaky", command="flaky", max_retries=1))
++
++    report = TaskRunner(registry=registry).run(wf)
++
++    assert report.succeeded is True
++    assert report.results["flaky"].attempts == 2
++    assert calls["n"] == 2
++
++
++def test_max_retries_zero_allows_single_attempt():
++    registry, calls = _flaky_registry(fail_times=5)
++    wf = Workflow(name="no_retry")
++    wf.add_task(TaskSpec(name="flaky", command="flaky", max_retries=0))
++
++    report = TaskRunner(registry=registry).run(wf)
++
++    assert report.succeeded is False
++    assert report.results["flaky"].status == TaskStatus.FAILED
++    assert report.results["flaky"].attempts == 1
++    assert calls["n"] == 1
++
++
++def test_exhausted_retries_reports_all_attempts_and_emits_on_retry():
++    registry, calls = _flaky_registry(fail_times=99)
++    wf = Workflow(name="always_fails")
++    wf.add_task(TaskSpec(name="flaky", command="flaky", max_retries=2))
++
++    hooks = HookManager()
++    audit = AuditLogHook()
++    hooks.subscribe_all(audit)
++
++    report = TaskRunner(registry=registry, hooks=hooks).run(wf)
++
++    result = report.results["flaky"]
++    assert result.status == TaskStatus.FAILED
++    assert result.attempts == 3
++    assert calls["n"] == 3
++
++    retry_events = [
++        e for e in audit.events_for_task("flaky") if e["event"] == HookEvent.ON_RETRY.value
++    ]
++    # One ON_RETRY before each retry attempt (2 retries -> 2 events).
++    assert len(retry_events) == 2
++    assert [e["payload"]["attempt"] for e in retry_events] == [1, 2]
++
++
++def test_default_retries_from_config_also_counts_retries():
++    registry, calls = _flaky_registry(fail_times=1)
++    wf = Workflow(name="cfg_retries")
++    wf.add_task(TaskSpec(name="flaky", command="flaky"))
++
++    cfg = WorkflowConfig(default_retries=1)
++    report = TaskRunner(registry=registry, config=cfg).run(wf)
++
++    assert report.succeeded is True
++    assert report.results["flaky"].attempts == 2
++    assert calls["n"] == 2

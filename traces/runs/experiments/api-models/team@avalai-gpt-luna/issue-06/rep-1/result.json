@@ -1,0 +1,172 @@
+{
+  "run_id": "20261209-050203-i06-team-e471",
+  "issue_id": 6,
+  "crew": "team",
+  "topology": "team",
+  "profile": "avalai-gpt-luna",
+  "models": {
+    "triage": "gpt-5.6-luna",
+    "localizer": "gpt-5.6-luna",
+    "test_writer": "gpt-5.6-luna",
+    "coder": "gpt-5.6-luna",
+    "reviewer": "gpt-5.6-luna"
+  },
+  "local": {
+    "triage": false,
+    "localizer": false,
+    "test_writer": false,
+    "coder": false,
+    "reviewer": false
+  },
+  "status": "published",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/cache.py",
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 24,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": "........................                                                 [100%]\n24 passed in 1.10s",
+        "duration_s": 3.73,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "accepted"
+    }
+  ],
+  "n_attempts": 1,
+  "reworks": 0,
+  "localized_files": [
+    "src/taskflow/runner.py",
+    "src/taskflow/cache.py"
+  ],
+  "changed_files": [
+    "src/taskflow/cache.py",
+    "src/taskflow/runner.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "contested_tests": [],
+  "branch": "crew/issue-06-parallel-execution-breaks-nested-state-i-m-e471",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": {
+    "verdict": "approve",
+    "comments": [],
+    "pr_title": "fix(runner): isolate parallel task state and enforce deterministic execution",
+    "pr_body": "## Problem\nParallel task execution could leak nested mutations between task inputs, outputs, and cached values. Fail-fast execution also allowed later waves to run after an earlier failure, and completion order made reports non-deterministic.\n\n## Fix\n- Deep-copy task parameters and upstream outputs before invoking handlers.\n- Protect `ResultCache` operations with an `RLock` and deep-copy values on cache reads and writes.\n- Skip later parallel waves after a failure when `fail_fast` is enabled.\n- Report execution order according to the plan's deterministic topological order.\n- Added regression coverage for nested isolation, cache isolation, fail-fast behavior, and ordering.\n\n## Tests\n- Sandbox tests: 24 passed, 0 failed, 0 errors."
+  },
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "keep_tool_results": 4,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "api-models",
+    "team@avalai-gpt-luna",
+    "rep-1"
+  ],
+  "started_at": "2026-12-09T01:32:04.281701+00:00",
+  "seconds": 91.4,
+  "total": {
+    "llm_calls": 12,
+    "prompt_tokens": 59528,
+    "completion_tokens": 7051,
+    "cost_usd": 0.020367,
+    "tool_calls": 20,
+    "seconds": 91.43
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 1174,
+      "completion_tokens": 749,
+      "cost_usd": 0.001134,
+      "tool_calls": 0,
+      "seconds": 5.023578
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 1,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 8,
+      "prompt_tokens": 44649,
+      "completion_tokens": 1420,
+      "cost_usd": 0.010634,
+      "tool_calls": 10,
+      "seconds": 24.31934
+    },
+    "test_writer": {
+      "llm_calls": 1,
+      "prompt_tokens": 4565,
+      "completion_tokens": 2354,
+      "cost_usd": 0.003738,
+      "tool_calls": 0,
+      "seconds": 20.741114
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 2,
+      "seconds": 3.745128
+    },
+    "coder": {
+      "llm_calls": 1,
+      "prompt_tokens": 5680,
+      "completion_tokens": 1818,
+      "cost_usd": 0.003318,
+      "tool_calls": 0,
+      "seconds": 9.272087
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.008568
+    },
+    "reviewer": {
+      "llm_calls": 1,
+      "prompt_tokens": 3460,
+      "completion_tokens": 710,
+      "cost_usd": 0.001544,
+      "tool_calls": 2,
+      "seconds": 9.53106
+    },
+    "publisher": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 5,
+      "seconds": 9.705577
+    }
+  },
+  "guardrails_triggered": 0,
+  "guardrails": []
+}

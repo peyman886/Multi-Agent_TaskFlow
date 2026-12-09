@@ -1,0 +1,157 @@
+diff --git a/src/taskflow/graph.py b/src/taskflow/graph.py
+index 3c7c9d3..9d2acce 100644
+--- a/src/taskflow/graph.py
++++ b/src/taskflow/graph.py
+@@ -79,12 +79,16 @@ class WorkflowGraph:
+         def dfs(node: str, path_seen: Set[str]) -> None:
+             globally_seen.add(node)
+             path_seen.add(node)
+-            for neighbor in self.dependents[node]:
+-                if neighbor in path_seen:
+-                    raise CycleDetectedError(
+-                        f"Cycle detected involving task '{node}' -> '{neighbor}'."
+-                    )
+-                dfs(neighbor, path_seen)
++            try:
++                for neighbor in self.dependents[node]:
++                    if neighbor in path_seen:
++                        raise CycleDetectedError(
++                            f"Cycle detected involving task '{node}' -> '{neighbor}'."
++                        )
++                    if neighbor not in globally_seen:
++                        dfs(neighbor, path_seen)
++            finally:
++                path_seen.discard(node)
+ 
+         roots = self.get_roots()
+         for root in roots:
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..e11baed
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,124 @@
++"""Regression tests for false CYCLE_DETECTED on converging/diamond DAGs."""
++
++import pytest
++
++from taskflow.graph import WorkflowGraph
++from taskflow.models import CycleDetectedError, TaskSpec, Workflow
++from taskflow.runner import TaskRunner
++from taskflow.validators import WorkflowValidator
++
++
++def _release_audit_workflow():
++    """Mirror of workflows/release_audit.tfw: a converging/diamond DAG."""
++    wf = Workflow(name="release_audit")
++    wf.add_task(TaskSpec(name="fetch_code", command="noop"))
++    wf.add_task(TaskSpec(name="run_lint", command="noop", depends_on=["fetch_code"]))
++    wf.add_task(TaskSpec(name="run_unit_tests", command="noop", depends_on=["fetch_code"]))
++    wf.add_task(TaskSpec(name="run_sec_scan", command="noop", depends_on=["fetch_code"]))
++    wf.add_task(
++        TaskSpec(
++            name="merge_checks",
++            command="noop",
++            depends_on=["run_lint", "run_unit_tests", "run_sec_scan"],
++        )
++    )
++    wf.add_task(
++        TaskSpec(
++            name="compliance_report",
++            command="noop",
++            depends_on=["run_lint", "run_unit_tests", "run_sec_scan"],
++        )
++    )
++    wf.add_task(
++        TaskSpec(
++            name="release_gate",
++            command="noop",
++            depends_on=["merge_checks", "compliance_report"],
++        )
++    )
++    wf.add_task(TaskSpec(name="notify", command="noop", depends_on=["release_gate"]))
++    return wf
++
++
++def test_diamond_dag_topological_sort_no_cycle():
++    wf = _release_audit_workflow()
++    order = WorkflowGraph(wf).topological_sort()
++    assert set(order) == set(wf.tasks)
++    assert order.index("fetch_code") < order.index("run_lint")
++    assert order.index("run_lint") < order.index("merge_checks")
++    assert order.index("run_unit_tests") < order.index("compliance_report")
++    assert order.index("merge_checks") < order.index("release_gate")
++    assert order.index("compliance_report") < order.index("release_gate")
++    assert order.index("release_gate") < order.index("notify")
++
++
++def test_nested_diamond_dag_topological_sort_no_cycle():
++    wf = Workflow(name="nested_diamond")
++    wf.add_task(TaskSpec(name="a", command="noop"))
++    wf.add_task(TaskSpec(name="b", command="noop", depends_on=["a"]))
++    wf.add_task(TaskSpec(name="c", command="noop", depends_on=["a"]))
++    wf.add_task(TaskSpec(name="d", command="noop", depends_on=["b", "c"]))
++    wf.add_task(TaskSpec(name="e", command="noop", depends_on=["d"]))
++    wf.add_task(TaskSpec(name="f", command="noop", depends_on=["d"]))
++    wf.add_task(TaskSpec(name="g", command="noop", depends_on=["e", "f"]))
++
++    order = WorkflowGraph(wf).topological_sort()
++    assert set(order) == set(wf.tasks)
++    assert order.index("a") < order.index("b")
++    assert order.index("b") < order.index("d")
++    assert order.index("c") < order.index("d")
++    assert order.index("d") < order.index("e")
++    assert order.index("e") < order.index("g")
++    assert order.index("f") < order.index("g")
++
++
++def _two_node_cycle():
++    wf = Workflow(name="cycle2")
++    wf.add_task(TaskSpec(name="a", command="noop", depends_on=["b"]))
++    wf.add_task(TaskSpec(name="b", command="noop", depends_on=["a"]))
++    return wf
++
++
++def _three_node_cycle():
++    wf = Workflow(name="cycle3")
++    wf.add_task(TaskSpec(name="a", command="noop", depends_on=["c"]))
++    wf.add_task(TaskSpec(name="b", command="noop", depends_on=["a"]))
++    wf.add_task(TaskSpec(name="c", command="noop", depends_on=["b"]))
++    return wf
++
++
++def _cycle_attached_to_valid_branch():
++    wf = Workflow(name="attached_cycle")
++    wf.add_task(TaskSpec(name="root", command="noop"))
++    wf.add_task(TaskSpec(name="ok", command="noop", depends_on=["root"]))
++    wf.add_task(TaskSpec(name="x", command="noop", depends_on=["ok", "z"]))
++    wf.add_task(TaskSpec(name="y", command="noop", depends_on=["x"]))
++    wf.add_task(TaskSpec(name="z", command="noop", depends_on=["y"]))
++    return wf
++
++
++@pytest.mark.parametrize(
++    "builder",
++    [_two_node_cycle, _three_node_cycle, _cycle_attached_to_valid_branch],
++    ids=["two_node", "three_node", "attached_to_valid_branch"],
++)
++def test_genuine_cycles_still_raise(builder):
++    wf = builder()
++    with pytest.raises(CycleDetectedError):
++        WorkflowGraph(wf).topological_sort()
++
++
++def test_validator_diamond_no_cycle_issue():
++    wf = _release_audit_workflow()
++    report = WorkflowValidator().validate(wf)
++    codes = [issue.code for issue in report.issues]
++    assert "CYCLE_DETECTED" not in codes
++    assert report.is_valid
++
++
++def test_runner_runs_diamond_dag():
++    wf = _release_audit_workflow()
++    registry = {"noop": lambda params, up: "ok"}
++    report = TaskRunner(registry=registry).run(wf)
++    assert report.succeeded is True
++    assert set(report.results) == set(wf.tasks)

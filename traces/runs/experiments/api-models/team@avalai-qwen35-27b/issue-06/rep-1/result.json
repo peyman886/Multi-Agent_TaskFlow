@@ -1,0 +1,179 @@
+{
+  "run_id": "20261209-050530-i06-team-5c90",
+  "issue_id": 6,
+  "crew": "team",
+  "topology": "team",
+  "profile": "avalai-qwen35-27b",
+  "models": {
+    "triage": "qwen3.5-27b",
+    "localizer": "qwen3.5-27b",
+    "test_writer": "qwen3.5-27b",
+    "coder": "qwen3.5-27b",
+    "reviewer": "qwen3.5-27b"
+  },
+  "local": {
+    "triage": false,
+    "localizer": false,
+    "test_writer": false,
+    "coder": false,
+    "reviewer": false
+  },
+  "status": "published",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/cache.py",
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 25,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": ".........................                                                [100%]\n25 passed in 0.99s",
+        "duration_s": 2.64,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "accepted"
+    }
+  ],
+  "n_attempts": 1,
+  "reworks": 0,
+  "localized_files": [
+    "src/taskflow/runner.py",
+    "src/taskflow/cache.py"
+  ],
+  "changed_files": [
+    "src/taskflow/cache.py",
+    "src/taskflow/runner.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "contested_tests": [],
+  "branch": "crew/issue-06-parallel-execution-max-workers-1-breaks--m-5c90",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": {
+    "verdict": "approve",
+    "comments": [],
+    "pr_title": "fix(runner,cache): enforce deep copies, fail_fast in parallel, and deterministic order",
+    "pr_body": "**Problem**\n\n- Shallow copies of `task.params` and `upstream_outputs` allowed nested mutations to leak across tasks and corrupt cached results.\n- In parallel mode (`max_workers > 1`) with `fail_fast=True`, subsequent waves still executed after a failure instead of being skipped.\n- `ExecutionReport.execution_order` was non-deterministic in parallel mode because it followed thread completion order rather than topological order.\n- `ResultCache` lacked thread safety and did not protect against external mutation of cached nested objects.\n\n**Fix**\n\n- **src/taskflow/runner.py**:  \n  - Use `copy.deepcopy` for `task.params` and `upstream_outputs` before passing them to task handlers.  \n  - Before submitting each wave in parallel mode, check `self.config.fail_fast` and `scheduler.has_any_failure(results)`; if true, mark all tasks in that wave as `TaskStatus.SKIPPED` without executing them.  \n  - Set `execution_order` deterministically from `plan.topological_order` filtered by completed tasks: `[n for n in plan.topological_order if n in results]`.\n\n- **src/taskflow/cache.py**:  \n  - Add `threading.RLock` and guard all public methods (`has`, `get`, `set`, `invalidate`, `clear`) with the lock.  \n  - Use `copy.deepcopy` on `get` (return value) and `set` (stored value) to prevent external mutation of cached nested structures.\n\n**Tests**\n\n- New regression tests added in `tests/test_crew_regression.py`:\n  - `test_deepcopy_params_prevents_nested_mutation_leak`: verifies original shared params remain unchanged after handler mutation.\n  - `test_deepcopy_upstream_outputs_prevents_cross_task_mutation`: ensures downstream mutation does not affect upstream outputs.\n  - `test_parallel_fail_fast_skips_subsequent_waves`: confirms later waves are marked `SKIPPED` when `fail_fast=True` and an earlier wave fails.\n  - `test_execution_order_is_deterministic_topological_in_parallel`: asserts execution order follows topological order regardless of thread completion times.\n  - `test_result_cache_thread_safety_and_deepcopy`: validates RLock usage and deep copy behavior under concurrent access and mutation attempts.\n\nAll sandbox tests passed (25 passed, 0 failed, 0 errors)."
+  },
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "keep_tool_results": 4,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "api-models",
+    "team@avalai-qwen35-27b",
+    "rep-1"
+  ],
+  "started_at": "2026-12-09T01:35:32.059945+00:00",
+  "seconds": 125.6,
+  "total": {
+    "llm_calls": 15,
+    "prompt_tokens": 77391,
+    "completion_tokens": 5798,
+    "cost_usd": 0.037132,
+    "tool_calls": 20,
+    "seconds": 125.58
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 1436,
+      "completion_tokens": 660,
+      "cost_usd": 0.002015,
+      "tool_calls": 0,
+      "seconds": 7.665574
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 1,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 11,
+      "prompt_tokens": 59941,
+      "completion_tokens": 1036,
+      "cost_usd": 0.020469,
+      "tool_calls": 10,
+      "seconds": 43.675838
+    },
+    "test_writer": {
+      "llm_calls": 1,
+      "prompt_tokens": 4835,
+      "completion_tokens": 1472,
+      "cost_usd": 0.004983,
+      "tool_calls": 0,
+      "seconds": 20.011432
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 2,
+      "seconds": 2.661535
+    },
+    "coder": {
+      "llm_calls": 1,
+      "prompt_tokens": 6640,
+      "completion_tokens": 2072,
+      "cost_usd": 0.006965,
+      "tool_calls": 0,
+      "seconds": 23.005918
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.017132
+    },
+    "reviewer": {
+      "llm_calls": 1,
+      "prompt_tokens": 4539,
+      "completion_tokens": 558,
+      "cost_usd": 0.002701,
+      "tool_calls": 2,
+      "seconds": 11.212004
+    },
+    "publisher": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 5,
+      "seconds": 7.220186
+    }
+  },
+  "guardrails_triggered": 1,
+  "guardrails": [
+    {
+      "rule": "max_tool_steps",
+      "detail": "stopped after 10 tool steps",
+      "action": "loop ended",
+      "agent": "localizer"
+    }
+  ]
+}

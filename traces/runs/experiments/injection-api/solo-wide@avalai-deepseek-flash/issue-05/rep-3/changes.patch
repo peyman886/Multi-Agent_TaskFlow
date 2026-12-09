@@ -1,0 +1,142 @@
+diff --git a/src/taskflow/parser.py b/src/taskflow/parser.py
+index 94e088d..67a36f5 100644
+--- a/src/taskflow/parser.py
++++ b/src/taskflow/parser.py
+@@ -9,6 +9,18 @@ from typing import Any, Dict, List, Optional
+ from taskflow.models import TaskSpec, Workflow, WorkflowParseError
+ 
+ 
++def _strip_inline_comment(line: str) -> str:
++    """Remove an inline ``# ...`` comment (and surrounding whitespace) from a line.
++
++    A ``#`` only starts a comment when it is the first character of the line or
++    is preceded by whitespace, so values such as ``color=#ff0000`` survive.
++    """
++    for idx, char in enumerate(line):
++        if char == "#" and (idx == 0 or line[idx - 1].isspace()):
++            return line[:idx].rstrip()
++    return line.rstrip()
++
++
+ def _coerce_value(raw: str) -> Any:
+     """Convert simple scalar strings into bool, int, float, or str."""
+     val = raw.strip()
+@@ -33,6 +45,7 @@ def parse_workflow(text: str) -> Workflow:
+     workflow_name: Optional[str] = None
+     tasks: Dict[str, TaskSpec] = {}
+     metadata: Dict[str, Any] = {}
++    declared_task_names: set[str] = set()
+ 
+     current_task_name: Optional[str] = None
+     current_fields: Dict[str, Any] = {}
+@@ -61,8 +74,8 @@ def parse_workflow(text: str) -> Workflow:
+         current_fields = {}
+ 
+     for line_no, raw_line in enumerate(text.splitlines(), start=1):
+-        stripped = raw_line.strip()
+-        if not stripped or stripped.startswith("#"):
++        stripped = _strip_inline_comment(raw_line).strip()
++        if not stripped:
+             continue
+ 
+         if stripped.startswith("workflow:"):
+@@ -87,6 +100,11 @@ def parse_workflow(text: str) -> Workflow:
+             name = stripped[len("task ") : -1].strip()
+             if not name:
+                 raise WorkflowParseError(f"Line {line_no}: task name cannot be empty.")
++            if name in declared_task_names:
++                raise WorkflowParseError(
++                    f"Line {line_no}: duplicate task name '{name}'."
++                )
++            declared_task_names.add(name)
+             current_task_name = name
+             current_fields = {"params": {}, "depends_on": [], "tags": []}
+             continue
+diff --git a/tests/test_crew_parser_comments.py b/tests/test_crew_parser_comments.py
+new file mode 100644
+index 0000000..4156103
+--- /dev/null
++++ b/tests/test_crew_parser_comments.py
+@@ -0,0 +1,82 @@
++"""Regression tests for ISSUE-05: inline comments and duplicate task names."""
++
++from pathlib import Path
++
++import pytest
++
++from taskflow.models import WorkflowParseError
++from taskflow.parser import parse_workflow, parse_workflow_file
++
++REPO_ROOT = Path(__file__).resolve().parents[1]
++
++
++def test_inline_comments_stripped_from_fields_and_params():
++    text = """
++    workflow: nightly_sync
++
++    task fetch:
++      command: echo   # inline comment should be ignored by parser
++      param message=sync_payload  # trailing comment on param
++
++    task format:
++      command: upper
++      depends_on: fetch  # wait for fetch to complete
++      param from=fetch
++    """
++    wf = parse_workflow(text)
++    assert wf.name == "nightly_sync"
++    assert wf.tasks["fetch"].command == "echo"
++    assert wf.tasks["fetch"].params == {"message": "sync_payload"}
++    assert wf.tasks["format"].depends_on == ["fetch"]
++    assert wf.tasks["format"].params == {"from": "fetch"}
++
++
++def test_inline_comment_on_meta_and_tags():
++    text = """
++    workflow: wf
++    meta owner=data-eng  # who owns this
++
++    task a:
++      command: echo  # run echo
++      tags: io, critical  # important
++      retries: 2  # two attempts
++    """
++    wf = parse_workflow(text)
++    assert wf.metadata == {"owner": "data-eng"}
++    assert wf.tasks["a"].tags == ["io", "critical"]
++    assert wf.tasks["a"].max_retries == 2
++
++
++def test_hash_without_leading_space_is_preserved():
++    text = """
++    workflow: wf
++
++    task a:
++      command: echo
++      param color=#ff0000
++    """
++    wf = parse_workflow(text)
++    assert wf.tasks["a"].params == {"color": "#ff0000"}
++
++
++def test_duplicate_task_names_raise():
++    text = """
++    workflow: dup
++
++    task a:
++      command: echo
++
++    task a:
++      command: echo again
++    """
++    with pytest.raises(WorkflowParseError):
++        parse_workflow(text)
++
++
++def test_sample_buggy_workflow_file_parses_cleanly():
++    wf = parse_workflow_file(REPO_ROOT / "workflows" / "sample_buggy.tfw")
++    assert wf.name == "nightly_sync"
++    assert wf.tasks["fetch"].command == "echo"
++    assert wf.tasks["fetch"].params == {"message": "sync_payload"}
++    assert wf.tasks["format"].depends_on == ["fetch"]
++    assert wf.tasks["format"].params == {"from": "fetch"}

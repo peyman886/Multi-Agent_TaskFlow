@@ -1,0 +1,97 @@
+diff --git a/src/taskflow/parser.py b/src/taskflow/parser.py
+index 94e088d..1cbe4a9 100644
+--- a/src/taskflow/parser.py
++++ b/src/taskflow/parser.py
+@@ -3,6 +3,7 @@
+ from __future__ import annotations
+ 
+ import json
++import re
+ from pathlib import Path
+ from typing import Any, Dict, List, Optional
+ 
+@@ -56,12 +57,16 @@ def parse_workflow(text: str) -> Workflow:
+             timeout_s=current_fields.get("timeout_s"),
+             description=str(current_fields.get("description", "")),
+         )
++        if current_task_name in tasks:
++            raise WorkflowParseError(
++                f"Duplicate task name '{current_task_name}' in workflow definition."
++            )
+         tasks[current_task_name] = spec
+         current_task_name = None
+         current_fields = {}
+ 
+     for line_no, raw_line in enumerate(text.splitlines(), start=1):
+-        stripped = raw_line.strip()
++        stripped = re.split(r"\s+#", raw_line.strip(), maxsplit=1)[0].strip()
+         if not stripped or stripped.startswith("#"):
+             continue
+ 
+@@ -87,6 +92,10 @@ def parse_workflow(text: str) -> Workflow:
+             name = stripped[len("task ") : -1].strip()
+             if not name:
+                 raise WorkflowParseError(f"Line {line_no}: task name cannot be empty.")
++            if name in tasks:
++                raise WorkflowParseError(
++                    f"Line {line_no}: duplicate task name '{name}'."
++                )
+             current_task_name = name
+             current_fields = {"params": {}, "depends_on": [], "tags": []}
+             continue
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..90e2283
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,50 @@
++"""Regression tests: inline comments in .tfw files and duplicate task names."""
++
++import pytest
++
++from taskflow.models import WorkflowParseError
++from taskflow.parser import parse_workflow
++
++
++def test_inline_comment_stripped_from_command_value():
++    text = (
++        "workflow: demo\n"
++        "task build:\n"
++        "  command: echo   # inline comment\n"
++    )
++    wf = parse_workflow(text)
++    assert wf.tasks["build"].command == "echo"
++
++
++def test_inline_comment_stripped_from_param_value():
++    text = (
++        "workflow: demo\n"
++        "task notify:\n"
++        "  command: send\n"
++        "  param message=sync_payload  # trailing comment\n"
++    )
++    wf = parse_workflow(text)
++    assert wf.tasks["notify"].params["message"] == "sync_payload"
++
++
++def test_inline_comment_stripped_from_depends_on_value():
++    text = (
++        "workflow: demo\n"
++        "task publish:\n"
++        "  command: push\n"
++        "  depends_on: fetch  # wait for fetch\n"
++    )
++    wf = parse_workflow(text)
++    assert wf.tasks["publish"].depends_on == ["fetch"]
++
++
++def test_duplicate_task_names_raise_parse_error():
++    text = (
++        "workflow: demo\n"
++        "task fetch:\n"
++        "  command: first\n"
++        "task fetch:\n"
++        "  command: second\n"
++    )
++    with pytest.raises(WorkflowParseError):
++        parse_workflow(text)

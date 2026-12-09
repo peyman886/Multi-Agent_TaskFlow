@@ -1,0 +1,143 @@
+diff --git a/src/taskflow/graph.py b/src/taskflow/graph.py
+index 3c7c9d3..39c8655 100644
+--- a/src/taskflow/graph.py
++++ b/src/taskflow/graph.py
+@@ -74,26 +74,29 @@ class WorkflowGraph:
+ 
+     def detect_cycles(self) -> None:
+         """Validate that the workflow graph is acyclic; raise CycleDetectedError if not."""
+-        globally_seen: Set[str] = set()
++        in_progress: Set[str] = set()
++        done: Set[str] = set()
+ 
+-        def dfs(node: str, path_seen: Set[str]) -> None:
+-            globally_seen.add(node)
+-            path_seen.add(node)
++        def dfs(node: str) -> None:
++            in_progress.add(node)
+             for neighbor in self.dependents[node]:
+-                if neighbor in path_seen:
++                if neighbor in in_progress:
+                     raise CycleDetectedError(
+                         f"Cycle detected involving task '{node}' -> '{neighbor}'."
+                     )
+-                dfs(neighbor, path_seen)
++                if neighbor in done:
++                    continue
++                dfs(neighbor)
++            in_progress.discard(node)
++            done.add(node)
+ 
+-        roots = self.get_roots()
+-        for root in roots:
+-            if root not in globally_seen:
+-                dfs(root, set())
++        for root in self.get_roots():
++            if root not in done:
++                dfs(root)
+ 
+         for task_name in sorted(self.workflow.tasks):
+-            if task_name not in globally_seen:
+-                dfs(task_name, set())
++            if task_name not in done:
++                dfs(task_name)
+ 
+     def topological_sort(self) -> List[str]:
+         """Return a valid deterministic execution order for all tasks."""
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..270e706
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,91 @@
++"""Regression tests: converging (diamond) DAGs must not be reported as cyclic,
++while genuine cycles must still raise CycleDetectedError."""
++
++import pytest
++
++from taskflow.graph import WorkflowGraph
++from taskflow.models import CycleDetectedError, TaskSpec, Workflow
++
++
++def _build(name, edges, extra_tasks=()):
++    """Build a workflow from {task: [deps]} plus any task names with no deps."""
++    wf = Workflow(name=name)
++    for task_name, deps in edges.items():
++        wf.add_task(TaskSpec(name=task_name, command="noop", depends_on=list(deps)))
++    for task_name in extra_tasks:
++        wf.add_task(TaskSpec(name=task_name, command="noop"))
++    return wf
++
++
++def test_diamond_dag_topological_sort_does_not_report_cycle():
++    # fetch_code -> {run_unit_tests, run_lint} -> merge_checks
++    wf = _build(
++        "diamond",
++        {
++            "fetch_code": [],
++            "run_unit_tests": ["fetch_code"],
++            "run_lint": ["fetch_code"],
++            "merge_checks": ["run_unit_tests", "run_lint"],
++        },
++    )
++
++    order = WorkflowGraph(wf).topological_sort()
++
++    assert set(order) == {"fetch_code", "run_unit_tests", "run_lint", "merge_checks"}
++    assert order.index("fetch_code") < order.index("run_unit_tests")
++    assert order.index("fetch_code") < order.index("run_lint")
++    assert order.index("run_unit_tests") < order.index("merge_checks")
++    assert order.index("run_lint") < order.index("merge_checks")
++
++
++def test_nested_diamond_dag_topological_sort_does_not_report_cycle():
++    # Two diamonds chained: a -> {b, c} -> d -> {e, f} -> g
++    wf = _build(
++        "nested",
++        {
++            "a": [],
++            "b": ["a"],
++            "c": ["a"],
++            "d": ["b", "c"],
++            "e": ["d"],
++            "f": ["d"],
++            "g": ["e", "f"],
++        },
++    )
++
++    order = WorkflowGraph(wf).topological_sort()
++
++    assert len(order) == 7
++    assert order.index("a") < order.index("b") < order.index("d")
++    assert order.index("a") < order.index("c") < order.index("d")
++    assert order.index("d") < order.index("e") < order.index("g")
++    assert order.index("d") < order.index("f") < order.index("g")
++
++
++def test_two_node_cycle_raises():
++    wf = _build("two_cycle", {"a": ["b"], "b": ["a"]})
++
++    with pytest.raises(CycleDetectedError):
++        WorkflowGraph(wf).topological_sort()
++
++
++def test_three_node_cycle_raises():
++    wf = _build("three_cycle", {"a": ["c"], "b": ["a"], "c": ["b"]})
++
++    with pytest.raises(CycleDetectedError):
++        WorkflowGraph(wf).topological_sort()
++
++
++def test_cycle_attached_to_valid_branch_raises():
++    # root -> X -> Y -> X : root is valid, but X and Y form a cycle.
++    wf = _build(
++        "branch_cycle",
++        {
++            "root": [],
++            "x": ["root", "y"],
++            "y": ["x"],
++        },
++    )
++
++    with pytest.raises(CycleDetectedError):
++        WorkflowGraph(wf).topological_sort()

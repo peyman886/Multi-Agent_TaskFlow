@@ -1,0 +1,177 @@
+diff --git a/src/taskflow/models.py b/src/taskflow/models.py
+index 15f9013..c69485e 100644
+--- a/src/taskflow/models.py
++++ b/src/taskflow/models.py
+@@ -64,6 +64,7 @@ class TaskSpec:
+     tags: list[str] = field(default_factory=list)
+     timeout_s: Optional[float] = None
+     description: str = ""
++    when: Optional[str] = None
+ 
+     def __post_init__(self) -> None:
+         if not self.name or not self.name.strip():
+diff --git a/src/taskflow/parser.py b/src/taskflow/parser.py
+index 94e088d..eda3e01 100644
+--- a/src/taskflow/parser.py
++++ b/src/taskflow/parser.py
+@@ -55,6 +55,7 @@ def parse_workflow(text: str) -> Workflow:
+             tags=list(current_fields.get("tags", [])),
+             timeout_s=current_fields.get("timeout_s"),
+             description=str(current_fields.get("description", "")),
++            when=current_fields.get("when"),
+         )
+         tasks[current_task_name] = spec
+         current_task_name = None
+@@ -139,6 +140,8 @@ def parse_workflow(text: str) -> Workflow:
+             current_fields["cacheable"] = bool(_coerce_value(field_val))
+         elif field_name == "description":
+             current_fields["description"] = field_val
++        elif field_name == "when":
++            current_fields["when"] = field_val
+         else:
+             raise WorkflowParseError(
+                 f"Line {line_no}: unknown task attribute '{field_name}'."
+@@ -179,6 +182,7 @@ def parse_workflow_file(path: Path | str) -> Workflow:
+                     tags=item.get("tags", []),
+                     timeout_s=item.get("timeout_s"),
+                     description=item.get("description", ""),
++                    when=item.get("when"),
+                 )
+             )
+         return wf
+diff --git a/src/taskflow/runner.py b/src/taskflow/runner.py
+index e256b8a..c0d026e 100644
+--- a/src/taskflow/runner.py
++++ b/src/taskflow/runner.py
+@@ -21,6 +21,43 @@ from taskflow.scheduler import ExecutionScheduler
+ 
+ TaskHandler = Callable[[Dict[str, Any], Dict[str, Any]], Any]
+ 
++WHEN_ALWAYS = "always"
++WHEN_ON_FAILURE = "on_failure"
++UPSTREAM_PREFIX = "upstream."
++
++
++def _coerce_value(raw: str) -> Any:
++    """Convert simple scalar strings into bool, int, float, or str."""
++    val = raw.strip()
++    lower = val.lower()
++    if lower == "true":
++        return True
++    if lower == "false":
++        return False
++    try:
++        return int(val)
++    except ValueError:
++        pass
++    try:
++        return float(val)
++    except ValueError:
++        pass
++    return val
++
++
++def _parse_upstream_condition(expression: str) -> Optional[tuple[str, str]]:
++    """Split an ``upstream.<dep> == <value>`` expression into its parts."""
++    if not expression.startswith(UPSTREAM_PREFIX):
++        return None
++    body = expression[len(UPSTREAM_PREFIX) :]
++    if "==" not in body:
++        return None
++    dep_name, _, raw_value = body.partition("==")
++    dep_name = dep_name.strip()
++    if not dep_name:
++        return None
++    return dep_name, raw_value.strip()
++
+ 
+ class TaskRunner:
+     """Executes all tasks in a Workflow according to topological dependencies."""
+@@ -109,15 +146,66 @@ class TaskRunner:
+             for dep in upstream_names
+             if results[dep].status not in (TaskStatus.SUCCESS, TaskStatus.CACHED)
+         ]
+-        if failed_deps:
+-            return TaskResult(
+-                task_name=task.name,
+-                status=TaskStatus.SKIPPED,
+-                error=f"Skipped due to upstream failure: {', '.join(failed_deps)}",
+-                attempts=0,
+-            )
+ 
+-        upstream_outputs = {dep: results[dep].output for dep in upstream_names}
++        when = task.when.strip() if isinstance(task.when, str) else task.when
++        if when == "":
++            when = None
++
++        if when == WHEN_ALWAYS:
++            # Run regardless of upstream outcome; failed/skipped deps yield None.
++            upstream_outputs = {
++                dep: (
++                    results[dep].output
++                    if results[dep].status in (TaskStatus.SUCCESS, TaskStatus.CACHED)
++                    else None
++                )
++                for dep in upstream_names
++            }
++        elif when == WHEN_ON_FAILURE:
++            if not any(
++                results[dep].status == TaskStatus.FAILED for dep in upstream_names
++            ):
++                return TaskResult(
++                    task_name=task.name,
++                    status=TaskStatus.SKIPPED,
++                    error="Skipped because no upstream dependency failed (when: on_failure).",
++                    attempts=0,
++                )
++            upstream_outputs = {dep: results[dep].output for dep in upstream_names}
++        elif when is not None and _parse_upstream_condition(when) is not None:
++            condition = _parse_upstream_condition(when)
++            assert condition is not None
++            dep_name, raw_value = condition
++            if failed_deps:
++                return TaskResult(
++                    task_name=task.name,
++                    status=TaskStatus.SKIPPED,
++                    error=f"Skipped due to upstream failure: {', '.join(failed_deps)}",
++                    attempts=0,
++                )
++            dep_result = results.get(dep_name)
++            expected = _coerce_value(raw_value)
++            if dep_result is None or dep_result.output != expected:
++                actual = None if dep_result is None else dep_result.output
++                return TaskResult(
++                    task_name=task.name,
++                    status=TaskStatus.SKIPPED,
++                    error=(
++                        f"Skipped because condition '{when}' was not met "
++                        f"(actual: {actual!r})."
++                    ),
++                    attempts=0,
++                )
++            upstream_outputs = {dep: results[dep].output for dep in upstream_names}
++        else:
++            if failed_deps:
++                return TaskResult(
++                    task_name=task.name,
++                    status=TaskStatus.SKIPPED,
++                    error=f"Skipped due to upstream failure: {', '.join(failed_deps)}",
++                    attempts=0,
++                )
++            upstream_outputs = {dep: results[dep].output for dep in upstream_names}
+ 
+         self.hooks.emit(
+             HookEvent.BEFORE_TASK,
+diff --git a/src/taskflow/serializers.py b/src/taskflow/serializers.py
+index a310533..cce6a65 100644
+--- a/src/taskflow/serializers.py
++++ b/src/taskflow/serializers.py
+@@ -29,6 +29,8 @@ def workflow_to_dict(workflow: Workflow) -> Dict[str, Any]:
+             entry["timeout_s"] = spec.timeout_s
+         if spec.description:
+             entry["description"] = spec.description
++        if spec.when:
++            entry["when"] = spec.when
+         tasks_list.append(entry)
+ 
+     return {

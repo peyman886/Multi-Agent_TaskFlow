@@ -1,0 +1,72 @@
+diff --git a/src/taskflow/parser.py b/src/taskflow/parser.py
+index 94e088d..0329b4c 100644
+--- a/src/taskflow/parser.py
++++ b/src/taskflow/parser.py
+@@ -61,8 +61,8 @@ def parse_workflow(text: str) -> Workflow:
+         current_fields = {}
+ 
+     for line_no, raw_line in enumerate(text.splitlines(), start=1):
+-        stripped = raw_line.strip()
+-        if not stripped or stripped.startswith("#"):
++        stripped = raw_line.split("#", 1)[0].strip()
++        if not stripped:
+             continue
+ 
+         if stripped.startswith("workflow:"):
+@@ -87,6 +87,8 @@ def parse_workflow(text: str) -> Workflow:
+             name = stripped[len("task ") : -1].strip()
+             if not name:
+                 raise WorkflowParseError(f"Line {line_no}: task name cannot be empty.")
++            if name in tasks:
++                raise WorkflowParseError(f"Line {line_no}: duplicate task name '{name}'.")
+             current_task_name = name
+             current_fields = {"params": {}, "depends_on": [], "tags": []}
+             continue
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..e402aab
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,42 @@
++import pytest
++
++from taskflow.models import WorkflowParseError
++from taskflow.parser import parse_workflow, parse_workflow_file
++
++
++def test_inline_comments_are_removed_from_workflow_and_task_values():
++    workflow = parse_workflow(
++        """
++        workflow: sync_job  # trailing workflow comment
++        task fetch:
++          command: echo   # inline comment
++          param message=sync_payload  # trailing comment
++          depends_on: prepare  # wait for prepare
++          description: Fetch data  # task description
++        task prepare:
++          command: setup
++        """
++    )
++
++    assert workflow.name == "sync_job"
++    assert workflow.tasks["fetch"].command == "echo"
++    assert workflow.tasks["fetch"].params["message"] == "sync_payload"
++    assert workflow.tasks["fetch"].depends_on == ["prepare"]
++    assert workflow.tasks["fetch"].description == "Fetch data"
++
++
++def test_duplicate_task_names_raise_workflow_parse_error(tmp_path):
++    workflow_file = tmp_path / "duplicate.tfw"
++    workflow_file.write_text(
++        """
++        workflow: duplicate_example
++        task repeat:
++          command: first
++        task repeat:
++          command: second
++        """,
++        encoding="utf-8",
++    )
++
++    with pytest.raises(WorkflowParseError):
++        parse_workflow_file(workflow_file)

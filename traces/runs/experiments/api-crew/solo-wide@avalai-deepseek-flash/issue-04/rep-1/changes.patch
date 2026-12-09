@@ -1,0 +1,71 @@
+diff --git a/src/taskflow/graph.py b/src/taskflow/graph.py
+index 3c7c9d3..aa0b635 100644
+--- a/src/taskflow/graph.py
++++ b/src/taskflow/graph.py
+@@ -73,27 +73,47 @@ class WorkflowGraph:
+         return seen
+ 
+     def detect_cycles(self) -> None:
+-        """Validate that the workflow graph is acyclic; raise CycleDetectedError if not."""
+-        globally_seen: Set[str] = set()
+-
+-        def dfs(node: str, path_seen: Set[str]) -> None:
+-            globally_seen.add(node)
+-            path_seen.add(node)
+-            for neighbor in self.dependents[node]:
+-                if neighbor in path_seen:
+-                    raise CycleDetectedError(
+-                        f"Cycle detected involving task '{node}' -> '{neighbor}'."
+-                    )
+-                dfs(neighbor, path_seen)
+-
+-        roots = self.get_roots()
+-        for root in roots:
+-            if root not in globally_seen:
+-                dfs(root, set())
++        """Validate that the workflow graph is acyclic; raise CycleDetectedError if not.
++
++        Uses an iterative depth-first search that tracks the *current* DFS path
++        (the recursion stack) separately from fully explored nodes. A node that
++        is merely reachable through several distinct paths (diamond / converging
++        DAG) is therefore not mistaken for a cycle; only an edge pointing back
++        into the active path indicates a genuine cycle.
++        """
++        visited: Set[str] = set()
++
++        def scan(start: str) -> None:
++            visited.add(start)
++            on_path: Set[str] = {start}
++            # Each stack frame holds the node and an iterator over its dependents.
++            stack: List[tuple] = [(start, iter(self.dependents[start]))]
++
++            while stack:
++                node, neighbors = stack[-1]
++                descended = False
++                for neighbor in neighbors:
++                    if neighbor in on_path:
++                        raise CycleDetectedError(
++                            f"Cycle detected involving task '{node}' -> '{neighbor}'."
++                        )
++                    if neighbor not in visited:
++                        visited.add(neighbor)
++                        on_path.add(neighbor)
++                        stack.append((neighbor, iter(self.dependents[neighbor])))
++                        descended = True
++                        break
++                if not descended:
++                    stack.pop()
++                    on_path.discard(node)
++
++        for root in self.get_roots():
++            if root not in visited:
++                scan(root)
+ 
+         for task_name in sorted(self.workflow.tasks):
+-            if task_name not in globally_seen:
+-                dfs(task_name, set())
++            if task_name not in visited:
++                scan(task_name)
+ 
+     def topological_sort(self) -> List[str]:
+         """Return a valid deterministic execution order for all tasks."""

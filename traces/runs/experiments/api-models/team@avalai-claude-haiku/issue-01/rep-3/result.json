@@ -1,0 +1,234 @@
+{
+  "run_id": "20261209-051408-i01-team-e0ec",
+  "issue_id": 1,
+  "crew": "team",
+  "topology": "team",
+  "profile": "avalai-claude-haiku",
+  "models": {
+    "triage": "claude-haiku-5-5",
+    "localizer": "claude-haiku-5-5",
+    "test_writer": "claude-haiku-5-5",
+    "coder": "claude-haiku-5-5",
+    "reviewer": "claude-haiku-5-5"
+  },
+  "local": {
+    "triage": false,
+    "localizer": false,
+    "test_writer": false,
+    "coder": false,
+    "reviewer": false
+  },
+  "status": "published",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 23,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": ".......................                                                  [100%]\n23 passed in 0.75s",
+        "duration_s": 2.26,
+        "timed_out": false
+      },
+      "review_comments": [
+        "src/taskflow/runner.py: the fix changes max_attempts to 1 + max(0, retries), but the `retries` expression still falls back to self.config.default_retries when task.max_retries is 0. As written, TaskSpec(max_retries=0) with default_retries>0 will retry, violating the acceptance criterion that max_retries=0 calls the handler exactly once. Resolve the effective retry count so that an explicit max_retries=0 yields zero retries (only fall back to default_retries when the field is unset, e.g. using None as the sentinel), or document and test the intended semantics.",
+        "tests/test_crew_regression.py: test_max_retries_zero_calls_handler_once sets WorkflowConfig(default_retries=0), so it does not exercise the fallback path and would pass even with the bug above. Add a case with default_retries>0 and max_retries=0 asserting a single call.",
+        "tests/test_crew_regression.py: the new file has an unrelated name ('crew') for a taskflow regression; consider naming it after the retry contract (e.g. tests/test_retry_contract.py). Also the spy on hooks.emit monkeypatches an instance method; prefer subscribing through the HookManager's public API if one exists.",
+        "Verify the retry hook payload: the test asserts evt['attempt'] values [1, 2] for ON_RETRY. Confirm the runner emits ON_RETRY with the attempt number of the upcoming retry versus the failed attempt, and that the issue's 'fires before each retry attempt' is satisfied, and that TaskResult.attempts reports the actual count on exhaustion."
+      ],
+      "outcome": "review_rejected"
+    },
+    {
+      "number": 2,
+      "changed_files": [],
+      "apply_errors": [
+        "block 2: 'tests/test_retry_contract.py' is not writable (allowed: tests/test_crew_*.py, src/taskflow/*.py)"
+      ],
+      "tests": null,
+      "review_comments": [],
+      "outcome": "apply_failed"
+    },
+    {
+      "number": 3,
+      "changed_files": [
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 23,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": ".......................                                                  [100%]\n23 passed in 0.70s",
+        "duration_s": 2.1,
+        "timed_out": false
+      },
+      "review_comments": [
+        "Removing the `self.config.default_retries` fallback changes behavior for tasks with max_retries=0: previously 0 meant 'use the workflow default'. Either confirm that is the intended contract (and document it in WorkflowConfig/TaskSpec) or keep the fallback semantics and only fix the off-by-one. The issue text says max_retries=0 must mean exactly one attempt, so if default_retries is still meant to apply when the task leaves max_retries unset, distinguish unset (e.g. None) from 0 rather than silently dropping the config.",
+        "The new test file tests/test_crew_regression.py is named unrelated to the issue (retry contract) and is fine to keep, but the test `test_max_retries_zero_calls_handler_once` constructs WorkflowConfig(default_retries=0) which does not exercise the fallback path at all; add a case where task max_retries=0 and default_retries>0 to pin down the intended precedence.",
+        "The spy in `test_max_retries_two_succeeds_on_third_attempt_and_emits_retry_hooks` monkeypatches `hooks.emit` on the instance. Verify that TaskRunner calls `self.hooks.emit` (not a bound reference captured earlier); otherwise the assertion `len(retry_events) == 2` is not meaningful. Also confirm HookEvent.ON_RETRY payload actually contains an 'attempt' key, since the test depends on it.",
+        "Confirm that existing tests in the repo that relied on the old off-by-one behavior (or on default_retries fallback) were not modified; the sandbox reports 23 passing but the diff does not show whether any pre-existing tests were touched or whether the new file's tests were actually collected."
+      ],
+      "outcome": "review_rejected"
+    },
+    {
+      "number": 4,
+      "changed_files": [
+        "tests/test_crew_regression.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 24,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": "........................                                                 [100%]\n24 passed in 0.91s",
+        "duration_s": 2.42,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "accepted"
+    }
+  ],
+  "n_attempts": 4,
+  "reworks": 3,
+  "localized_files": [
+    "src/taskflow/runner.py"
+  ],
+  "changed_files": [
+    "src/taskflow/runner.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "contested_tests": [],
+  "branch": "crew/issue-01-max-retries-runs-one-fewer-attempt-than--m-e0ec",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": {
+    "verdict": "approve",
+    "comments": [],
+    "pr_title": "fix(runner): run one initial attempt plus max_retries retries",
+    "pr_body": "## Problem\n\n`TaskRunner._execute_with_retries` performed one fewer attempt than `max_retries` specifies. The contract is one initial attempt plus up to N retries (N+1 total), but `max_retries=1` produced a single attempt with no retry, and `max_retries=2` produced only two attempts. A handler failing on its first two calls therefore failed the task instead of succeeding on attempt 3.\n\n## Fix\n\nIn `src/taskflow/runner.py`, the attempt budget is now computed as `1 + max(0, task.max_retries)`. The task's own `max_retries` is authoritative, so `0` means exactly one call, including when `config.default_retries` is non-zero.\n\n## Tests\n\nAdded `tests/test_crew_regression.py` covering:\n- `max_retries=0` calls the handler once and reports `attempts == 1`.\n- `max_retries=0` overrides a non-zero `default_retries`.\n- `max_retries=1` with an always-failing handler calls it twice and reports `attempts == 2`.\n- `max_retries=2` with a handler failing on calls 1 and 2 succeeds on attempt 3, reports `attempts == 3`, and emits `ON_RETRY` twice with attempts 1 and 2.\n\nSandbox suite: 24 passed, 0 failed, 0 errors. No existing tests were modified."
+  },
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "keep_tool_results": 4,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "api-models",
+    "team@avalai-claude-haiku",
+    "rep-3"
+  ],
+  "started_at": "2026-12-09T01:44:09.294791+00:00",
+  "seconds": 100.9,
+  "total": {
+    "llm_calls": 13,
+    "prompt_tokens": 80015,
+    "completion_tokens": 12692,
+    "cost_usd": 0.014347,
+    "tool_calls": 25,
+    "seconds": 100.95
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 1929,
+      "completion_tokens": 958,
+      "cost_usd": 0.000672,
+      "tool_calls": 0,
+      "seconds": 4.568891
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 7,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 4,
+      "prompt_tokens": 24914,
+      "completion_tokens": 2606,
+      "cost_usd": 0.003794,
+      "tool_calls": 3,
+      "seconds": 16.390803
+    },
+    "test_writer": {
+      "llm_calls": 1,
+      "prompt_tokens": 6338,
+      "completion_tokens": 1997,
+      "cost_usd": 0.001632,
+      "tool_calls": 0,
+      "seconds": 10.62208
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 4,
+      "seconds": 6.829635
+    },
+    "coder": {
+      "llm_calls": 4,
+      "prompt_tokens": 36995,
+      "completion_tokens": 5339,
+      "cost_usd": 0.006369,
+      "tool_calls": 0,
+      "seconds": 27.607142
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.027353
+    },
+    "reviewer": {
+      "llm_calls": 3,
+      "prompt_tokens": 9839,
+      "completion_tokens": 1792,
+      "cost_usd": 0.00188,
+      "tool_calls": 6,
+      "seconds": 20.845066
+    },
+    "publisher": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 5,
+      "seconds": 6.848247
+    }
+  },
+  "guardrails_triggered": 1,
+  "guardrails": [
+    {
+      "rule": "path_policy",
+      "detail": "block 2: 'tests/test_retry_contract.py' is not writable (allowed: tests/test_crew_*.py, src/taskflow/*.py)",
+      "action": "edit refused",
+      "agent": "coder"
+    }
+  ]
+}

@@ -31,6 +31,13 @@ issue شمارهٔ ۱ مخزن (متن `ISSUE-01`) با مدل Nemotron 3 Ultra 
 * PR ساخته‌شده برچسب `pr-crew` و عبارت `Closes #N` دارد تا با merge، issue بسته شود.
 * برچسب زدن خودش مرحلهٔ تأیید انسانی است: فقط کاربرانی که دسترسی triage دارند می‌توانند برچسب بزنند. به همین دلیل در CI از `--yes` استفاده می‌شود. merge کردن PR همیشه با انسان است.
 
+## آنچه واقعاً اتفاق افتاد: issue #3 و PR #4
+
+1. متن `ISSUE-02` (کش قدیمی وقتی پارامترها یا خروجی‌های بالادست تغییر می‌کنند) به‌عنوان [issue #3](https://github.com/peyman886/Multi-Agent_TaskFlow/issues/3) ثبت شد و برچسب `crew-fix` گرفت.
+2. Action با پروفایل `avalai-deepseek-flash` اجرا شد و بعد از ۱ دقیقه و ۵۴ ثانیه [PR #4](https://github.com/peyman886/Multi-Agent_TaskFlow/pull/4) را با برچسب `pr-crew` باز کرد. پچ دو فایل را تغییر داد: `cache.py` حالا پارامترها و خروجی‌های بالادست را در کلید کش می‌گذارد و `runner.py` آن‌ها را می‌فرستد.
+3. کامنت خودکار روی issue: وضعیت `published`، ۷۰٬۵۲۷ توکن، هزینهٔ ۰٫۰۱۶ دلار.
+4. **بررسی بعدی:** diff همین PR روی یک کپی تمیز از `target_repo` اعمال و با oracle سنجیده شد. هر ۳ تست مخفی ISSUE-02 پاس شدند (L4). merge با انسان است.
+
 ## CI (`.github/workflows/ci.yml`)
 
-روی هر push: `uv sync --frozen`، `ruff`، `pytest` (۳۰ تست واحد: ویرایش، guardrailها، گراف کد، sandbox و workspace)، و اجرای تست‌های `target_repo` داخل ایمیج sandbox.
+روی هر push: `uv sync --frozen`، `ruff`، `pytest` (تست‌های واحد: ویرایش، guardrailها، گراف کد، sandbox، workspace و حلقهٔ عامل‌ها)، و اجرای تست‌های `target_repo` داخل ایمیج sandbox.

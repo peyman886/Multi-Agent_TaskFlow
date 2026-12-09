@@ -1,0 +1,250 @@
+{
+  "run_id": "20261209-053434-i07-hybrid-13b3",
+  "issue_id": 7,
+  "crew": "hybrid",
+  "topology": "team",
+  "profile": "avalai-deepseek-flash",
+  "models": {
+    "triage": "qwen3.5-9b",
+    "localizer": "qwen3.5-9b",
+    "test_writer": "deepseek-v4.1-flash",
+    "coder": "deepseek-v4.1-flash",
+    "reviewer": "deepseek-v4.1-flash"
+  },
+  "local": {
+    "triage": true,
+    "localizer": true,
+    "test_writer": false,
+    "coder": false,
+    "reviewer": false
+  },
+  "status": "review_rejected",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/models.py",
+        "src/taskflow/parser.py",
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 23,
+        "failed": 1,
+        "errors": 0,
+        "exit_code": 1,
+        "failing_tests": [
+          "tests/test_crew_regression.py::test_parse_workflow_extracts_when"
+        ],
+        "summary": "......F.................                                                 [100%]\n=================================== FAILURES ===================================\n______________________ test_parse_workflow_extracts_when _______________________\ntests/test_crew_regression.py:27: in test_parse_workflow_extracts_when\n    assert wf is not None, \"parse_workflow should accept a 'when:' directive\"\nE   AssertionError: parse_workflow should accept a 'when:' directive\nE   assert None is not None\n=========================== short test summary info ============================\nFAILED tests/test_crew_regression.py::test_parse_workflow_extracts_when - Ass...\n1 failed, 23 passed in 2.79s",
+        "duration_s": 3.89,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "tests_failed"
+    },
+    {
+      "number": 2,
+      "changed_files": [],
+      "apply_errors": [
+        "No SEARCH/REPLACE blocks found in the response."
+      ],
+      "tests": null,
+      "review_comments": [],
+      "outcome": "apply_failed"
+    },
+    {
+      "number": 3,
+      "changed_files": [
+        "src/taskflow/parser.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 24,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": "........................                                                 [100%]\n24 passed in 0.48s",
+        "duration_s": 1.48,
+        "timed_out": false
+      },
+      "review_comments": [
+        "src/taskflow/parser.py: The newly added `if stripped.startswith(\"task:\"):` block (around line 95) is a duplicate of the existing `task:` handling block immediately above it (the one that ends with `current_fields = {\"params\": {}, \"depends_on\": [], \"tags\": []}` / `continue`). Because the original block already `continue`s, this new block is unreachable dead code and is unrelated to the `when:` feature. Remove it from this patch.",
+        "src/taskflow/runner.py: `_run_single_task()` turns any invalid `when` expression into a `TaskStatus.SKIPPED` result carrying the error string. This silently masks configuration mistakes (a typo in a condition just skips the task). Prefer surfacing the error (fail the task / raise) so bad conditions are visible, or at least document the skip-on-error behavior explicitly.",
+        "src/taskflow/runner.py: The custom AST evaluator is a large amount of new surface area for this feature. If it stays, guard the `ast.Pow` branch against unbounded exponentiation (e.g. `2 ** 10**9`) and confirm the regex substitution cannot rewrite `${...}` sequences that appear inside string literals in the condition.",
+        "tests/test_crew_regression.py: `test_parse_workflow_extracts_when` swallows `WorkflowParseError` and only asserts `wf is not None`, so it would pass even if the parser regressed in other ways. Tighten it to assert the parsed value directly without the try/except fallback."
+      ],
+      "outcome": "review_rejected"
+    },
+    {
+      "number": 4,
+      "changed_files": [
+        "src/taskflow/parser.py",
+        "src/taskflow/runner.py",
+        "tests/test_crew_regression.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 24,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": "........................                                                 [100%]\n24 passed in 0.44s",
+        "duration_s": 1.34,
+        "timed_out": false
+      },
+      "review_comments": [
+        "src/taskflow/parser.py: The new `task:` (colon without space) declaration syntax (the `stripped.startswith(\"task:\")` branch) is unrelated to the `when` directive and out of scope for this issue. Revert it and keep only the existing `task <name>:` handling. Update `tests/test_crew_regression.py::test_parse_workflow_extracts_when` to use `task a:` instead of `task: a`.",
+        "tests/test_crew_regression.py: Rename the file to a feature-related name (e.g., `tests/test_when_directive.py`); \"crew\" is unrelated to this feature. Also remove the unused `WorkflowParseError` import.",
+        "src/taskflow/runner.py (`_run_single_task`): Verify the `when` check runs before the cache-hit early return. The return immediately above the new block ends with `attempts=0`; if that is the cache path, a cached task with a now-false condition will return SUCCESS instead of SKIPPED. Add a regression test covering a cached task with a false `when`.",
+        "src/taskflow/runner.py: The ~170-line custom AST evaluator is a large addition. If the acceptance criteria only require comparing upstream status/output (the criteria text is truncated at `when == `), replace it with a direct comparison to reduce risk and surface area."
+      ],
+      "outcome": "review_rejected"
+    }
+  ],
+  "n_attempts": 4,
+  "reworks": 3,
+  "localized_files": [
+    "src/taskflow/models.py",
+    "src/taskflow/parser.py",
+    "src/taskflow/runner.py"
+  ],
+  "changed_files": [
+    "src/taskflow/models.py",
+    "src/taskflow/parser.py",
+    "src/taskflow/runner.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "contested_tests": [],
+  "branch": "",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": {
+    "verdict": "request_changes",
+    "comments": [
+      "src/taskflow/parser.py: The new `task:` (colon without space) declaration syntax (the `stripped.startswith(\"task:\")` branch) is unrelated to the `when` directive and out of scope for this issue. Revert it and keep only the existing `task <name>:` handling. Update `tests/test_crew_regression.py::test_parse_workflow_extracts_when` to use `task a:` instead of `task: a`.",
+      "tests/test_crew_regression.py: Rename the file to a feature-related name (e.g., `tests/test_when_directive.py`); \"crew\" is unrelated to this feature. Also remove the unused `WorkflowParseError` import.",
+      "src/taskflow/runner.py (`_run_single_task`): Verify the `when` check runs before the cache-hit early return. The return immediately above the new block ends with `attempts=0`; if that is the cache path, a cached task with a now-false condition will return SUCCESS instead of SKIPPED. Add a regression test covering a cached task with a false `when`.",
+      "src/taskflow/runner.py: The ~170-line custom AST evaluator is a large addition. If the acceptance criteria only require comparing upstream status/output (the criteria text is truncated at `when == `), replace it with a direct comparison to reduce risk and surface area."
+    ],
+    "pr_title": "",
+    "pr_body": ""
+  },
+  "config": {
+    "name": "hybrid",
+    "description": "Triage + Localizer on the local GPU model, TestWriter/Coder/Reviewer on the API model",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "keep_tool_results": 4,
+    "recursion_limit": 60,
+    "role_profiles": {
+      "triage": "local-qwen35-9b",
+      "localizer": "local-qwen35-9b"
+    }
+  },
+  "tags": [
+    "hybrid",
+    "hybrid@avalai-deepseek-flash",
+    "rep-1"
+  ],
+  "started_at": "2026-12-09T02:04:35.452031+00:00",
+  "seconds": 525.0,
+  "total": {
+    "llm_calls": 19,
+    "prompt_tokens": 127920,
+    "completion_tokens": 84047,
+    "cost_usd": 0.057042,
+    "tool_calls": 26,
+    "seconds": 524.98
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 904,
+      "completion_tokens": 414,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 11.932022
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 8,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 11,
+      "prompt_tokens": 76077,
+      "completion_tokens": 1298,
+      "cost_usd": 0.0,
+      "tool_calls": 10,
+      "seconds": 83.68607
+    },
+    "test_writer": {
+      "llm_calls": 1,
+      "prompt_tokens": 6568,
+      "completion_tokens": 9521,
+      "cost_usd": 0.006698,
+      "tool_calls": 0,
+      "seconds": 48.486564
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 4,
+      "seconds": 6.755849
+    },
+    "coder": {
+      "llm_calls": 4,
+      "prompt_tokens": 36565,
+      "completion_tokens": 49450,
+      "cost_usd": 0.035155,
+      "tool_calls": 0,
+      "seconds": 243.300024
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.036549
+    },
+    "reviewer": {
+      "llm_calls": 2,
+      "prompt_tokens": 7806,
+      "completion_tokens": 23364,
+      "cost_usd": 0.015189,
+      "tool_calls": 4,
+      "seconds": 124.153571
+    }
+  },
+  "guardrails_triggered": 2,
+  "guardrails": [
+    {
+      "rule": "max_tool_steps",
+      "detail": "stopped after 10 tool steps",
+      "action": "loop ended",
+      "agent": "localizer"
+    },
+    {
+      "rule": "max_attempts",
+      "detail": "4 attempts used",
+      "action": "stopped rework loop",
+      "agent": "orchestrator"
+    }
+  ]
+}

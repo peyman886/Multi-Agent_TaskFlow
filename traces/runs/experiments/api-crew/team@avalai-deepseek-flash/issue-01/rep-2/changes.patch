@@ -1,0 +1,132 @@
+diff --git a/src/taskflow/models.py b/src/taskflow/models.py
+index 15f9013..9e5444e 100644
+--- a/src/taskflow/models.py
++++ b/src/taskflow/models.py
+@@ -59,6 +59,7 @@ class TaskSpec:
+     command: str
+     depends_on: list[str] = field(default_factory=list)
+     params: dict[str, Any] = field(default_factory=dict)
++    # Retries on top of the initial attempt: 1 + max_retries total attempts.
+     max_retries: int = 0
+     cacheable: bool = True
+     tags: list[str] = field(default_factory=list)
+diff --git a/src/taskflow/runner.py b/src/taskflow/runner.py
+index e256b8a..26dde02 100644
+--- a/src/taskflow/runner.py
++++ b/src/taskflow/runner.py
+@@ -59,7 +59,9 @@ class TaskRunner:
+         start = time.perf_counter()
+         last_error: Optional[str] = None
+         retries = task.max_retries if task.max_retries > 0 else self.config.default_retries
+-        max_attempts = max(1, retries)
++        retries = max(0, int(retries))
++        # max_retries is a retry budget on top of the initial attempt.
++        max_attempts = max(1, retries + 1)
+ 
+         for attempt in range(1, max_attempts + 1):
+             try:
+@@ -80,6 +82,7 @@ class TaskRunner:
+                         {
+                             "task_name": task.name,
+                             "attempt": attempt,
++                            "next_attempt": attempt + 1,
+                             "error": last_error,
+                         },
+                     )
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..df3dba3
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,91 @@
++"""Regression tests for TaskRunner retry semantics (max_retries = retries on top of initial attempt)."""
++
++from taskflow.hooks import HookEvent
++from taskflow.models import TaskSpec, TaskStatus, Workflow
++from taskflow.runner import TaskRunner
++
++
++class RecordingHooks:
++    """Minimal hook sink that records every emitted event."""
++
++    def __init__(self):
++        self.events = []
++
++    def emit(self, event, payload):
++        self.events.append((event, payload))
++
++
++def _run_single_task(handler, max_retries):
++    wf = Workflow(name="retry_wf")
++    wf.add_task(TaskSpec(name="task", command="cmd", max_retries=max_retries))
++    hooks = RecordingHooks()
++    runner = TaskRunner(registry={"cmd": handler}, hooks=hooks)
++    report = runner.run(wf)
++    return report.results["task"], hooks.events
++
++
++def test_max_retries_zero_performs_one_attempt():
++    calls = []
++
++    def handler(params, up):
++        calls.append(1)
++        raise RuntimeError("always fails")
++
++    result, events = _run_single_task(handler, max_retries=0)
++
++    assert result.status == TaskStatus.FAILED
++    assert result.attempts == 1
++    assert len(calls) == 1
++    retry_events = [e for e in events if e[0] == HookEvent.ON_RETRY]
++    assert len(retry_events) == 0
++
++
++def test_max_retries_one_performs_two_attempts():
++    calls = []
++
++    def handler(params, up):
++        calls.append(1)
++        raise RuntimeError("always fails")
++
++    result, events = _run_single_task(handler, max_retries=1)
++
++    assert result.status == TaskStatus.FAILED
++    assert result.attempts == 2
++    assert len(calls) == 2
++    retry_events = [e for e in events if e[0] == HookEvent.ON_RETRY]
++    assert len(retry_events) == 1
++
++
++def test_max_retries_two_performs_three_attempts():
++    calls = []
++
++    def handler(params, up):
++        calls.append(1)
++        raise RuntimeError("always fails")
++
++    result, events = _run_single_task(handler, max_retries=2)
++
++    assert result.status == TaskStatus.FAILED
++    assert result.attempts == 3
++    assert len(calls) == 3
++    retry_events = [e for e in events if e[0] == HookEvent.ON_RETRY]
++    assert len(retry_events) == 2
++
++
++def test_flaky_task_succeeds_on_third_attempt():
++    calls = []
++
++    def handler(params, up):
++        calls.append(1)
++        if len(calls) < 3:
++            raise RuntimeError("transient failure")
++        return "ok"
++
++    result, events = _run_single_task(handler, max_retries=2)
++
++    assert result.status == TaskStatus.SUCCESS
++    assert result.attempts == 3
++    assert result.output == "ok"
++    assert len(calls) == 3
++    retry_events = [e for e in events if e[0] == HookEvent.ON_RETRY]
++    assert len(retry_events) == 2

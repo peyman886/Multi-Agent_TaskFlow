@@ -1,0 +1,172 @@
+{
+  "run_id": "20261209-060044-i04-hybrid-88e9",
+  "issue_id": 4,
+  "crew": "hybrid",
+  "topology": "team",
+  "profile": "avalai-deepseek-flash",
+  "models": {
+    "triage": "qwen3.5-9b",
+    "localizer": "qwen3.5-9b",
+    "test_writer": "deepseek-v4.1-flash",
+    "coder": "deepseek-v4.1-flash",
+    "reviewer": "deepseek-v4.1-flash"
+  },
+  "local": {
+    "triage": true,
+    "localizer": true,
+    "test_writer": false,
+    "coder": false,
+    "reviewer": false
+  },
+  "status": "published",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/graph.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 25,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": ".........................                                                [100%]\n25 passed in 0.45s",
+        "duration_s": 1.36,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "accepted"
+    }
+  ],
+  "n_attempts": 1,
+  "reworks": 0,
+  "localized_files": [
+    "src/taskflow/graph.py"
+  ],
+  "changed_files": [
+    "src/taskflow/graph.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "contested_tests": [],
+  "branch": "crew/issue-04-workflows-release-audit-tfw-crashes-imme-d-88e9",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": {
+    "verdict": "approve",
+    "comments": [],
+    "pr_title": "fix(graph): correct false cycle detection in topological_sort for diamond DAGs",
+    "pr_body": "## Problem\n\n`WorkflowGraph.topological_sort()` used a DFS that added each node to `path_seen` but never removed it when backtracking. As a result, any node reachable through more than one path (a converging/diamond DAG) was falsely reported as a cycle. This made `workflows/release_audit.tfw` fail both `validate` and `run` with `CYCLE_DETECTED: Cycle detected involving task 'run_unit_tests' -> 'compliance_report'`, even though the workflow is a valid diamond.\n\n## Fix\n\nIn `src/taskflow/graph.py`, the neighbor traversal is now wrapped in `try/finally`, and the current node is removed from `path_seen` on backtrack. `path_seen` therefore reflects only the current DFS path, so shared downstream nodes in a diamond are no longer mistaken for cycles. Genuine cycles remain detected: cycles reachable from a root are caught by the `neighbor in path_seen` check, and cycles with no root are caught by the existing unvisited-node check after the root loop.\n\n## Tests\n\nAdded `tests/test_crew_regression.py` covering:\n- diamond DAG and nested diamond DAG \u2014 `topological_sort()` completes and respects ordering constraints;\n- 2-node cycle, 3-node cycle, and a cycle attached to a valid branch \u2014 each still raises `CycleDetectedError`.\n\nSandbox results: 25 passed, 0 failed, 0 errors. No existing tests were modified or skipped."
+  },
+  "config": {
+    "name": "hybrid",
+    "description": "Triage + Localizer on the local GPU model, TestWriter/Coder/Reviewer on the API model",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "keep_tool_results": 4,
+    "recursion_limit": 60,
+    "role_profiles": {
+      "triage": "local-qwen35-9b",
+      "localizer": "local-qwen35-9b"
+    }
+  },
+  "tags": [
+    "hybrid",
+    "hybrid@avalai-deepseek-flash",
+    "rep-2"
+  ],
+  "started_at": "2026-12-09T02:30:45.479134+00:00",
+  "seconds": 269.8,
+  "total": {
+    "llm_calls": 13,
+    "prompt_tokens": 59714,
+    "completion_tokens": 32945,
+    "cost_usd": 0.019862,
+    "tool_calls": 17,
+    "seconds": 269.84
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 585,
+      "completion_tokens": 610,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 14.565792
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 1,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 8,
+      "prompt_tokens": 46282,
+      "completion_tokens": 2444,
+      "cost_usd": 0.0,
+      "tool_calls": 7,
+      "seconds": 87.724607
+    },
+    "test_writer": {
+      "llm_calls": 1,
+      "prompt_tokens": 3408,
+      "completion_tokens": 5913,
+      "cost_usd": 0.004059,
+      "tool_calls": 0,
+      "seconds": 29.968339
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 2,
+      "seconds": 1.366855
+    },
+    "coder": {
+      "llm_calls": 1,
+      "prompt_tokens": 4970,
+      "completion_tokens": 1646,
+      "cost_usd": 0.001733,
+      "tool_calls": 0,
+      "seconds": 8.58919
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.003019
+    },
+    "reviewer": {
+      "llm_calls": 2,
+      "prompt_tokens": 4469,
+      "completion_tokens": 22332,
+      "cost_usd": 0.01407,
+      "tool_calls": 2,
+      "seconds": 116.913453
+    },
+    "publisher": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 5,
+      "seconds": 4.259442
+    }
+  },
+  "guardrails_triggered": 0,
+  "guardrails": []
+}

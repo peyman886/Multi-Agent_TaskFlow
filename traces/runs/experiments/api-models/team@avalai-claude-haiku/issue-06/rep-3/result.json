@@ -1,0 +1,251 @@
+{
+  "run_id": "20261209-052307-i06-team-c0e9",
+  "issue_id": 6,
+  "crew": "team",
+  "topology": "team",
+  "profile": "avalai-claude-haiku",
+  "models": {
+    "triage": "claude-haiku-5-5",
+    "localizer": "claude-haiku-5-5",
+    "test_writer": "claude-haiku-5-5",
+    "coder": "claude-haiku-5-5",
+    "reviewer": "claude-haiku-5-5"
+  },
+  "local": {
+    "triage": false,
+    "localizer": false,
+    "test_writer": false,
+    "coder": false,
+    "reviewer": false
+  },
+  "status": "review_rejected",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/cache.py",
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 24,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": "........................                                                 [100%]\n24 passed in 0.84s",
+        "duration_s": 2.37,
+        "timed_out": false
+      },
+      "review_comments": [
+        "runner.py fail_fast skip logic: the wave-level check `if self.config.fail_fast and scheduler.has_any_failure(results)` is placed before submitting each wave, which matches the acceptance criteria. However, the parallel branch does not check fail_fast for failures within the same wave; this matches the spec, so no change needed there, but confirm the skipped TaskResult is compatible with how the serial branch and report/metrics code consume SKIPPED results (e.g. collector.record and metrics counts).",
+        "runner.py: in the parallel path, execution_order is now computed from plan.topological_order filtered by results. Verify that the serial path also still sets execution_order consistently (it now uses the same expression at report construction, so this is fine), and that the removed `recorded_order` variable is not referenced anywhere else in runner.py.",
+        "cache.py set(): the in-memory store is deep-copied but the disk write uses the original `value` with json.dumps. This is acceptable for JSON-serializable data, but get() on a disk-miss path stores the json-loaded value into _store without copying, which is fine since it is freshly parsed. No change required unless you want the disk path to be consistent; mention in PR if so.",
+        "tests/test_crew_regression.py is a new file, so no existing tests were modified. However, the test test_parallel_fail_fast_skips_tasks_in_later_waves relies on task 'b' completing before wave 2 starts; the assertion `ran == []` and status checks are sound, but the test does not assert that 'b' itself is SKIPPED or ran, so the wave semantics are only partly covered. Consider asserting report.results['b'] status explicitly.",
+        "The reproduction in the issue (handler appending to upstream nested list with a failing wave-1 task) is not covered by a test that includes a failing task in wave 1 alongside a mutating task; add that case so the state-isolation and fail_fast interaction is exercised together.",
+        "PR scope: the diff adds a new test file tests/test_crew_regression.py but the sandbox summary reports 24 passed; please confirm the new tests were included in that count and actually ran, since the summary alone does not show that."
+      ],
+      "outcome": "review_rejected"
+    },
+    {
+      "number": 2,
+      "changed_files": [],
+      "apply_errors": [
+        "No SEARCH/REPLACE blocks found in the response."
+      ],
+      "tests": null,
+      "review_comments": [],
+      "outcome": "apply_failed"
+    },
+    {
+      "number": 3,
+      "changed_files": [
+        "src/taskflow/cache.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 24,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": "........................                                                 [100%]\n24 passed in 0.66s",
+        "duration_s": 1.84,
+        "timed_out": false
+      },
+      "review_comments": [
+        "runner.py: the fail_fast check is placed before each wave, but the parallel loop does not handle failures from within the same wave; this is acceptable per spec, but confirm wave-level behavior matches the spec 'when a failure exists in earlier results'. Current code does this, so no change needed there.",
+        "runner.py: `recorded_order` was removed from the parallel branch but the sequential branch also removed it; verify no other code references `recorded_order` (grep runner.py). The new execution_order is computed only from `results` keys, which is correct, but any leftover reference would raise NameError.",
+        "cache.py: `set` now stores `copy.deepcopy(value)` in memory but writes `json.dumps(value)` to disk, which is fine, but `get` from disk path populates `self._store[key] = value` without a deepcopy; this is harmless because the returned value is deep-copied, but make the store assignment consistent with set (store a copy) to avoid aliasing with the local `value`.",
+        "cache.py: `stats()` was changed to read `len(self._store)` directly instead of `self.size()`. This is unnecessary churn outside the spec; revert to `self.size()` (RLock is reentrant so it is safe) to keep the diff minimal.",
+        "cache.py: `get` now increments `misses` inside the lock before raising KeyError, and the disk-miss path previously did not reach the miss counter when the file existed; behavior is unchanged, but the diff reflows the whole method, so confirm this is only a reindent.",
+        "tests/test_crew_regression.py: this is a new test file, which is fine, but the isolation test does not actually exercise the shallow-copy bug in a way that fails on the old code if the mutate task runs before observe; make the assertion on observe's output (it should be 2, not 3) so the test verifies sibling isolation, not only the src output. The current assertion only checks src.output, which would pass even if sibling leakage occurred. Also the test does not cover TaskResult.output for the mutating task or the cache entry as the spec requires.",
+        "Spec requires `ResultCache` operations has/get/set/invalidate/clear to be guarded by RLock; that is done. Spec also says get/set use deepcopy; done. No secrets, subprocess, or network calls introduced."
+      ],
+      "outcome": "review_rejected"
+    },
+    {
+      "number": 4,
+      "changed_files": [
+        "src/taskflow/cache.py",
+        "tests/test_crew_regression.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 24,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": "........................                                                 [100%]\n24 passed in 1.34s",
+        "duration_s": 3.39,
+        "timed_out": false
+      },
+      "review_comments": [
+        "runner.py parallel branch: the fail_fast check is placed before each wave, but `scheduler.has_any_failure(results)` is only evaluated against results from prior waves, which is correct. However, the fail_fast skip path appends to `results` and calls `collector.record`, while the non-parallel path's skip logic is unchanged; verify the sequential path also honors fail_fast consistently (not required by the issue, but the behavior diverges between modes).",
+        "runner.py: the skipped TaskResult uses `attempts=0` and an error string; confirm TaskResult/metrics consumers accept attempts=0 and that the collector does not double-count skipped tasks.",
+        "runner.py: the wave-level check only runs before a wave is submitted. Tasks inside the same wave that fail concurrently cannot be skipped, which is expected, but ensure the new test's assumption (task c in wave 2 is skipped) actually holds given topological waves; the test does not assert wave membership.",
+        "cache.py set(): `json.dumps(value, ...)` is still called on the original `value` rather than the deep copy; this is fine for serialization but the disk write is not guarded against concurrent writes to the same file across processes; acceptable but note it.",
+        "cache.py get(): when loading from disk, the value is deep-copied into _store and deep-copied again on return; this is correct but redundant, no change required.",
+        "tests/test_crew_regression.py is a new file, which is allowed, but the parallel execution-order test relies on a 5-second Event wait and will be timing-sensitive; consider making the ordering deterministic without sleeping on thread scheduling.",
+        "Acceptance criterion check: the isolation test in test_parallel_handler_mutation_does_not_leak_into_upstream_output asserts c2 sees length 2, but c1 and c2 run in the same wave, so the test only passes because of deepcopy per-handler; confirm this is intended and not flaky. Also the handler-level deepcopy means TaskResult.output for src is not mutated, which is covered."
+      ],
+      "outcome": "review_rejected"
+    }
+  ],
+  "n_attempts": 4,
+  "reworks": 3,
+  "localized_files": [
+    "src/taskflow/runner.py",
+    "src/taskflow/cache.py"
+  ],
+  "changed_files": [
+    "src/taskflow/cache.py",
+    "src/taskflow/runner.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "contested_tests": [],
+  "branch": "",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": {
+    "verdict": "request_changes",
+    "comments": [
+      "runner.py parallel branch: the fail_fast check is placed before each wave, but `scheduler.has_any_failure(results)` is only evaluated against results from prior waves, which is correct. However, the fail_fast skip path appends to `results` and calls `collector.record`, while the non-parallel path's skip logic is unchanged; verify the sequential path also honors fail_fast consistently (not required by the issue, but the behavior diverges between modes).",
+      "runner.py: the skipped TaskResult uses `attempts=0` and an error string; confirm TaskResult/metrics consumers accept attempts=0 and that the collector does not double-count skipped tasks.",
+      "runner.py: the wave-level check only runs before a wave is submitted. Tasks inside the same wave that fail concurrently cannot be skipped, which is expected, but ensure the new test's assumption (task c in wave 2 is skipped) actually holds given topological waves; the test does not assert wave membership.",
+      "cache.py set(): `json.dumps(value, ...)` is still called on the original `value` rather than the deep copy; this is fine for serialization but the disk write is not guarded against concurrent writes to the same file across processes; acceptable but note it.",
+      "cache.py get(): when loading from disk, the value is deep-copied into _store and deep-copied again on return; this is correct but redundant, no change required.",
+      "tests/test_crew_regression.py is a new file, which is allowed, but the parallel execution-order test relies on a 5-second Event wait and will be timing-sensitive; consider making the ordering deterministic without sleeping on thread scheduling.",
+      "Acceptance criterion check: the isolation test in test_parallel_handler_mutation_does_not_leak_into_upstream_output asserts c2 sees length 2, but c1 and c2 run in the same wave, so the test only passes because of deepcopy per-handler; confirm this is intended and not flaky. Also the handler-level deepcopy means TaskResult.output for src is not mutated, which is covered."
+    ],
+    "pr_title": "",
+    "pr_body": ""
+  },
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "keep_tool_results": 4,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "api-models",
+    "team@avalai-claude-haiku",
+    "rep-3"
+  ],
+  "started_at": "2026-12-09T01:53:08.361653+00:00",
+  "seconds": 127.4,
+  "total": {
+    "llm_calls": 13,
+    "prompt_tokens": 106185,
+    "completion_tokens": 19460,
+    "cost_usd": 0.020348,
+    "tool_calls": 21,
+    "seconds": 127.41
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 2315,
+      "completion_tokens": 1299,
+      "cost_usd": 0.000881,
+      "tool_calls": 0,
+      "seconds": 5.827449
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 8,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 4,
+      "prompt_tokens": 33757,
+      "completion_tokens": 3631,
+      "cost_usd": 0.005191,
+      "tool_calls": 3,
+      "seconds": 24.884177
+    },
+    "test_writer": {
+      "llm_calls": 1,
+      "prompt_tokens": 8127,
+      "completion_tokens": 3132,
+      "cost_usd": 0.002379,
+      "tool_calls": 0,
+      "seconds": 15.501275
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 4,
+      "seconds": 7.637571
+    },
+    "coder": {
+      "llm_calls": 4,
+      "prompt_tokens": 42921,
+      "completion_tokens": 8391,
+      "cost_usd": 0.008488,
+      "tool_calls": 0,
+      "seconds": 38.033658
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.037293
+    },
+    "reviewer": {
+      "llm_calls": 3,
+      "prompt_tokens": 19065,
+      "completion_tokens": 3007,
+      "cost_usd": 0.00341,
+      "tool_calls": 6,
+      "seconds": 26.977265
+    }
+  },
+  "guardrails_triggered": 1,
+  "guardrails": [
+    {
+      "rule": "max_attempts",
+      "detail": "4 attempts used",
+      "action": "stopped rework loop",
+      "agent": "orchestrator"
+    }
+  ]
+}

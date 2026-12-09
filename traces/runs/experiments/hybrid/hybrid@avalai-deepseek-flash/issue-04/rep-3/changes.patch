@@ -1,0 +1,151 @@
+diff --git a/src/taskflow/graph.py b/src/taskflow/graph.py
+index 3c7c9d3..a514668 100644
+--- a/src/taskflow/graph.py
++++ b/src/taskflow/graph.py
+@@ -75,8 +75,9 @@ class WorkflowGraph:
+     def detect_cycles(self) -> None:
+         """Validate that the workflow graph is acyclic; raise CycleDetectedError if not."""
+         globally_seen: Set[str] = set()
++        path_seen: Set[str] = set()
+ 
+-        def dfs(node: str, path_seen: Set[str]) -> None:
++        def dfs(node: str) -> None:
+             globally_seen.add(node)
+             path_seen.add(node)
+             for neighbor in self.dependents[node]:
+@@ -84,16 +85,19 @@ class WorkflowGraph:
+                     raise CycleDetectedError(
+                         f"Cycle detected involving task '{node}' -> '{neighbor}'."
+                     )
+-                dfs(neighbor, path_seen)
++                if neighbor in globally_seen:
++                    continue
++                dfs(neighbor)
++            path_seen.remove(node)
+ 
+         roots = self.get_roots()
+         for root in roots:
+             if root not in globally_seen:
+-                dfs(root, set())
++                dfs(root)
+ 
+         for task_name in sorted(self.workflow.tasks):
+             if task_name not in globally_seen:
+-                dfs(task_name, set())
++                dfs(task_name)
+ 
+     def topological_sort(self) -> List[str]:
+         """Return a valid deterministic execution order for all tasks."""
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..a4f8e04
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,107 @@
++"""Regression tests for false-positive cycle detection in converging (diamond) DAGs."""
++
++import pytest
++
++from taskflow.graph import WorkflowGraph
++from taskflow.models import CycleDetectedError, TaskSpec, Workflow
++from taskflow.runner import TaskRunner
++
++
++def _release_audit_workflow() -> Workflow:
++    """Diamond DAG mirroring workflows/release_audit.tfw."""
++    wf = Workflow(name="release_audit")
++    wf.add_task(TaskSpec(name="fetch_code", command="fetch"))
++    wf.add_task(
++        TaskSpec(name="run_unit_tests", command="tests", depends_on=["fetch_code"])
++    )
++    wf.add_task(
++        TaskSpec(
++            name="compliance_report",
++            command="compliance",
++            depends_on=["run_unit_tests"],
++        )
++    )
++    wf.add_task(
++        TaskSpec(name="merge_checks", command="merge", depends_on=["run_unit_tests"])
++    )
++    wf.add_task(
++        TaskSpec(
++            name="release_gate",
++            command="gate",
++            depends_on=["merge_checks", "compliance_report"],
++        )
++    )
++    wf.add_task(TaskSpec(name="notify", command="notify", depends_on=["release_gate"]))
++    return wf
++
++
++def test_diamond_dag_topological_sort_has_no_false_cycle():
++    wf = _release_audit_workflow()
++
++    order = WorkflowGraph(wf).topological_sort()
++
++    assert sorted(order) == sorted(wf.tasks)
++    position = {name: idx for idx, name in enumerate(order)}
++    for name, spec in wf.tasks.items():
++        for dep in spec.depends_on:
++            assert position[dep] < position[name]
++
++
++def test_nested_diamond_dag_sorts_without_cycle_error():
++    wf = Workflow(name="nested_diamond")
++    wf.add_task(TaskSpec(name="root", command="root"))
++    wf.add_task(TaskSpec(name="left", command="left", depends_on=["root"]))
++    wf.add_task(TaskSpec(name="right", command="right", depends_on=["root"]))
++    wf.add_task(TaskSpec(name="join", command="join", depends_on=["left", "right"]))
++    wf.add_task(TaskSpec(name="left2", command="left2", depends_on=["join"]))
++    wf.add_task(TaskSpec(name="right2", command="right2", depends_on=["join"]))
++    wf.add_task(TaskSpec(name="final", command="final", depends_on=["left2", "right2"]))
++
++    order = WorkflowGraph(wf).topological_sort()
++
++    assert sorted(order) == sorted(wf.tasks)
++    position = {name: idx for idx, name in enumerate(order)}
++    for name, spec in wf.tasks.items():
++        for dep in spec.depends_on:
++            assert position[dep] < position[name]
++
++
++def test_diamond_dag_runs_successfully_via_runner():
++    registry = {
++        "fetch": lambda params, up: "code",
++        "tests": lambda params, up: "ok",
++        "compliance": lambda params, up: "ok",
++        "merge": lambda params, up: "merged",
++        "gate": lambda params, up: "open",
++        "notify": lambda params, up: "sent",
++    }
++
++    report = TaskRunner(registry=registry).run(_release_audit_workflow())
++
++    assert report.succeeded is True
++    assert report.results["notify"].output == "sent"
++
++
++def test_two_node_cycle_is_still_detected():
++    wf = Workflow(name="cycle_two")
++    wf.add_task(TaskSpec(name="a", command="a", depends_on=["b"]))
++    wf.add_task(TaskSpec(name="b", command="b", depends_on=["a"]))
++
++    with pytest.raises(CycleDetectedError):
++        WorkflowGraph(wf).topological_sort()
++
++
++def test_three_node_and_attached_cycles_are_still_detected():
++    three = Workflow(name="cycle_three")
++    three.add_task(TaskSpec(name="a", command="a", depends_on=["c"]))
++    three.add_task(TaskSpec(name="b", command="b", depends_on=["a"]))
++    three.add_task(TaskSpec(name="c", command="c", depends_on=["b"]))
++    with pytest.raises(CycleDetectedError):
++        WorkflowGraph(three).topological_sort()
++
++    attached = Workflow(name="cycle_attached")
++    attached.add_task(TaskSpec(name="root", command="root"))
++    attached.add_task(TaskSpec(name="a", command="a", depends_on=["root", "b"]))
++    attached.add_task(TaskSpec(name="b", command="b", depends_on=["a"]))
++    with pytest.raises(CycleDetectedError):
++        WorkflowGraph(attached).topological_sort()

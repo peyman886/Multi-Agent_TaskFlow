@@ -1,0 +1,188 @@
+diff --git a/src/taskflow/models.py b/src/taskflow/models.py
+index 15f9013..c69485e 100644
+--- a/src/taskflow/models.py
++++ b/src/taskflow/models.py
+@@ -64,6 +64,7 @@ class TaskSpec:
+     tags: list[str] = field(default_factory=list)
+     timeout_s: Optional[float] = None
+     description: str = ""
++    when: Optional[str] = None
+ 
+     def __post_init__(self) -> None:
+         if not self.name or not self.name.strip():
+diff --git a/src/taskflow/parser.py b/src/taskflow/parser.py
+index 94e088d..eda3e01 100644
+--- a/src/taskflow/parser.py
++++ b/src/taskflow/parser.py
+@@ -55,6 +55,7 @@ def parse_workflow(text: str) -> Workflow:
+             tags=list(current_fields.get("tags", [])),
+             timeout_s=current_fields.get("timeout_s"),
+             description=str(current_fields.get("description", "")),
++            when=current_fields.get("when"),
+         )
+         tasks[current_task_name] = spec
+         current_task_name = None
+@@ -139,6 +140,8 @@ def parse_workflow(text: str) -> Workflow:
+             current_fields["cacheable"] = bool(_coerce_value(field_val))
+         elif field_name == "description":
+             current_fields["description"] = field_val
++        elif field_name == "when":
++            current_fields["when"] = field_val
+         else:
+             raise WorkflowParseError(
+                 f"Line {line_no}: unknown task attribute '{field_name}'."
+@@ -179,6 +182,7 @@ def parse_workflow_file(path: Path | str) -> Workflow:
+                     tags=item.get("tags", []),
+                     timeout_s=item.get("timeout_s"),
+                     description=item.get("description", ""),
++                    when=item.get("when"),
+                 )
+             )
+         return wf
+diff --git a/src/taskflow/runner.py b/src/taskflow/runner.py
+index e256b8a..9fb058d 100644
+--- a/src/taskflow/runner.py
++++ b/src/taskflow/runner.py
+@@ -3,12 +3,14 @@
+ from __future__ import annotations
+ 
+ from concurrent.futures import ThreadPoolExecutor, as_completed
++import re
+ import time
+ from typing import Any, Callable, Dict, List, Optional
+ 
+ from taskflow.cache import ResultCache
+ from taskflow.hooks import HookEvent, HookManager
+ from taskflow.metrics import MetricsCollector
++from taskflow.parser import _coerce_value
+ from taskflow.models import (
+     ExecutionReport,
+     TaskResult,
+@@ -109,15 +111,52 @@ class TaskRunner:
+             for dep in upstream_names
+             if results[dep].status not in (TaskStatus.SUCCESS, TaskStatus.CACHED)
+         ]
+-        if failed_deps:
+-            return TaskResult(
+-                task_name=task.name,
+-                status=TaskStatus.SKIPPED,
+-                error=f"Skipped due to upstream failure: {', '.join(failed_deps)}",
+-                attempts=0,
+-            )
++        when = task.when
+ 
+-        upstream_outputs = {dep: results[dep].output for dep in upstream_names}
++        if when == "always":
++            upstream_outputs = {
++                dep: results[dep].output if dep not in failed_deps else None
++                for dep in upstream_names
++            }
++        elif when == "on_failure":
++            if not any(results[dep].status == TaskStatus.FAILED for dep in upstream_names):
++                return TaskResult(
++                    task_name=task.name,
++                    status=TaskStatus.SKIPPED,
++                    error="Skipped because no upstream task failed.",
++                    attempts=0,
++                )
++            upstream_outputs = {dep: results[dep].output for dep in upstream_names}
++        elif when and when.startswith("upstream."):
++            match = re.fullmatch(r"upstream\.([^\s]+)\s*==\s*(.+)", when)
++            if failed_deps or match is None:
++                return TaskResult(
++                    task_name=task.name,
++                    status=TaskStatus.SKIPPED,
++                    error="Skipped because upstream condition was not satisfied.",
++                    attempts=0,
++                )
++            dependency_name, expected_value = match.groups()
++            if (
++                dependency_name not in upstream_names
++                or results[dependency_name].output != _coerce_value(expected_value)
++            ):
++                return TaskResult(
++                    task_name=task.name,
++                    status=TaskStatus.SKIPPED,
++                    error="Skipped because upstream condition was not satisfied.",
++                    attempts=0,
++                )
++            upstream_outputs = {dep: results[dep].output for dep in upstream_names}
++        else:
++            if failed_deps:
++                return TaskResult(
++                    task_name=task.name,
++                    status=TaskStatus.SKIPPED,
++                    error=f"Skipped due to upstream failure: {', '.join(failed_deps)}",
++                    attempts=0,
++                )
++            upstream_outputs = {dep: results[dep].output for dep in upstream_names}
+ 
+         self.hooks.emit(
+             HookEvent.BEFORE_TASK,
+@@ -169,7 +208,6 @@ class TaskRunner:
+         workflow_start = time.perf_counter()
+         scheduler = ExecutionScheduler(workflow)
+         plan = scheduler.build_plan()
+-        graph = scheduler.graph
+         collector = MetricsCollector(workflow.name)
+ 
+         self.hooks.emit(
+@@ -187,7 +225,7 @@ class TaskRunner:
+                         pool.submit(
+                             self._run_single_task,
+                             workflow.get_task(name),
+-                            graph.get_upstream(name),
++                            workflow.get_task(name).depends_on,
+                             results,
+                         ): name
+                         for name in wave
+@@ -209,7 +247,9 @@ class TaskRunner:
+                     )
+                 else:
+                     task = workflow.get_task(task_name)
+-                    res = self._run_single_task(task, graph.get_upstream(task_name), results)
++                    res = self._run_single_task(
++                        task, workflow.get_task(task_name).depends_on, results
++                    )
+                 results[task_name] = res
+                 recorded_order.append(task_name)
+                 collector.record(res)
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..3ff2d94
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,33 @@
++import json
++from taskflow.models import TaskSpec, TaskStatus, Workflow
++from taskflow.parser import parse_workflow, parse_workflow_file
++from taskflow.runner import TaskRunner
++
++def test_task_when_is_parsed_from_dsl_and_json(tmp_path):
++    workflow = parse_workflow('\n        workflow: conditional\n        task source:\n          command: produce\n          when: always\n        task defaulted:\n          command: consume\n        ')
++    assert workflow.get_task('source').when == 'always'
++    assert workflow.get_task('defaulted').when is None
++    path = tmp_path / 'workflow.json'
++    path.write_text(json.dumps({'name': 'json_conditional', 'tasks': [{'name': 'source', 'command': 'produce', 'when': 'upstream.other == 3'}, {'name': 'other', 'command': 'produce'}]}), encoding='utf-8')
++    parsed_json = parse_workflow_file(path)
++    assert parsed_json.get_task('source').when == 'upstream.other == 3'
++    assert parsed_json.get_task('other').when is None
++
++def test_upstream_output_comparison_controls_execution():
++    workflow = Workflow(name='comparison')
++    workflow.add_task(TaskSpec(name='source', command='produce'))
++    workflow.add_task(TaskSpec(name='matches', command='consume', depends_on=['source'], when='upstream.source == 7'))
++    workflow.add_task(TaskSpec(name='does_not_match', command='consume', depends_on=['source'], when='upstream.source == 8'))
++    report = TaskRunner(registry={'produce': lambda params, upstream: 7, 'consume': lambda params, upstream: upstream['source'] + 1}).run(workflow)
++    assert report.results['matches'].status == TaskStatus.SUCCESS
++    assert report.results['matches'].output == 8
++    assert report.results['does_not_match'].status == TaskStatus.SKIPPED
++    assert report.succeeded is True
++
++def test_default_dependency_gate_still_skips_failed_upstream():
++    workflow = Workflow(name='default_gate')
++    workflow.add_task(TaskSpec(name='failed', command='fail'))
++    workflow.add_task(TaskSpec(name='downstream', command='consume', depends_on=['failed']))
++    report = TaskRunner(registry={'fail': lambda params, upstream: (_ for _ in ()).throw(RuntimeError('boom')), 'consume': lambda params, upstream: 'should not run'}).run(workflow)
++    assert report.results['failed'].status == TaskStatus.FAILED
++    assert report.results['downstream'].status == TaskStatus.SKIPPED

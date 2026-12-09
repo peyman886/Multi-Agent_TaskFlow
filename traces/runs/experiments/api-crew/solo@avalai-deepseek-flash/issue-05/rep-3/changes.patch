@@ -1,0 +1,28 @@
+diff --git a/src/taskflow/parser.py b/src/taskflow/parser.py
+index 94e088d..17e32c8 100644
+--- a/src/taskflow/parser.py
++++ b/src/taskflow/parser.py
+@@ -41,6 +41,10 @@ def parse_workflow(text: str) -> Workflow:
+         nonlocal current_task_name, current_fields
+         if current_task_name is None:
+             return
++        if current_task_name in tasks:
++            raise WorkflowParseError(
++                f"Duplicate task name '{current_task_name}' in workflow definition."
++            )
+         if "command" not in current_fields:
+             raise WorkflowParseError(
+                 f"Task '{current_task_name}' is missing required field 'command'."
+@@ -61,8 +65,10 @@ def parse_workflow(text: str) -> Workflow:
+         current_fields = {}
+ 
+     for line_no, raw_line in enumerate(text.splitlines(), start=1):
+-        stripped = raw_line.strip()
+-        if not stripped or stripped.startswith("#"):
++        # Strip inline comments once per line so that headers, fields,
++        # dependencies and param values never carry trailing "# ..." text.
++        stripped = raw_line.split("#", 1)[0].strip()
++        if not stripped:
+             continue
+ 
+         if stripped.startswith("workflow:"):

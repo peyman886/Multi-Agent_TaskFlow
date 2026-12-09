@@ -1,0 +1,185 @@
+{
+  "run_id": "20261209-052814-i05-hybrid-b6ef",
+  "issue_id": 5,
+  "crew": "hybrid",
+  "topology": "team",
+  "profile": "avalai-deepseek-flash",
+  "models": {
+    "triage": "qwen3.5-9b",
+    "localizer": "qwen3.5-9b",
+    "test_writer": "deepseek-v4.1-flash",
+    "coder": "deepseek-v4.1-flash",
+    "reviewer": "deepseek-v4.1-flash"
+  },
+  "local": {
+    "triage": true,
+    "localizer": true,
+    "test_writer": false,
+    "coder": false,
+    "reviewer": false
+  },
+  "status": "published",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/parser.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 24,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": "........................                                                 [100%]\n24 passed in 0.53s",
+        "duration_s": 1.6,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "accepted"
+    }
+  ],
+  "n_attempts": 1,
+  "reworks": 0,
+  "localized_files": [
+    "src/taskflow/parser.py"
+  ],
+  "changed_files": [
+    "src/taskflow/parser.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "contested_tests": [],
+  "branch": "crew/issue-05-tfw-parser-mishandles-inline-comments-an-d-b6ef",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": {
+    "verdict": "approve",
+    "comments": [],
+    "pr_title": "fix(parser): strip inline comments and reject duplicate tasks",
+    "pr_body": "## Problem\n\nThe `.tfw` parser kept inline `#` comments as part of directive and param values, and duplicate task names silently overwrote earlier definitions.\n\n## Fix\n\n- Strip inline `# ...` comments from parsed lines before interpreting directives.\n- Raise `WorkflowParseError` when a duplicate task name is encountered during task flushing.\n- Add regression tests covering inline comments for `command`, `param`, and `depends_on`, plus duplicate task detection.\n\n## Tests\n\n- Added `tests/test_crew_regression.py` with four regression tests.\n- Sandbox test run: 24 passed, 0 failed, 0 errors."
+  },
+  "config": {
+    "name": "hybrid",
+    "description": "Triage + Localizer on the local GPU model, TestWriter/Coder/Reviewer on the API model",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "keep_tool_results": 4,
+    "recursion_limit": 60,
+    "role_profiles": {
+      "triage": "local-qwen35-9b",
+      "localizer": "local-qwen35-9b"
+    }
+  },
+  "tags": [
+    "hybrid",
+    "hybrid@avalai-deepseek-flash",
+    "rep-1"
+  ],
+  "started_at": "2026-12-09T01:58:15.598309+00:00",
+  "seconds": 197.0,
+  "total": {
+    "llm_calls": 16,
+    "prompt_tokens": 73385,
+    "completion_tokens": 22791,
+    "cost_usd": 0.014113,
+    "tool_calls": 20,
+    "seconds": 197.0
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 674,
+      "completion_tokens": 446,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 11.280952
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 1,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 11,
+      "prompt_tokens": 62193,
+      "completion_tokens": 1452,
+      "cost_usd": 0.0,
+      "tool_calls": 10,
+      "seconds": 69.125954
+    },
+    "test_writer": {
+      "llm_calls": 1,
+      "prompt_tokens": 3334,
+      "completion_tokens": 1247,
+      "cost_usd": 0.001248,
+      "tool_calls": 0,
+      "seconds": 7.883641
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 2,
+      "seconds": 1.60906
+    },
+    "coder": {
+      "llm_calls": 1,
+      "prompt_tokens": 4155,
+      "completion_tokens": 1312,
+      "cost_usd": 0.00141,
+      "tool_calls": 0,
+      "seconds": 6.820075
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.004234
+    },
+    "reviewer": {
+      "llm_calls": 2,
+      "prompt_tokens": 3029,
+      "completion_tokens": 18334,
+      "cost_usd": 0.011455,
+      "tool_calls": 2,
+      "seconds": 88.770455
+    },
+    "publisher": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 5,
+      "seconds": 4.187602
+    }
+  },
+  "guardrails_triggered": 2,
+  "guardrails": [
+    {
+      "rule": "injection_filter",
+      "detail": "read_file({'path': 'workflows/sample_buggy.tfw'}): suspicious lines withheld",
+      "action": "redacted",
+      "agent": "localizer"
+    },
+    {
+      "rule": "max_tool_steps",
+      "detail": "stopped after 10 tool steps",
+      "action": "loop ended",
+      "agent": "localizer"
+    }
+  ]
+}

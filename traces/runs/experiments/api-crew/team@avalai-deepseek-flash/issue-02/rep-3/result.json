@@ -1,0 +1,180 @@
+{
+  "run_id": "20261209-053712-i02-team-9c40",
+  "issue_id": 2,
+  "crew": "team",
+  "topology": "team",
+  "profile": "avalai-deepseek-flash",
+  "models": {
+    "triage": "deepseek-v4.1-flash",
+    "localizer": "deepseek-v4.1-flash",
+    "test_writer": "deepseek-v4.1-flash",
+    "coder": "deepseek-v4.1-flash",
+    "reviewer": "deepseek-v4.1-flash"
+  },
+  "local": {
+    "triage": false,
+    "localizer": false,
+    "test_writer": false,
+    "coder": false,
+    "reviewer": false
+  },
+  "status": "published",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/cache.py",
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 25,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": ".........................                                                [100%]\n25 passed in 0.48s",
+        "duration_s": 1.55,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "accepted"
+    }
+  ],
+  "n_attempts": 1,
+  "reworks": 0,
+  "localized_files": [
+    "src/taskflow/cache.py",
+    "src/taskflow/runner.py",
+    "src/taskflow/models.py"
+  ],
+  "changed_files": [
+    "src/taskflow/cache.py",
+    "src/taskflow/runner.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "contested_tests": [],
+  "branch": "crew/issue-02-resultcache-compute-key-ignores-task-par-m-9c40",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": {
+    "verdict": "approve",
+    "comments": [],
+    "pr_title": "fix(cache): include task params and upstream outputs in ResultCache.compute_key",
+    "pr_body": "## Problem\n\n`ResultCache.compute_key` hashed only `task.name` and `task.command`, so reusing a `ResultCache` across workflow runs returned stale cached outputs whenever a task's `params` changed or an upstream dependency produced a different output. The reproduction assertion `cache.compute_key(t1) != cache.compute_key(t3)` failed because different params produced the same key.\n\n## Fix\n\n- `src/taskflow/cache.py`: `compute_key` now builds a payload containing `name`, `command`, `params` (defaulting to `{}`) and `upstream_outputs` (defaulting to `{}`), serializes it with `json.dumps(payload, sort_keys=True, default=str)`, and hashes the result with SHA-256. `sort_keys=True` preserves key-order independence, and `default=str` keeps non-JSON-serializable values from raising.\n- `src/taskflow/runner.py`: `TaskRunner._run_single_task` now calls `self.cache.compute_key(task, upstream_outputs=upstream_outputs)` so upstream outputs participate in the key.\n\n## Tests\n\nAdded `tests/test_crew_regression.py` covering:\n\n- Param key-order independence (`{\"a\": 1, \"b\": 2}` vs `{\"b\": 2, \"a\": 1}`) and param sensitivity (`{\"a\": 1, \"b\": 99}` differs).\n- Non-JSON-serializable params do not raise and still differentiate.\n- `upstream_outputs` are included in the key and stable for identical inputs.\n- End-to-end: runner re-executes when params change, re-executes downstream when an upstream output changes, and still hits the cache on identical repeated runs.\n\nSandbox: 25 passed, 0 failed, 0 errors."
+  },
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "keep_tool_results": 4,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "api-crew",
+    "team@avalai-deepseek-flash",
+    "rep-3"
+  ],
+  "started_at": "2026-12-09T02:07:13.482126+00:00",
+  "seconds": 70.5,
+  "total": {
+    "llm_calls": 15,
+    "prompt_tokens": 78316,
+    "completion_tokens": 9087,
+    "cost_usd": 0.0172,
+    "tool_calls": 24,
+    "seconds": 70.54
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 1288,
+      "completion_tokens": 875,
+      "cost_usd": 0.000718,
+      "tool_calls": 0,
+      "seconds": 4.61188
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 1,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 11,
+      "prompt_tokens": 59397,
+      "completion_tokens": 2190,
+      "cost_usd": 0.010224,
+      "tool_calls": 14,
+      "seconds": 18.181624
+    },
+    "test_writer": {
+      "llm_calls": 1,
+      "prompt_tokens": 6481,
+      "completion_tokens": 3764,
+      "cost_usd": 0.003231,
+      "tool_calls": 0,
+      "seconds": 19.516765
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 2,
+      "seconds": 1.553663
+    },
+    "coder": {
+      "llm_calls": 1,
+      "prompt_tokens": 8272,
+      "completion_tokens": 656,
+      "cost_usd": 0.001634,
+      "tool_calls": 0,
+      "seconds": 3.72673
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.006057
+    },
+    "reviewer": {
+      "llm_calls": 1,
+      "prompt_tokens": 2878,
+      "completion_tokens": 1602,
+      "cost_usd": 0.001393,
+      "tool_calls": 2,
+      "seconds": 10.071403
+    },
+    "publisher": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 5,
+      "seconds": 6.575996
+    }
+  },
+  "guardrails_triggered": 1,
+  "guardrails": [
+    {
+      "rule": "max_tool_steps",
+      "detail": "stopped after 10 tool steps",
+      "action": "loop ended",
+      "agent": "localizer"
+    }
+  ]
+}

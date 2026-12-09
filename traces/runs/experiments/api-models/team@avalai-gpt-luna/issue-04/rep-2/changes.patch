@@ -1,0 +1,74 @@
+diff --git a/src/taskflow/graph.py b/src/taskflow/graph.py
+index 3c7c9d3..ee6b8b1 100644
+--- a/src/taskflow/graph.py
++++ b/src/taskflow/graph.py
+@@ -74,26 +74,30 @@ class WorkflowGraph:
+ 
+     def detect_cycles(self) -> None:
+         """Validate that the workflow graph is acyclic; raise CycleDetectedError if not."""
+-        globally_seen: Set[str] = set()
++        completed: Set[str] = set()
++        active_path: Set[str] = set()
+ 
+-        def dfs(node: str, path_seen: Set[str]) -> None:
+-            globally_seen.add(node)
+-            path_seen.add(node)
++        def dfs(node: str) -> None:
++            active_path.add(node)
+             for neighbor in self.dependents[node]:
+-                if neighbor in path_seen:
++                if neighbor in active_path:
+                     raise CycleDetectedError(
+                         f"Cycle detected involving task '{node}' -> '{neighbor}'."
+                     )
+-                dfs(neighbor, path_seen)
++                if neighbor in completed:
++                    continue
++                dfs(neighbor)
++            active_path.remove(node)
++            completed.add(node)
+ 
+         roots = self.get_roots()
+         for root in roots:
+-            if root not in globally_seen:
+-                dfs(root, set())
++            if root not in completed:
++                dfs(root)
+ 
+         for task_name in sorted(self.workflow.tasks):
+-            if task_name not in globally_seen:
+-                dfs(task_name, set())
++            if task_name not in completed:
++                dfs(task_name)
+ 
+     def topological_sort(self) -> List[str]:
+         """Return a valid deterministic execution order for all tasks."""
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..75f3cae
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,23 @@
++import pytest
++from taskflow.graph import WorkflowGraph
++from taskflow.models import CycleDetectedError, TaskSpec, Workflow
++from taskflow.runner import TaskRunner
++
++def make_workflow(edges):
++    names = sorted({name for edge in edges for name in edge} | {dependency for _, dependencies in edges.items() for dependency in dependencies})
++    workflow = Workflow(name='regression')
++    for name in names:
++        workflow.add_task(TaskSpec(name=name, command='ok', depends_on=list(edges.get(name, []))))
++    return workflow
++
++def test_converging_release_audit_dag_runs_successfully():
++    workflow = make_workflow({'fetch_code': [], 'merge_checks': ['fetch_code'], 'run_unit_tests': ['fetch_code'], 'compliance_report': ['merge_checks', 'run_unit_tests'], 'release_gate': ['compliance_report']})
++    report = TaskRunner(registry={'ok': lambda params, upstream: 'done'}).run(workflow)
++    assert report.succeeded is True
++    assert all((result.status.value == 'success' for result in report.results.values()))
++
++@pytest.mark.parametrize('edges', [{'a': ['b'], 'b': ['a']}, {'a': ['c'], 'b': ['a'], 'c': ['b']}, {'start': [], 'branch': ['start'], 'cycle_a': ['branch', 'cycle_b'], 'cycle_b': ['cycle_a']}])
++def test_genuine_cycles_are_rejected(edges):
++    workflow = make_workflow(edges)
++    with pytest.raises(CycleDetectedError):
++        WorkflowGraph(workflow).topological_sort()

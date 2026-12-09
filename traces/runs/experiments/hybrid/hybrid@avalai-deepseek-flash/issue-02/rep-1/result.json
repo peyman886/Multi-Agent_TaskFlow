@@ -1,0 +1,175 @@
+{
+  "run_id": "20261209-051501-i02-hybrid-5ded",
+  "issue_id": 2,
+  "crew": "hybrid",
+  "topology": "team",
+  "profile": "avalai-deepseek-flash",
+  "models": {
+    "triage": "qwen3.5-9b",
+    "localizer": "qwen3.5-9b",
+    "test_writer": "deepseek-v4.1-flash",
+    "coder": "deepseek-v4.1-flash",
+    "reviewer": "deepseek-v4.1-flash"
+  },
+  "local": {
+    "triage": true,
+    "localizer": true,
+    "test_writer": false,
+    "coder": false,
+    "reviewer": false
+  },
+  "status": "published",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/cache.py",
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 25,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": ".........................                                                [100%]\n25 passed in 0.89s",
+        "duration_s": 2.14,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "accepted"
+    }
+  ],
+  "n_attempts": 1,
+  "reworks": 0,
+  "localized_files": [
+    "src/taskflow/cache.py",
+    "src/taskflow/runner.py"
+  ],
+  "changed_files": [
+    "src/taskflow/cache.py",
+    "src/taskflow/runner.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "contested_tests": [],
+  "branch": "crew/issue-02-cache-returns-stale-outputs-when-task-pa-d-5ded",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": {
+    "verdict": "approve",
+    "comments": [],
+    "pr_title": "fix(cache): include task params and upstream outputs in cache key",
+    "pr_body": "## Problem\n\n`ResultCache.compute_key` hashed only `task.name` and `task.command`, ignoring `task.params` and `upstream_outputs`. As a result:\n\n- Tasks with different params (e.g. `{\"a\": 1, \"b\": 2}` vs `{\"a\": 1, \"b\": 99}`) produced the same cache key, returning stale outputs.\n- Downstream tasks were not invalidated when their upstream results changed.\n- Param dict ordering could affect the key.\n\n## Fix\n\n- `src/taskflow/cache.py`: `compute_key` now appends `task.params` and `upstream_outputs` to the hashed payload, each serialized with `json.dumps(..., sort_keys=True, default=str)` so key order is irrelevant and non-JSON-native values are handled deterministically.\n- `src/taskflow/runner.py`: `_run_single_task` now passes `upstream_outputs=upstream_outputs` into `self.cache.compute_key(...)`, so downstream cache keys reflect upstream results.\n\n## Tests\n\nAdded `tests/test_crew_regression.py` covering:\n\n- Key stability across param dict ordering.\n- Key divergence for differing params.\n- Key divergence/stability for differing/identical upstream outputs (including reordered dicts).\n- Runner recomputes a downstream task when its upstream output changes.\n- Runner still hits the cache when params and upstream outputs are unchanged.\n\nSandbox: 25 passed, 0 failed, 0 errors."
+  },
+  "config": {
+    "name": "hybrid",
+    "description": "Triage + Localizer on the local GPU model, TestWriter/Coder/Reviewer on the API model",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "keep_tool_results": 4,
+    "recursion_limit": 60,
+    "role_profiles": {
+      "triage": "local-qwen35-9b",
+      "localizer": "local-qwen35-9b"
+    }
+  },
+  "tags": [
+    "hybrid",
+    "hybrid@avalai-deepseek-flash",
+    "rep-1"
+  ],
+  "started_at": "2026-12-09T01:45:02.054529+00:00",
+  "seconds": 112.3,
+  "total": {
+    "llm_calls": 8,
+    "prompt_tokens": 38450,
+    "completion_tokens": 9286,
+    "cost_usd": 0.006612,
+    "tool_calls": 13,
+    "seconds": 112.25
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 753,
+      "completion_tokens": 712,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 18.416548
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 1,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 4,
+      "prompt_tokens": 23858,
+      "completion_tokens": 1013,
+      "cost_usd": 0.0,
+      "tool_calls": 3,
+      "seconds": 36.157778
+    },
+    "test_writer": {
+      "llm_calls": 1,
+      "prompt_tokens": 4677,
+      "completion_tokens": 3057,
+      "cost_usd": 0.002536,
+      "tool_calls": 0,
+      "seconds": 16.420299
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 2,
+      "seconds": 2.1543
+    },
+    "coder": {
+      "llm_calls": 1,
+      "prompt_tokens": 6510,
+      "completion_tokens": 608,
+      "cost_usd": 0.001341,
+      "tool_calls": 0,
+      "seconds": 3.356792
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.008872
+    },
+    "reviewer": {
+      "llm_calls": 1,
+      "prompt_tokens": 2652,
+      "completion_tokens": 3896,
+      "cost_usd": 0.002735,
+      "tool_calls": 2,
+      "seconds": 24.103344
+    },
+    "publisher": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 5,
+      "seconds": 4.506973
+    }
+  },
+  "guardrails_triggered": 0,
+  "guardrails": []
+}

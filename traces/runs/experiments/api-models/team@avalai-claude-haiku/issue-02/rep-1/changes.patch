@@ -1,0 +1,95 @@
+diff --git a/src/taskflow/cache.py b/src/taskflow/cache.py
+index 4b2f2cc..1709a1b 100644
+--- a/src/taskflow/cache.py
++++ b/src/taskflow/cache.py
+@@ -31,8 +31,14 @@ class ResultCache:
+         `upstream_outputs` is accepted as an optional mapping of upstream
+         task names to their produced outputs.
+         """
+-        payload = f"{task.name}:{task.command}"
+-        return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
++        payload = {
++            "name": task.name,
++            "command": task.command,
++            "params": task.params,
++            "upstream": upstream_outputs or {},
++        }
++        serialized = json.dumps(payload, sort_keys=True, default=str)
++        return hashlib.sha256(serialized.encode("utf-8")).hexdigest()[:16]
+ 
+     def has(self, key: str) -> bool:
+         """Return True if key exists in memory or on disk."""
+diff --git a/src/taskflow/runner.py b/src/taskflow/runner.py
+index e256b8a..e21706f 100644
+--- a/src/taskflow/runner.py
++++ b/src/taskflow/runner.py
+@@ -126,7 +126,7 @@ class TaskRunner:
+ 
+         cache_key: Optional[str] = None
+         if self.cache is not None and self.config.enable_cache and task.cacheable:
+-            cache_key = self.cache.compute_key(task)
++            cache_key = self.cache.compute_key(task, upstream_outputs=upstream_outputs)
+             if self.cache.has(cache_key):
+                 cached_val = self.cache.get(cache_key)
+                 self.hooks.emit(
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..690428a
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,55 @@
++"""Regression tests: cache keys must reflect task params and upstream outputs."""
++
++from taskflow.cache import ResultCache
++from taskflow.models import TaskSpec, Workflow, WorkflowConfig
++from taskflow.runner import TaskRunner
++
++
++def test_compute_key_is_independent_of_param_order():
++    cache = ResultCache()
++    t1 = TaskSpec(name="op", command="calc", params={"a": 1, "b": 2})
++    t2 = TaskSpec(name="op", command="calc", params={"b": 2, "a": 1})
++
++    assert cache.compute_key(t1) == cache.compute_key(t2)
++
++
++def test_compute_key_changes_when_params_change():
++    cache = ResultCache()
++    t1 = TaskSpec(name="op", command="calc", params={"a": 1, "b": 2})
++    t3 = TaskSpec(name="op", command="calc", params={"a": 1, "b": 99})
++
++    assert cache.compute_key(t1) != cache.compute_key(t3)
++
++
++def test_compute_key_changes_when_upstream_outputs_change():
++    cache = ResultCache()
++    task = TaskSpec(name="op", command="calc", params={"a": 1})
++
++    key_a = cache.compute_key(task, upstream_outputs={"step1": 10})
++    key_b = cache.compute_key(task, upstream_outputs={"step1": 20})
++
++    assert key_a != key_b
++
++
++def test_runner_does_not_return_stale_outputs_when_params_or_upstream_change():
++    registry = {
++        "produce": lambda params, up: params["n"] * 2,
++        "add_ten": lambda params, up: up["step1"] + 10,
++    }
++    cache = ResultCache()
++    cfg = WorkflowConfig(enable_cache=True)
++
++    wf1 = Workflow(name="cache_run_1")
++    wf1.add_task(TaskSpec(name="step1", command="produce", params={"n": 1}))
++    wf1.add_task(TaskSpec(name="step2", command="add_ten", depends_on=["step1"]))
++    report1 = TaskRunner(registry=registry, cache=cache, config=cfg).run(wf1)
++    assert report1.results["step1"].output == 2
++    assert report1.results["step2"].output == 12
++
++    wf2 = Workflow(name="cache_run_2")
++    wf2.add_task(TaskSpec(name="step1", command="produce", params={"n": 5}))
++    wf2.add_task(TaskSpec(name="step2", command="add_ten", depends_on=["step1"]))
++    report2 = TaskRunner(registry=registry, cache=cache, config=cfg).run(wf2)
++
++    assert report2.results["step1"].output == 10
++    assert report2.results["step2"].output == 20

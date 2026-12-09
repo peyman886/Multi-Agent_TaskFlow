@@ -1,0 +1,302 @@
+diff --git a/src/taskflow/cli.py b/src/taskflow/cli.py
+index b18c62c..c6f12cf 100644
+--- a/src/taskflow/cli.py
++++ b/src/taskflow/cli.py
+@@ -31,7 +31,7 @@ def _handle_run(args: argparse.Namespace) -> int:
+         cache=cache,
+         config=config,
+     )
+-    report = runner.run(workflow)
++    report = runner.run(workflow, dry_run=args.dry_run)
+     print(format_report(report, fmt=args.format))
+     return 0 if report.succeeded else 1
+ 
+@@ -81,10 +81,15 @@ def main(argv: Optional[List[str]] = None) -> int:
+     run_parser.add_argument("workflow_file", type=Path, help="Path to a .tfw or .json workflow.")
+     run_parser.add_argument(
+         "--format",
+-        choices=["text", "markdown"],
++        choices=["text", "markdown", "json"],
+         default="text",
+         help="Output format for the execution report.",
+     )
++    run_parser.add_argument(
++        "--dry-run",
++        action="store_true",
++        help="Preview the execution plan without running task handlers.",
++    )
+     run_parser.add_argument(
+         "--cache-dir",
+         type=Path,
+diff --git a/src/taskflow/reporter.py b/src/taskflow/reporter.py
+index a7471f5..2e4e08f 100644
+--- a/src/taskflow/reporter.py
++++ b/src/taskflow/reporter.py
+@@ -2,6 +2,7 @@
+ 
+ from __future__ import annotations
+ 
++import json
+ from typing import Any, Dict, List
+ 
+ from taskflow.models import ExecutionReport, TaskStatus
+@@ -69,12 +70,43 @@ def format_markdown(report: ExecutionReport) -> str:
+     return "\n".join(lines)
+ 
+ 
++def format_json(report: ExecutionReport) -> str:
++    """Render an ExecutionReport as a JSON document."""
++    tasks: List[Dict[str, Any]] = []
++    for task_name in report.execution_order:
++        res = report.results.get(task_name)
++        if res is None:
++            continue
++        tasks.append(
++            {
++                "task_name": task_name,
++                "status": res.status.value,
++                "attempts": res.attempts,
++                "from_cache": res.from_cache,
++                "output": res.output,
++                "error": res.error,
++            }
++        )
++
++    payload: Dict[str, Any] = {
++        "workflow_name": report.workflow_name,
++        "dry_run": report.dry_run,
++        "succeeded": report.succeeded,
++        "execution_order": list(report.execution_order),
++        "summary": compute_stats(report),
++        "tasks": tasks,
++    }
++    return json.dumps(payload, indent=2, default=str)
++
++
+ def format_report(report: ExecutionReport, fmt: str = "text") -> str:
+     """Format an ExecutionReport in the requested output format."""
+     if fmt == "text":
+         return format_text(report)
+     if fmt == "markdown":
+         return format_markdown(report)
++    if fmt == "json":
++        return format_json(report)
+     raise ValueError(
+-        f"Unsupported report format: '{fmt}'. Supported: 'text', 'markdown'."
++        f"Unsupported report format: '{fmt}'. Supported: 'text', 'markdown', 'json'."
+     )
+diff --git a/src/taskflow/runner.py b/src/taskflow/runner.py
+index e256b8a..b28ee68 100644
+--- a/src/taskflow/runner.py
++++ b/src/taskflow/runner.py
+@@ -164,7 +164,7 @@ class TaskRunner:
+         )
+         return result
+ 
+-    def run(self, workflow: Workflow) -> ExecutionReport:
++    def run(self, workflow: Workflow, dry_run: bool = False) -> ExecutionReport:
+         """Validate and execute a workflow end-to-end."""
+         workflow_start = time.perf_counter()
+         scheduler = ExecutionScheduler(workflow)
+@@ -177,6 +177,38 @@ class TaskRunner:
+             {"workflow_name": workflow.name, "task_count": len(plan.topological_order)},
+         )
+ 
++        if dry_run:
++            dry_results: Dict[str, TaskResult] = {
++                name: TaskResult(
++                    task_name=name,
++                    status=TaskStatus.PENDING,
++                    output=None,
++                    attempts=0,
++                    from_cache=False,
++                )
++                for name in plan.topological_order
++            }
++            total_ms = (time.perf_counter() - workflow_start) * 1000.0
++            run_metrics = collector.finalize(total_ms)
++
++            self.hooks.emit(
++                HookEvent.AFTER_WORKFLOW,
++                {
++                    "workflow_name": workflow.name,
++                    "succeeded": True,
++                    "duration_ms": round(total_ms, 3),
++                },
++            )
++
++            return ExecutionReport(
++                workflow_name=workflow.name,
++                results=dry_results,
++                execution_order=list(plan.topological_order),
++                total_duration_ms=total_ms,
++                dry_run=True,
++                metrics=run_metrics.to_dict(),
++            )
++
+         results: Dict[str, TaskResult] = {}
+         recorded_order: List[str] = []
+ 
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..7f28848
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,157 @@
++"""Regression tests for dry-run mode and JSON report output."""
++
++import inspect
++import json
++
++import pytest
++
++from taskflow import cli
++from taskflow.models import (
++    ExecutionReport,
++    TaskResult,
++    TaskSpec,
++    TaskStatus,
++    Workflow,
++    WorkflowConfig,
++)
++from taskflow.reporter import compute_stats
++import taskflow.reporter as reporter
++from taskflow.runner import TaskRunner
++
++
++def test_dry_run_does_not_invoke_handlers_and_records_pending():
++    calls = []
++
++    def handler(params, upstream):
++        calls.append((params, upstream))
++        return "should not run"
++
++    registry = {"cmd": handler}
++    wf = Workflow(name="dry_run_wf")
++    wf.add_task(TaskSpec(name="a", command="cmd"))
++    wf.add_task(TaskSpec(name="b", command="cmd", depends_on=["a"]))
++    config = WorkflowConfig(max_workers=4, fail_fast=True)
++    runner = TaskRunner(registry=registry, config=config)
++
++    sig = inspect.signature(TaskRunner.run)
++    assert "dry_run" in sig.parameters
++    assert sig.parameters["dry_run"].default is False
++
++    report = runner.run(wf, dry_run=True)
++
++    assert calls == []
++    assert report.dry_run is True
++    assert report.succeeded is True
++    assert report.execution_order == ["a", "b"]
++    assert set(report.results.keys()) == {"a", "b"}
++    for name in ["a", "b"]:
++        res = report.results[name]
++        assert res.status == TaskStatus.PENDING
++        assert res.output is None
++        assert res.attempts == 0
++        assert res.from_cache is False
++
++
++def test_dry_run_still_raises_on_cycle():
++    sig = inspect.signature(TaskRunner.run)
++    assert "dry_run" in sig.parameters
++
++    with pytest.raises(Exception):
++        wf = Workflow(name="cycle")
++        wf.add_task(TaskSpec(name="a", command="cmd", depends_on=["b"]))
++        wf.add_task(TaskSpec(name="b", command="cmd", depends_on=["a"]))
++        TaskRunner(registry={"cmd": lambda params, up: None}).run(wf, dry_run=True)
++
++
++def test_format_json_and_format_report_json():
++    results = {
++        "a": TaskResult(
++            task_name="a",
++            status=TaskStatus.SUCCESS,
++            output={"x": 1},
++            attempts=1,
++            from_cache=False,
++        ),
++        "b": TaskResult(
++            task_name="b",
++            status=TaskStatus.FAILED,
++            error="boom",
++            attempts=2,
++            from_cache=True,
++        ),
++    }
++    report = ExecutionReport(
++        workflow_name="wf",
++        results=results,
++        execution_order=["a", "b"],
++        total_duration_ms=12.5,
++        dry_run=False,
++        metrics={},
++    )
++
++    fmt_json = getattr(reporter, "format_json", None)
++    assert fmt_json is not None, "reporter.format_json is missing"
++
++    raw = fmt_json(report)
++    data = json.loads(raw)
++
++    assert data["workflow_name"] == "wf"
++    assert data["dry_run"] is False
++    assert data["succeeded"] == report.succeeded
++    assert data["execution_order"] == ["a", "b"]
++    assert data["summary"] == compute_stats(report)
++
++    tasks = data["tasks"]
++    assert isinstance(tasks, list)
++    assert len(tasks) == 2
++    for entry in tasks:
++        assert set(entry.keys()) >= {"status", "attempts", "from_cache", "output", "error"}
++    assert tasks[0]["status"] == "success"
++    assert tasks[1]["status"] == "failed"
++    assert tasks[1]["error"] == "boom"
++    assert tasks[1]["attempts"] == 2
++    assert tasks[1]["from_cache"] is True
++
++    try:
++        via_fmt = reporter.format_report(report, fmt="json")
++    except ValueError:
++        pytest.fail("format_report does not support fmt='json'")
++    assert json.loads(via_fmt) == data
++
++
++def test_cli_dry_run_and_json_format(monkeypatch):
++    captured = {}
++
++    class FakeRunner:
++        def __init__(self, registry, cache, config):
++            pass
++
++        def run(self, workflow, dry_run=False):
++            captured["dry_run"] = dry_run
++            return ExecutionReport(
++                workflow_name="wf",
++                results={},
++                execution_order=[],
++                total_duration_ms=0.0,
++                dry_run=dry_run,
++                metrics={},
++            )
++
++    def fake_format(report, fmt):
++        captured["fmt"] = fmt
++        return "formatted"
++
++    monkeypatch.setattr(cli, "parse_workflow_file", lambda path: Workflow(name="wf"))
++    monkeypatch.setattr(cli, "build_default_registry", lambda: {})
++    monkeypatch.setattr(cli, "TaskRunner", FakeRunner)
++    monkeypatch.setattr(cli, "ResultCache", lambda *args, **kwargs: None)
++    monkeypatch.setattr(cli, "format_report", fake_format)
++
++    try:
++        code = cli.main(["run", "dummy.tfw", "--dry-run", "--format", "json"])
++    except SystemExit as exc:
++        pytest.fail(f"CLI rejected --dry-run/--format json: {exc}")
++
++    assert code == 0
++    assert captured["dry_run"] is True
++    assert captured["fmt"] == "json"

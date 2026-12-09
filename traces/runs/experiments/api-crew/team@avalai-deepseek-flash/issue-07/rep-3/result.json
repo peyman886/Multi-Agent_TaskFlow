@@ -1,0 +1,225 @@
+{
+  "run_id": "20261209-054649-i07-team-aee2",
+  "issue_id": 7,
+  "crew": "team",
+  "topology": "team",
+  "profile": "avalai-deepseek-flash",
+  "models": {
+    "triage": "deepseek-v4.1-flash",
+    "localizer": "deepseek-v4.1-flash",
+    "test_writer": "deepseek-v4.1-flash",
+    "coder": "deepseek-v4.1-flash",
+    "reviewer": "deepseek-v4.1-flash"
+  },
+  "local": {
+    "triage": false,
+    "localizer": false,
+    "test_writer": false,
+    "coder": false,
+    "reviewer": false
+  },
+  "status": "published",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/models.py",
+        "src/taskflow/parser.py",
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 25,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": ".........................                                                [100%]\n25 passed in 0.44s",
+        "duration_s": 1.32,
+        "timed_out": false
+      },
+      "review_comments": [
+        "tests/test_crew_regression.py: `make_task()` swallows `TypeError` and falls back to `setattr(task, \"when\", when)`. This means the runner tests would still pass even if `TaskSpec` never accepted `when` as a constructor argument, so the new field is not actually exercised. Construct `TaskSpec(..., when=...)` directly and let a missing kwarg fail the test.",
+        "tests/test_crew_regression.py: the `try/except Exception: wf = None` around `parse_workflow` is a debugging leftover. Remove it and let parse errors surface so the test fails loudly if `when:` is rejected.",
+        "src/taskflow/parser.py: `current_fields[\"when\"] = field_val.strip().strip(\"'\\\"\")` strips quotes from the expression, which is not required by the spec and can mangle values that legitimately contain quotes (e.g. `upstream.step_a == \"green\"`). Pass the raw value (at most `.strip()`); coercion belongs in the runner via `_coerce_value`.",
+        "src/taskflow/models.py: the `__post_init__` normalization of `when` is unrequested scope creep \u2014 the criteria only require `when: Optional[str] = None`. Remove it (also note that mutating a dataclass field in `__post_init__` is fragile if the class is ever made frozen).",
+        "src/taskflow/runner.py: importing the private `_coerce_value` from `taskflow.parser` couples the runner to parser internals. Move it to a shared helper (e.g. `taskflow.utils`) or expose a public function instead.",
+        "src/taskflow/runner.py: in the `upstream.<dep> == <value>` branch the code skips when `dep_name` is not a direct upstream, but the acceptance criteria say to compare `results[<dep_name>].output`. Align with the criteria (or document the restriction) so a referenced non-direct dependency behaves as specified."
+      ],
+      "outcome": "review_rejected"
+    },
+    {
+      "number": 2,
+      "changed_files": [
+        "src/taskflow/models.py",
+        "src/taskflow/parser.py",
+        "src/taskflow/runner.py",
+        "src/taskflow/utils.py",
+        "tests/test_crew_regression.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 25,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": ".........................                                                [100%]\n25 passed in 0.46s",
+        "duration_s": 1.55,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "accepted"
+    }
+  ],
+  "n_attempts": 2,
+  "reworks": 1,
+  "localized_files": [
+    "src/taskflow/models.py",
+    "src/taskflow/runner.py",
+    "src/taskflow/parser.py"
+  ],
+  "changed_files": [
+    "src/taskflow/models.py",
+    "src/taskflow/parser.py",
+    "src/taskflow/runner.py",
+    "src/taskflow/utils.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "contested_tests": [],
+  "branch": "crew/issue-07-add-conditional-task-execution-via-when--m-aee2",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": {
+    "verdict": "approve",
+    "comments": [],
+    "pr_title": "feat(runner): add conditional task execution via `when:` directive",
+    "pr_body": "## Problem\nThe workflow engine had no conditional task execution. Any task whose direct upstream dependency did not succeed or come from cache was unconditionally skipped, with no way to run a task always, only on upstream failure, or based on an upstream task's output value.\n\n## Fix\n- Added `when: Optional[str] = None` to `TaskSpec`.\n- `parse_workflow()` now accepts a `when: <expression>` line inside any `task <name>:` block and passes `when=current_fields.get(\"when\")` into `TaskSpec`; `parse_workflow_file()` loads `when=item.get(\"when\")` for JSON workflows.\n- `TaskRunner._run_single_task` implements the conditional semantics:\n  - `None`: unchanged behavior \u2014 skip if any direct upstream dependency is not `SUCCESS`/`CACHED`.\n  - `always`: run regardless, passing `None` in `upstream_outputs` for failed/skipped dependencies.\n  - `on_failure`: run only when at least one direct upstream dependency is `FAILED`, otherwise `SKIPPED`.\n  - `upstream.<dep> == <value>`: skip if any direct upstream dependency failed/was skipped; otherwise compare `results[<dep>].output` against the coerced value and run only on equality.\n- Extracted the scalar coercion helper into `taskflow.utils.coerce_value` so both parser and runner share one implementation.\n- `SKIPPED` tasks do not make `ExecutionReport.succeeded` `False`.\n\n## Tests\nSandbox results: 25 passed, 0 failed, 0 errors. New regression tests cover the `TaskSpec` default, `.tfw` parsing of `when`, JSON loading of `when`, `always`/`on_failure` execution after an upstream failure, the `upstream.<dep> == <value>` condition, and that skipped tasks keep `ExecutionReport.succeeded` `True`."
+  },
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "keep_tool_results": 4,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "api-crew",
+    "team@avalai-deepseek-flash",
+    "rep-3"
+  ],
+  "started_at": "2026-12-09T02:16:49.776362+00:00",
+  "seconds": 200.4,
+  "total": {
+    "llm_calls": 17,
+    "prompt_tokens": 125502,
+    "completion_tokens": 35780,
+    "cost_usd": 0.040293,
+    "tool_calls": 35,
+    "seconds": 200.42
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 1447,
+      "completion_tokens": 1950,
+      "cost_usd": 0.001387,
+      "tool_calls": 0,
+      "seconds": 10.091432
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 3,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 11,
+      "prompt_tokens": 86884,
+      "completion_tokens": 3412,
+      "cost_usd": 0.01508,
+      "tool_calls": 20,
+      "seconds": 26.068685
+    },
+    "test_writer": {
+      "llm_calls": 1,
+      "prompt_tokens": 7932,
+      "completion_tokens": 6315,
+      "cost_usd": 0.004979,
+      "tool_calls": 0,
+      "seconds": 31.770773
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 3,
+      "seconds": 2.883212
+    },
+    "coder": {
+      "llm_calls": 2,
+      "prompt_tokens": 20775,
+      "completion_tokens": 6790,
+      "cost_usd": 0.00719,
+      "tool_calls": 0,
+      "seconds": 30.417194
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.020778
+    },
+    "reviewer": {
+      "llm_calls": 2,
+      "prompt_tokens": 8464,
+      "completion_tokens": 17313,
+      "cost_usd": 0.011657,
+      "tool_calls": 4,
+      "seconds": 88.708951
+    },
+    "publisher": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 5,
+      "seconds": 4.555812
+    }
+  },
+  "guardrails_triggered": 3,
+  "guardrails": [
+    {
+      "rule": "repeated_tool_call",
+      "detail": "read_file:{\"end_line\": 237, \"path\": \"src/taskflow/runner.py\", \"start_line\": 144}",
+      "action": "short-circuited",
+      "agent": "localizer"
+    },
+    {
+      "rule": "repeated_tool_call",
+      "detail": "read_file:{\"end_line\": 130, \"path\": \"src/taskflow/parser.py\", \"start_line\": 1}",
+      "action": "short-circuited",
+      "agent": "localizer"
+    },
+    {
+      "rule": "max_tool_steps",
+      "detail": "stopped after 10 tool steps",
+      "action": "loop ended",
+      "agent": "localizer"
+    }
+  ]
+}

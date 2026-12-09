@@ -1,0 +1,275 @@
+{
+  "run_id": "20261209-050322-i07-team-5758",
+  "issue_id": 7,
+  "crew": "team",
+  "topology": "team",
+  "profile": "avalai-claude-haiku",
+  "models": {
+    "triage": "claude-haiku-5-5",
+    "localizer": "claude-haiku-5-5",
+    "test_writer": "claude-haiku-5-5",
+    "coder": "claude-haiku-5-5",
+    "reviewer": "claude-haiku-5-5"
+  },
+  "local": {
+    "triage": false,
+    "localizer": false,
+    "test_writer": false,
+    "coder": false,
+    "reviewer": false
+  },
+  "status": "review_rejected",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/models.py",
+        "src/taskflow/parser.py",
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 24,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": "........................                                                 [100%]\n24 passed in 0.48s",
+        "duration_s": 1.48,
+        "timed_out": false
+      },
+      "review_comments": [
+        "src/taskflow/runner.py: the `upstream.<dep> == <value>` branch returns SKIPPED when failed_deps is non-empty, but the spec says a failed or skipped upstream should lead to SKIPPED; the current order checks failed_deps before validating dep_name, which is acceptable, but the `dep_name not in upstream_names` check is reached only after failed_deps; verify this ordering is intentional and document it.",
+        "src/taskflow/runner.py: when == 'on_failure' is not gated on failed_deps, so a failed upstream plus a skipped upstream still runs the task; this matches the spec only if the spec means 'at least one FAILED', which it does, so this is fine, but confirm the on_failure task is not also blocked by other skipped upstreams (spec says it runs if any upstream FAILED regardless of others).",
+        "src/taskflow/runner.py: unknown `when` values and invalid `upstream.` expressions return TaskStatus.FAILED from within _run_single_task before any hook/result bookkeeping; confirm the caller treats these as failures consistently and that the parser rejects them earlier rather than at run time.",
+        "src/taskflow/runner.py: new import `from taskflow.parser import _coerce_value` creates a runner->parser dependency and uses a private helper across modules; consider moving _coerce_value to a shared util or making it public.",
+        "tests/test_crew_regression.py is a new file named after an unrelated context ('crew'); rename to something like tests/test_when_directive.py. Also it is a new test file, not a modification, so the no-weakening rule is respected.",
+        "No test covers the 'upstream.<dep> == <value>' mismatch with ExecutionReport.succeeded, parser acceptance of `when:` in the .json branch (parse_workflow_file), or the invalid-expression path. Add tests for parse_workflow_file JSON loading of `when` and for an invalid expression.",
+        "The spec's expected behaviour that SKIPPED tasks do not make ExecutionReport.succeeded False is only asserted for one path (test_upstream_equality_skips_on_mismatch); verify ExecutionReport.succeeded logic itself was checked since the diff does not touch it."
+      ],
+      "outcome": "review_rejected"
+    },
+    {
+      "number": 2,
+      "changed_files": [
+        "src/taskflow/models.py",
+        "src/taskflow/parser.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 24,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": "........................                                                 [100%]\n24 passed in 0.47s",
+        "duration_s": 1.53,
+        "timed_out": false
+      },
+      "review_comments": [
+        "Criterion 'A SKIPPED task does not make ExecutionReport.succeeded False' is not addressed by the diff. Check ExecutionReport.succeeded in models.py/runner.py and make it ignore SKIPPED tasks (only FAILED should flip it); add a test covering a SKIPPED task in a report.",
+        "Test file name tests/test_crew_regression.py is a poor fit: it is a new file named after an unrelated 'crew' concept. Move the tests to a feature-named file (e.g. tests/test_when_directive.py) or into the existing runner/parser test modules.",
+        "Tests cover only end-to-end happy paths. Add unit tests for: when == 'upstream.<dep> == <value>' with a failed upstream (should SKIP), with an unknown dep name, and for parsing invalid when expressions in both .tfw and .json (parse_workflow_file JSON branch currently has no test).",
+        "Invalid when expressions are handled inconsistently: TaskSpec.__post_init__ and the parser validate via validate_when, but runner._run_single_task returns TaskStatus.FAILED for unknown/malformed expressions instead of raising. Either remove the runtime fallback as unreachable or document it and test it.",
+        "Runner imports _coerce_value (a private helper) from taskflow.parser; consider moving it to a shared utility module or making it public to avoid coupling runner to parser internals.",
+        "The 'when is None' branch changed structure from the original code; confirm existing skip-on-upstream-failure behaviour and its error message are unchanged for existing tests (sandbox reports 24 passing, but please confirm the original test suite was included in that count)."
+      ],
+      "outcome": "review_rejected"
+    },
+    {
+      "number": 3,
+      "changed_files": [
+        "src/taskflow/parser.py",
+        "src/taskflow/runner.py",
+        "src/taskflow/values.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 24,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": "........................                                                 [100%]\n24 passed in 0.92s",
+        "duration_s": 2.53,
+        "timed_out": false
+      },
+      "review_comments": [
+        "tests/test_crew_regression.py is a new file whose name suggests it was generated to match a specific reproduction rather than a meaningful test module; rename it to something like tests/test_when_directive.py and keep only tests that cover the when: semantics. Confirm it is not part of a hidden or ad-hoc artifact.",
+        "Acceptance criterion coverage is incomplete: there are no unit tests for when: == 'upstream.<dep> == <value>' when a dep failed/skipped (should SKIP), for the 'not a direct upstream' branch, for on_failure with no failure (SKIPPED), or for the parser accepting/rejecting when: in parse_workflow and parse_workflow_file JSON branch. Add these tests.",
+        "Parser behaviour change: parse_workflow now raises WorkflowParseError for malformed when: values and TaskSpec.__post_init__ raises ValueError. Ensure this is intended and that the JSON branch (parse_workflow_file) surfaces the same error type consistently.",
+        "Refactor scope: _coerce_value was moved out of parser.py into a new taskflow/values.py module and renamed coerce_value. This is not required by the issue. Either revert to a minimal change (keep the helper where it was and import/duplicate minimally) or justify it; check that any other importers of parser._coerce_value still work.",
+        "Runner's unreachable else-branch calls validate_when(when) then raises ValueError; simplify to a single raise or remove the redundant call to avoid dead-code-style logic.",
+        "In the 'upstream.' branch, the test for failed_deps returns SKIPPED before checking the dep name; per spec this is correct, but the error message should also be checked for the case where dep_name is not in upstream_names to avoid a KeyError ordering issue when results lacks the key. Verify ordering and add a test.",
+        "Confirm that SKIPPED tasks do not make ExecutionReport.succeeded False; the diff does not show changes to ExecutionReport. Add an explicit assertion or code change to ensure this holds for all when branches."
+      ],
+      "outcome": "review_rejected"
+    },
+    {
+      "number": 4,
+      "changed_files": [
+        "src/taskflow/parser.py",
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 24,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": "........................                                                 [100%]\n24 passed in 0.54s",
+        "duration_s": 1.62,
+        "timed_out": false
+      },
+      "review_comments": [
+        "src/taskflow/parser.py and src/taskflow/runner.py now import from a new module src/taskflow/values.py, which the issue does not mention. The change moves _coerce_value out of parser.py and renames it to coerce_value. Either keep the private helper in parser.py, or update every reference in the change set and justify the extra module. As written this is an unrequested refactor (criterion 2).",
+        "tests/test_crew_regression.py is a new file named for a different purpose ('crew regression'). It is not an existing test, so criterion 3 is not violated, but the name is misleading. Rename it to something like tests/test_when_directive.py.",
+        "Acceptance criterion: when == 'upstream.<dep> == <value>' with a failed or skipped upstream must mark the task SKIPPED. The code checks failed_deps before comparing, so this holds. However, the branch that returns SKIPPED when dep_name is not a direct upstream is an extra behaviour not in the spec. Confirm it is intended, or document it.",
+        "Acceptance criterion: when == 'always' must pass upstream_outputs with None for failed or skipped upstreams. The diff implements this. The new test test_always_passes_none_for_failed_upstream_output covers it. Good.",
+        "validate_when is called in TaskSpec.__post_init__, so a malformed when raises ValueError at construction. The parser also validates the same expression and raises WorkflowParseError. This double validation is acceptable, but the runner's 'Unknown when expression' ValueError is now effectively dead code for specs built via TaskSpec. Keep it only as a defensive assertion, or remove it.",
+        "No test covers parse_workflow_file's JSON branch with a when field, and none covers a malformed when producing WorkflowParseError. Add tests for both: JSON round-trip of when, and an invalid expression such as 'upstream.x' without '== '.",
+        "The issue asks that a SKIPPED task not make ExecutionReport.succeeded False. test_upstream_equality_skips_on_mismatch_and_report_still_succeeds asserts this, which is good. Confirm ExecutionReport.succeeded itself is unchanged and that it does not count SKIPPED as a failure in other cases such as on_failure not met."
+      ],
+      "outcome": "review_rejected"
+    }
+  ],
+  "n_attempts": 4,
+  "reworks": 3,
+  "localized_files": [
+    "src/taskflow/runner.py",
+    "src/taskflow/parser.py",
+    "src/taskflow/models.py"
+  ],
+  "changed_files": [
+    "src/taskflow/models.py",
+    "src/taskflow/parser.py",
+    "src/taskflow/runner.py",
+    "src/taskflow/values.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "contested_tests": [],
+  "branch": "",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": {
+    "verdict": "request_changes",
+    "comments": [
+      "src/taskflow/parser.py and src/taskflow/runner.py now import from a new module src/taskflow/values.py, which the issue does not mention. The change moves _coerce_value out of parser.py and renames it to coerce_value. Either keep the private helper in parser.py, or update every reference in the change set and justify the extra module. As written this is an unrequested refactor (criterion 2).",
+      "tests/test_crew_regression.py is a new file named for a different purpose ('crew regression'). It is not an existing test, so criterion 3 is not violated, but the name is misleading. Rename it to something like tests/test_when_directive.py.",
+      "Acceptance criterion: when == 'upstream.<dep> == <value>' with a failed or skipped upstream must mark the task SKIPPED. The code checks failed_deps before comparing, so this holds. However, the branch that returns SKIPPED when dep_name is not a direct upstream is an extra behaviour not in the spec. Confirm it is intended, or document it.",
+      "Acceptance criterion: when == 'always' must pass upstream_outputs with None for failed or skipped upstreams. The diff implements this. The new test test_always_passes_none_for_failed_upstream_output covers it. Good.",
+      "validate_when is called in TaskSpec.__post_init__, so a malformed when raises ValueError at construction. The parser also validates the same expression and raises WorkflowParseError. This double validation is acceptable, but the runner's 'Unknown when expression' ValueError is now effectively dead code for specs built via TaskSpec. Keep it only as a defensive assertion, or remove it.",
+      "No test covers parse_workflow_file's JSON branch with a when field, and none covers a malformed when producing WorkflowParseError. Add tests for both: JSON round-trip of when, and an invalid expression such as 'upstream.x' without '== '.",
+      "The issue asks that a SKIPPED task not make ExecutionReport.succeeded False. test_upstream_equality_skips_on_mismatch_and_report_still_succeeds asserts this, which is good. Confirm ExecutionReport.succeeded itself is unchanged and that it does not count SKIPPED as a failure in other cases such as on_failure not met."
+    ],
+    "pr_title": "",
+    "pr_body": ""
+  },
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "keep_tool_results": 4,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "api-models",
+    "team@avalai-claude-haiku",
+    "rep-1"
+  ],
+  "started_at": "2026-12-09T01:33:23.850491+00:00",
+  "seconds": 153.6,
+  "total": {
+    "llm_calls": 15,
+    "prompt_tokens": 146640,
+    "completion_tokens": 24973,
+    "cost_usd": 0.027151,
+    "tool_calls": 29,
+    "seconds": 153.56
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 2370,
+      "completion_tokens": 1218,
+      "cost_usd": 0.000846,
+      "tool_calls": 0,
+      "seconds": 5.080591
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 8,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 5,
+      "prompt_tokens": 47551,
+      "completion_tokens": 3933,
+      "cost_usd": 0.006722,
+      "tool_calls": 8,
+      "seconds": 21.760505
+    },
+    "test_writer": {
+      "llm_calls": 1,
+      "prompt_tokens": 11465,
+      "completion_tokens": 2630,
+      "cost_usd": 0.002462,
+      "tool_calls": 0,
+      "seconds": 13.787067
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 5,
+      "seconds": 7.198947
+    },
+    "coder": {
+      "llm_calls": 4,
+      "prompt_tokens": 60330,
+      "completion_tokens": 13772,
+      "cost_usd": 0.012919,
+      "tool_calls": 0,
+      "seconds": 56.851929
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.046886
+    },
+    "reviewer": {
+      "llm_calls": 4,
+      "prompt_tokens": 24924,
+      "completion_tokens": 3420,
+      "cost_usd": 0.004202,
+      "tool_calls": 8,
+      "seconds": 31.498781
+    }
+  },
+  "guardrails_triggered": 1,
+  "guardrails": [
+    {
+      "rule": "max_attempts",
+      "detail": "4 attempts used",
+      "action": "stopped rework loop",
+      "agent": "orchestrator"
+    }
+  ]
+}

@@ -1,0 +1,148 @@
+diff --git a/src/taskflow/cache.py b/src/taskflow/cache.py
+index 4b2f2cc..748e65d 100644
+--- a/src/taskflow/cache.py
++++ b/src/taskflow/cache.py
+@@ -31,8 +31,14 @@ class ResultCache:
+         `upstream_outputs` is accepted as an optional mapping of upstream
+         task names to their produced outputs.
+         """
+-        payload = f"{task.name}:{task.command}"
+-        return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
++        payload = {
++            "name": task.name,
++            "command": task.command,
++            "params": task.params or {},
++            "upstream_outputs": upstream_outputs or {},
++        }
++        serialized = json.dumps(payload, sort_keys=True, default=str)
++        return hashlib.sha256(serialized.encode("utf-8")).hexdigest()[:16]
+ 
+     def has(self, key: str) -> bool:
+         """Return True if key exists in memory or on disk."""
+diff --git a/src/taskflow/runner.py b/src/taskflow/runner.py
+index e256b8a..e21706f 100644
+--- a/src/taskflow/runner.py
++++ b/src/taskflow/runner.py
+@@ -126,7 +126,7 @@ class TaskRunner:
+ 
+         cache_key: Optional[str] = None
+         if self.cache is not None and self.config.enable_cache and task.cacheable:
+-            cache_key = self.cache.compute_key(task)
++            cache_key = self.cache.compute_key(task, upstream_outputs=upstream_outputs)
+             if self.cache.has(cache_key):
+                 cached_val = self.cache.get(cache_key)
+                 self.hooks.emit(
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..4b6ae5a
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,108 @@
++"""Regression tests for stale ResultCache outputs when params or upstream results change."""
++
++from taskflow.cache import ResultCache
++from taskflow.models import TaskSpec, TaskStatus, Workflow
++from taskflow.runner import TaskRunner
++
++
++class RecordingCache(ResultCache):
++    """ResultCache that records the arguments passed to compute_key."""
++
++    def __init__(self) -> None:
++        super().__init__()
++        self.calls = []
++
++    def compute_key(self, task, upstream_outputs=None):
++        recorded = dict(upstream_outputs) if upstream_outputs is not None else None
++        self.calls.append((task.name, recorded))
++        return super().compute_key(task, upstream_outputs=upstream_outputs)
++
++
++def test_compute_key_includes_params_and_is_order_independent():
++    cache = ResultCache()
++    t1 = TaskSpec(name="op", command="calc", params={"a": 1, "b": 2})
++    t2 = TaskSpec(name="op", command="calc", params={"b": 2, "a": 1})
++    t3 = TaskSpec(name="op", command="calc", params={"a": 1, "b": 99})
++
++    assert cache.compute_key(t1) == cache.compute_key(t2)
++    assert cache.compute_key(t1) != cache.compute_key(t3)
++
++
++def test_compute_key_includes_upstream_outputs():
++    cache = ResultCache()
++    task = TaskSpec(name="op", command="calc", params={"a": 1})
++
++    key_one = cache.compute_key(task, upstream_outputs={"up": 1})
++    key_two = cache.compute_key(task, upstream_outputs={"up": 2})
++    key_one_again = cache.compute_key(task, upstream_outputs={"up": 1})
++
++    assert key_one != key_two
++    assert key_one == key_one_again
++
++
++def test_runner_passes_upstream_outputs_to_compute_key():
++    cache = RecordingCache()
++    registry = {
++        "produce": lambda params, up: params["n"] * 2,
++        "consume": lambda params, up: up["step1"] + 1,
++    }
++    wf = Workflow(name="wf")
++    wf.add_task(TaskSpec(name="step1", command="produce", params={"n": 5}))
++    wf.add_task(TaskSpec(name="step2", command="consume", depends_on=["step1"]))
++
++    TaskRunner(registry=registry, cache=cache).run(wf)
++
++    step2_calls = [call for call in cache.calls if call[0] == "step2"]
++    assert step2_calls
++    assert step2_calls[0][1] == {"step1": 10}
++
++
++def test_reused_cache_returns_fresh_output_when_params_change():
++    cache = ResultCache()
++    registry = {"calc": lambda params, up: params["a"] + params["b"]}
++
++    wf1 = Workflow(name="wf")
++    wf1.add_task(TaskSpec(name="op", command="calc", params={"a": 1, "b": 2}))
++    first = TaskRunner(registry=registry, cache=cache).run(wf1)
++    assert first.results["op"].output == 3
++
++    wf2 = Workflow(name="wf")
++    wf2.add_task(TaskSpec(name="op", command="calc", params={"a": 1, "b": 99}))
++    second = TaskRunner(registry=registry, cache=cache).run(wf2)
++
++    assert second.results["op"].output == 100
++    assert second.results["op"].status == TaskStatus.SUCCESS
++
++
++def test_reused_cache_returns_fresh_output_when_upstream_changes_and_hits_when_unchanged():
++    cache = ResultCache()
++    calls = []
++
++    def produce(params, up):
++        calls.append("produce")
++        return params["n"]
++
++    def consume(params, up):
++        calls.append("consume")
++        return up["step1"] * 10
++
++    registry = {"produce": produce, "consume": consume}
++
++    def build(n):
++        wf = Workflow(name="wf")
++        wf.add_task(TaskSpec(name="step1", command="produce", params={"n": n}))
++        wf.add_task(TaskSpec(name="step2", command="consume", depends_on=["step1"]))
++        return wf
++
++    first = TaskRunner(registry=registry, cache=cache).run(build(1))
++    assert first.results["step2"].output == 10
++
++    second = TaskRunner(registry=registry, cache=cache).run(build(2))
++    assert second.results["step2"].output == 20
++    assert second.results["step2"].status == TaskStatus.SUCCESS
++
++    calls_before = len(calls)
++    third = TaskRunner(registry=registry, cache=cache).run(build(2))
++    assert third.results["step2"].output == 20
++    assert third.results["step2"].status == TaskStatus.CACHED
++    assert len(calls) == calls_before

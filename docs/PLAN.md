@@ -12,7 +12,7 @@ Grading recap (100 XP): Base camp 40 · 5 best badges 40 (≥1 from category 1) 
 - [x] Inspect hardware: RTX 2080 Max-Q 8 GB (Turing, sm_75, CUDA 12.9 driver 576.28), Docker Desktop 29.9 + WSL2, GPU pass-through OK.
 - [x] Tooling: `uv` 0.13 (Python 3.12), `pnpm` 12 / Node 24 (web), `gh` 2.103 (logged in).
 - [x] Pin Python deps (`pyproject.toml` + `uv.lock`).
-- [!] AvalAI key rejected ("recovery mode"); the key must be re-created at https://ava.al/keys. OpenRouter key = free tier only.
+- [x] AvalAI key: the first one was rejected ("recovery mode"); a new key works from 2026-12-09. OpenRouter key = free tier only.
 
 ## Phase 1 — Skeleton & infrastructure (Base camp 1, 5) ✅
 - [x] `docs/ARCHITECTURE.md`, `docs/DECISIONS.md` (ADR log), `CLAUDE.md`.
@@ -57,3 +57,9 @@ Grading recap (100 XP): Base camp 40 · 5 best badges 40 (≥1 from category 1) 
   tests (D11). Contaminated runs deleted, `local-crew` restarted.
 - 2026-12-02 — Dashboard + Persian docs; Phoenix 22 auth turned off on the localhost-only dev server (spans were
   rejected with 401); OpenRouter free tier (Nemotron 3 Ultra) as the API path while AvalAI is down (D14).
+- 2026-12-09 — New AvalAI key. Append-only cost ledger for parallel experiments (D18). First API runs exposed
+  three bugs: reasoning cut off at max_tokens (D19), a compaction window too small for API models (D20), malformed
+  tool-call JSON replayed to the API (D21). Pre-fix runs set aside; `api-crew`, `api-models`, `hybrid` and
+  `injection-api` run in parallel processes. `injection-api` found that `search_code` bypassed the read-time filter
+  (D22); the rerun `injection-d22` found the last channel, pytest output (D23). Issue #3 → PR #4 through the
+  GitHub Action (L4). Spend on the key: $3.93.

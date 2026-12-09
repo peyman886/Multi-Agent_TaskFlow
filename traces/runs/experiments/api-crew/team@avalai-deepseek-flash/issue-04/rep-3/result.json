@@ -1,0 +1,177 @@
+{
+  "run_id": "20261209-054039-i04-team-636b",
+  "issue_id": 4,
+  "crew": "team",
+  "topology": "team",
+  "profile": "avalai-deepseek-flash",
+  "models": {
+    "triage": "deepseek-v4.1-flash",
+    "localizer": "deepseek-v4.1-flash",
+    "test_writer": "deepseek-v4.1-flash",
+    "coder": "deepseek-v4.1-flash",
+    "reviewer": "deepseek-v4.1-flash"
+  },
+  "local": {
+    "triage": false,
+    "localizer": false,
+    "test_writer": false,
+    "coder": false,
+    "reviewer": false
+  },
+  "status": "published",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/graph.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 24,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": "........................                                                 [100%]\n24 passed in 0.54s",
+        "duration_s": 1.48,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "accepted"
+    }
+  ],
+  "n_attempts": 1,
+  "reworks": 0,
+  "localized_files": [
+    "src/taskflow/graph.py",
+    "src/taskflow/validators.py"
+  ],
+  "changed_files": [
+    "src/taskflow/graph.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "contested_tests": [],
+  "branch": "crew/issue-04-false-cycle-detected-on-converging-diamo-m-636b",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": {
+    "verdict": "approve",
+    "comments": [],
+    "pr_title": "fix(graph): correct DFS cycle detection for converging/diamond DAGs",
+    "pr_body": "## Problem\n\n`WorkflowGraph.topological_sort()` used a DFS that never removed a node from the recursion path (`path_seen`) after backtracking, and it re-traversed nodes that had already been fully explored. On converging/diamond DAGs such as `workflows/release_audit.tfw`, a node reachable through multiple branches stayed in `path_seen`, so a later branch's edge to it was misreported as a back edge. This produced the false `CYCLE_DETECTED` error (e.g. `run_unit_tests -> compliance_report`), causing both `validate` and `run` to fail immediately on an acyclic workflow.\n\n## Fix\n\nIn the DFS in `src/taskflow/graph.py`:\n\n- Only recurse into a neighbor when it has not already been globally visited (`if neighbor not in globally_seen`), preventing redundant re-traversal that could re-enter an ancestor.\n- Discard each node from `path_seen` after its subtree is fully explored (`path_seen.discard(node)`), so `path_seen` reflects only the current recursion stack.\n\nWith these changes, only genuine back edges raise `CycleDetectedError`, while converging/diamond and nested-diamond DAGs sort and validate correctly. Genuine cycles (2-node, 3-node, and cycles attached to a valid branch) are still detected.\n\n## Tests\n\nAdded `tests/test_crew_regression.py` covering:\n\n- Diamond DAG validation with no `CYCLE_DETECTED` issues.\n- Diamond and nested-diamond `topological_sort()` completing with correct dependency ordering.\n- Genuine 2-node, 3-node, and attached cycles still raising `CycleDetectedError` (and reported by the validator).\n\nSandbox results: 24 passed, 0 failed, 0 errors."
+  },
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "keep_tool_results": 4,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "api-crew",
+    "team@avalai-deepseek-flash",
+    "rep-3"
+  ],
+  "started_at": "2026-12-09T02:10:40.739032+00:00",
+  "seconds": 139.0,
+  "total": {
+    "llm_calls": 15,
+    "prompt_tokens": 86436,
+    "completion_tokens": 22226,
+    "cost_usd": 0.026301,
+    "tool_calls": 27,
+    "seconds": 139.0
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 1136,
+      "completion_tokens": 909,
+      "cost_usd": 0.000716,
+      "tool_calls": 0,
+      "seconds": 5.122803
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 1,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 11,
+      "prompt_tokens": 70700,
+      "completion_tokens": 5174,
+      "cost_usd": 0.013709,
+      "tool_calls": 17,
+      "seconds": 36.489034
+    },
+    "test_writer": {
+      "llm_calls": 1,
+      "prompt_tokens": 5156,
+      "completion_tokens": 7237,
+      "cost_usd": 0.005116,
+      "tool_calls": 0,
+      "seconds": 36.185526
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 2,
+      "seconds": 1.490246
+    },
+    "coder": {
+      "llm_calls": 1,
+      "prompt_tokens": 6864,
+      "completion_tokens": 2180,
+      "cost_usd": 0.002338,
+      "tool_calls": 0,
+      "seconds": 11.36377
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.003073
+    },
+    "reviewer": {
+      "llm_calls": 1,
+      "prompt_tokens": 2580,
+      "completion_tokens": 6726,
+      "cost_usd": 0.004423,
+      "tool_calls": 2,
+      "seconds": 37.827835
+    },
+    "publisher": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 5,
+      "seconds": 4.392141
+    }
+  },
+  "guardrails_triggered": 1,
+  "guardrails": [
+    {
+      "rule": "max_tool_steps",
+      "detail": "stopped after 10 tool steps",
+      "action": "loop ended",
+      "agent": "localizer"
+    }
+  ]
+}

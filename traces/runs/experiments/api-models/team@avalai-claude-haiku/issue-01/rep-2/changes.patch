@@ -1,0 +1,128 @@
+diff --git a/src/taskflow/runner.py b/src/taskflow/runner.py
+index e256b8a..c377646 100644
+--- a/src/taskflow/runner.py
++++ b/src/taskflow/runner.py
+@@ -59,7 +59,7 @@ class TaskRunner:
+         start = time.perf_counter()
+         last_error: Optional[str] = None
+         retries = task.max_retries if task.max_retries > 0 else self.config.default_retries
+-        max_attempts = max(1, retries)
++        max_attempts = 1 + retries
+ 
+         for attempt in range(1, max_attempts + 1):
+             try:
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..8e0b724
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,109 @@
++"""Regression tests: max_retries=N must mean 1 initial attempt plus up to N retries."""
++
++from taskflow.hooks import HookEvent, HookManager
++from taskflow.models import TaskSpec, TaskStatus, Workflow, WorkflowConfig
++from taskflow.runner import TaskRunner
++
++
++class RecordingHooks(HookManager):
++    """HookManager that records every emitted (event, payload) pair."""
++
++    def __init__(self) -> None:
++        super().__init__()
++        self.emitted = []
++
++    def emit(self, event, payload):
++        self.emitted.append((event, dict(payload)))
++        return super().emit(event, payload)
++
++    def events(self, event):
++        return [payload for ev, payload in self.emitted if ev == event]
++
++
++def _single_task_workflow(spec: TaskSpec) -> Workflow:
++    wf = Workflow(name="retry_regression")
++    wf.add_task(spec)
++    return wf
++
++
++def _flaky_handler(fail_calls: int, calls: list):
++    """Fails on the first `fail_calls` invocations, then succeeds."""
++
++    def handler(params, up):
++        calls.append(len(calls) + 1)
++        if len(calls) <= fail_calls:
++            raise RuntimeError(f"transient failure on call {len(calls)}")
++        return "ok"
++
++    return handler
++
++
++def _always_failing_handler(calls: list):
++    def handler(params, up):
++        calls.append(len(calls) + 1)
++        raise RuntimeError("permanent failure")
++
++    return handler
++
++
++def test_flaky_task_succeeds_on_third_attempt_with_max_retries_2():
++    calls: list = []
++    registry = {"flaky": _flaky_handler(fail_calls=2, calls=calls)}
++    wf = _single_task_workflow(TaskSpec(name="flaky", command="flaky", max_retries=2))
++
++    report = TaskRunner(registry=registry).run(wf)
++
++    assert report.results["flaky"].status == TaskStatus.SUCCESS
++    assert report.results["flaky"].attempts == 3
++    assert len(calls) == 3
++
++
++def test_max_retries_zero_gives_exactly_one_attempt():
++    calls: list = []
++    registry = {"once": _always_failing_handler(calls)}
++    wf = _single_task_workflow(TaskSpec(name="once", command="once", max_retries=0))
++
++    report = TaskRunner(registry=registry).run(wf)
++
++    assert len(calls) == 1
++    assert report.results["once"].attempts == 1
++    assert report.results["once"].status == TaskStatus.FAILED
++
++
++def test_max_retries_one_gives_two_attempts():
++    calls: list = []
++    registry = {"two": _always_failing_handler(calls)}
++    wf = _single_task_workflow(TaskSpec(name="two", command="two", max_retries=1))
++
++    report = TaskRunner(registry=registry).run(wf)
++
++    assert len(calls) == 2
++    assert report.results["two"].attempts == 2
++    assert report.results["two"].status == TaskStatus.FAILED
++
++
++def test_max_retries_two_gives_three_attempts_and_emits_on_retry_before_each_retry():
++    calls: list = []
++    registry = {"three": _always_failing_handler(calls)}
++    wf = _single_task_workflow(TaskSpec(name="three", command="three", max_retries=2))
++    hooks = RecordingHooks()
++
++    report = TaskRunner(registry=registry, hooks=hooks).run(wf)
++
++    assert len(calls) == 3
++    assert report.results["three"].attempts == 3
++    retry_events = hooks.events(HookEvent.ON_RETRY)
++    assert len(retry_events) == 2
++    assert [e["attempt"] for e in retry_events] == [1, 2]
++
++
++def test_default_retries_applies_with_plus_one_semantics_when_max_retries_zero():
++    calls: list = []
++    registry = {"dflt": _always_failing_handler(calls)}
++    wf = _single_task_workflow(TaskSpec(name="dflt", command="dflt", max_retries=0))
++    cfg = WorkflowConfig(default_retries=2)
++
++    report = TaskRunner(registry=registry, config=cfg).run(wf)
++
++    assert len(calls) == 3
++    assert report.results["dflt"].attempts == 3

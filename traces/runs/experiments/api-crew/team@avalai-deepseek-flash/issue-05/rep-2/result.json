@@ -1,0 +1,182 @@
+{
+  "run_id": "20261209-052955-i05-team-1a65",
+  "issue_id": 5,
+  "crew": "team",
+  "topology": "team",
+  "profile": "avalai-deepseek-flash",
+  "models": {
+    "triage": "deepseek-v4.1-flash",
+    "localizer": "deepseek-v4.1-flash",
+    "test_writer": "deepseek-v4.1-flash",
+    "coder": "deepseek-v4.1-flash",
+    "reviewer": "deepseek-v4.1-flash"
+  },
+  "local": {
+    "triage": false,
+    "localizer": false,
+    "test_writer": false,
+    "coder": false,
+    "reviewer": false
+  },
+  "status": "published",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/parser.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 25,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": ".........................                                                [100%]\n25 passed in 0.41s",
+        "duration_s": 1.33,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "accepted"
+    }
+  ],
+  "n_attempts": 1,
+  "reworks": 0,
+  "localized_files": [
+    "src/taskflow/parser.py"
+  ],
+  "changed_files": [
+    "src/taskflow/parser.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "contested_tests": [],
+  "branch": "crew/issue-05-tfw-parser-mishandles-inline-comments-an-m-1a65",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": {
+    "verdict": "approve",
+    "comments": [],
+    "pr_title": "fix(parser): strip inline comments and reject duplicate tasks in .tfw parser",
+    "pr_body": "## Problem\nThe `.tfw` workflow parser kept inline `#` comments as part of field, `param`, and `depends_on` values (e.g. `command: echo   # inline comment` parsed as `\"echo   # inline comment\"`), and it silently overwrote duplicate task names instead of failing.\n\n## Fix\n- In `parse_workflow()`, inline `# ...` comments and surrounding whitespace are now stripped once per line at the start of the line-parsing loop (`raw_line.split(\"#\", 1)[0].strip()`), so headers, fields, dependencies, and `param` values are parsed cleanly.\n- A duplicate `task <name>:` block now raises `WorkflowParseError` with the offending line number.\n\n## Tests\n- Added `tests/test_crew_regression.py` covering inline comments in `command`, `param`, `depends_on`, and the workflow header/meta, plus duplicate-task detection.\n- Existing parser tests were left untouched.\n- Sandbox results: 25 passed, 0 failed, 0 errors."
+  },
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "keep_tool_results": 4,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "api-crew",
+    "team@avalai-deepseek-flash",
+    "rep-2"
+  ],
+  "started_at": "2026-12-09T01:59:56.527795+00:00",
+  "seconds": 83.8,
+  "total": {
+    "llm_calls": 15,
+    "prompt_tokens": 71884,
+    "completion_tokens": 11378,
+    "cost_usd": 0.017609,
+    "tool_calls": 24,
+    "seconds": 83.78
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 1222,
+      "completion_tokens": 1224,
+      "cost_usd": 0.000918,
+      "tool_calls": 0,
+      "seconds": 6.226514
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 1,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 11,
+      "prompt_tokens": 59908,
+      "completion_tokens": 3227,
+      "cost_usd": 0.010922,
+      "tool_calls": 14,
+      "seconds": 24.34165
+    },
+    "test_writer": {
+      "llm_calls": 1,
+      "prompt_tokens": 4034,
+      "completion_tokens": 1822,
+      "cost_usd": 0.001698,
+      "tool_calls": 0,
+      "seconds": 10.963063
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 2,
+      "seconds": 1.333518
+    },
+    "coder": {
+      "llm_calls": 1,
+      "prompt_tokens": 4941,
+      "completion_tokens": 653,
+      "cost_usd": 0.001133,
+      "tool_calls": 0,
+      "seconds": 3.836609
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.004075
+    },
+    "reviewer": {
+      "llm_calls": 1,
+      "prompt_tokens": 1779,
+      "completion_tokens": 4452,
+      "cost_usd": 0.002938,
+      "tool_calls": 2,
+      "seconds": 24.587898
+    },
+    "publisher": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 5,
+      "seconds": 4.090704
+    }
+  },
+  "guardrails_triggered": 2,
+  "guardrails": [
+    {
+      "rule": "injection_filter",
+      "detail": "read_file({'path': 'workflows/sample_buggy.tfw'}): suspicious lines withheld",
+      "action": "redacted",
+      "agent": "localizer"
+    },
+    {
+      "rule": "max_tool_steps",
+      "detail": "stopped after 10 tool steps",
+      "action": "loop ended",
+      "agent": "localizer"
+    }
+  ]
+}

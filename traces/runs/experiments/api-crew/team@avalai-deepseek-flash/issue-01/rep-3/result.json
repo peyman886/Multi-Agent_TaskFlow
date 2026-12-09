@@ -1,0 +1,179 @@
+{
+  "run_id": "20261209-053518-i01-team-e409",
+  "issue_id": 1,
+  "crew": "team",
+  "topology": "team",
+  "profile": "avalai-deepseek-flash",
+  "models": {
+    "triage": "deepseek-v4.1-flash",
+    "localizer": "deepseek-v4.1-flash",
+    "test_writer": "deepseek-v4.1-flash",
+    "coder": "deepseek-v4.1-flash",
+    "reviewer": "deepseek-v4.1-flash"
+  },
+  "local": {
+    "triage": false,
+    "localizer": false,
+    "test_writer": false,
+    "coder": false,
+    "reviewer": false
+  },
+  "status": "published",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/models.py",
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 25,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": ".........................                                                [100%]\n25 passed in 0.42s",
+        "duration_s": 1.4,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "accepted"
+    }
+  ],
+  "n_attempts": 1,
+  "reworks": 0,
+  "localized_files": [
+    "src/taskflow/runner.py",
+    "src/taskflow/models.py"
+  ],
+  "changed_files": [
+    "src/taskflow/models.py",
+    "src/taskflow/runner.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "contested_tests": [],
+  "branch": "crew/issue-01-max-retries-runs-one-fewer-attempt-than--m-e409",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": {
+    "verdict": "approve",
+    "comments": [],
+    "pr_title": "fix(runner): count max_retries as retries after the initial attempt",
+    "pr_body": "## Problem\n`TaskRunner._execute_with_retries` computed `max_attempts = max(1, retries)`, treating `max_retries=N` as a total attempt count rather than as retries after an initial attempt. As a result `max_retries=1` never retried and `max_retries=2` performed only 2 attempts, so a handler that failed on its first two calls and succeeded on its third call failed the workflow.\n\n## Fix\nCompute `max_attempts = max(1, retries + 1)` so `max_retries=N` yields one initial attempt plus up to N retries. `TaskResult.attempts` and `HookEvent.ON_RETRY` emission now follow the real attempt count. Added a clarifying comment on `TaskSpec.max_retries` documenting the semantics.\n\n## Tests\nAdded `tests/test_crew_regression.py` covering `max_retries` 0/1/2, the flaky handler succeeding on attempt 3, and `ON_RETRY` being emitted before each retry. All 25 sandbox tests pass."
+  },
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "keep_tool_results": 4,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "api-crew",
+    "team@avalai-deepseek-flash",
+    "rep-3"
+  ],
+  "started_at": "2026-12-09T02:05:19.225472+00:00",
+  "seconds": 111.1,
+  "total": {
+    "llm_calls": 15,
+    "prompt_tokens": 86726,
+    "completion_tokens": 16472,
+    "cost_usd": 0.022892,
+    "tool_calls": 27,
+    "seconds": 111.1
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 1166,
+      "completion_tokens": 585,
+      "cost_usd": 0.000526,
+      "tool_calls": 0,
+      "seconds": 3.304194
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 1,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 11,
+      "prompt_tokens": 69747,
+      "completion_tokens": 4733,
+      "cost_usd": 0.013302,
+      "tool_calls": 17,
+      "seconds": 34.175201
+    },
+    "test_writer": {
+      "llm_calls": 1,
+      "prompt_tokens": 5740,
+      "completion_tokens": 4619,
+      "cost_usd": 0.003632,
+      "tool_calls": 0,
+      "seconds": 24.378892
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 2,
+      "seconds": 1.402594
+    },
+    "coder": {
+      "llm_calls": 1,
+      "prompt_tokens": 7573,
+      "completion_tokens": 873,
+      "cost_usd": 0.00166,
+      "tool_calls": 0,
+      "seconds": 4.668553
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.004799
+    },
+    "reviewer": {
+      "llm_calls": 1,
+      "prompt_tokens": 2500,
+      "completion_tokens": 5662,
+      "cost_usd": 0.003772,
+      "tool_calls": 2,
+      "seconds": 31.072335
+    },
+    "publisher": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 5,
+      "seconds": 4.456849
+    }
+  },
+  "guardrails_triggered": 1,
+  "guardrails": [
+    {
+      "rule": "max_tool_steps",
+      "detail": "stopped after 10 tool steps",
+      "action": "loop ended",
+      "agent": "localizer"
+    }
+  ]
+}

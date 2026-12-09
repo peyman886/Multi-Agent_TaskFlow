@@ -1,0 +1,193 @@
+{
+  "run_id": "20261209-052630-i02-team-2494",
+  "issue_id": 2,
+  "crew": "team",
+  "topology": "team",
+  "profile": "avalai-qwen35-27b",
+  "models": {
+    "triage": "qwen3.5-27b",
+    "localizer": "qwen3.5-27b",
+    "test_writer": "qwen3.5-27b",
+    "coder": "qwen3.5-27b",
+    "reviewer": "qwen3.5-27b"
+  },
+  "local": {
+    "triage": false,
+    "localizer": false,
+    "test_writer": false,
+    "coder": false,
+    "reviewer": false
+  },
+  "status": "published",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/cache.py",
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 23,
+        "failed": 1,
+        "errors": 0,
+        "exit_code": 1,
+        "failing_tests": [
+          "tests/test_crew_regression.py::test_runner_uses_upstream_outputs_in_cache_key"
+        ],
+        "summary": "........F...............                                                 [100%]\n=================================== FAILURES ===================================\n________________ test_runner_uses_upstream_outputs_in_cache_key ________________\ntests/test_crew_regression.py:55: in test_runner_uses_upstream_outputs_in_cache_key\n    assert report1.results[\"dst\"].status.value == \"SUCCESS\"\nE   AssertionError: assert 'success' == 'SUCCESS'\nE     \nE     - SUCCESS\nE     + success\n=========================== short test summary info ============================\nFAILED tests/test_crew_regression.py::test_runner_uses_upstream_outputs_in_cache_key\n1 failed, 23 passed in 0.66s",
+        "duration_s": 1.63,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "tests_failed"
+    },
+    {
+      "number": 2,
+      "changed_files": [
+        "tests/test_crew_regression.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 24,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": "........................                                                 [100%]\n24 passed in 0.53s",
+        "duration_s": 1.41,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "accepted"
+    }
+  ],
+  "n_attempts": 2,
+  "reworks": 1,
+  "localized_files": [
+    "src/taskflow/cache.py",
+    "src/taskflow/runner.py"
+  ],
+  "changed_files": [
+    "src/taskflow/cache.py",
+    "src/taskflow/runner.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "contested_tests": [],
+  "branch": "crew/issue-02-cache-returns-stale-outputs-when-task-pa-m-2494",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": {
+    "verdict": "approve",
+    "comments": [],
+    "pr_title": "fix(cache): include params and upstream_outputs in cache key computation",
+    "pr_body": "**Problem**  \n`ResultCache.compute_key` ignored task parameters and upstream outputs, causing `TaskRunner` to return stale cached results when either changed. Additionally, parameter dictionary order affected the cache key, violating deterministic caching expectations.\n\n**Fix**  \n- Updated `ResultCache.compute_key` to serialize `task.params` and `upstream_outputs` using `json.dumps(..., sort_keys=True, default=str)` and include them in the hashed payload alongside `task.name` and `task.command`.  \n- Modified `TaskRunner._run_single_task` to pass `upstream_outputs` to `compute_key`, ensuring downstream tasks invalidate their cache when upstream results change.\n\n**Tests**  \n- Added `tests/test_crew_regression.py` with four regression tests:  \n  - Verifies cache keys are identical for same params regardless of dict order.  \n  - Verifies cache keys differ when param values change.  \n  - Verifies cache keys differ when upstream outputs change or are absent.  \n  - End-to-end test confirming `TaskRunner` recomputes dependent tasks when upstream outputs change, preventing stale cache hits.  \n- All sandbox tests passed (24/24)."
+  },
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "keep_tool_results": 4,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "api-models",
+    "team@avalai-qwen35-27b",
+    "rep-3"
+  ],
+  "started_at": "2026-12-09T01:56:30.979491+00:00",
+  "seconds": 109.4,
+  "total": {
+    "llm_calls": 17,
+    "prompt_tokens": 76406,
+    "completion_tokens": 4835,
+    "cost_usd": 0.034526,
+    "tool_calls": 22,
+    "seconds": 109.41
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 2,
+      "prompt_tokens": 3308,
+      "completion_tokens": 1368,
+      "cost_usd": 0.004276,
+      "tool_calls": 0,
+      "seconds": 15.969538
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 3,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 11,
+      "prompt_tokens": 52924,
+      "completion_tokens": 1446,
+      "cost_usd": 0.019348,
+      "tool_calls": 9,
+      "seconds": 40.920135
+    },
+    "test_writer": {
+      "llm_calls": 1,
+      "prompt_tokens": 4664,
+      "completion_tokens": 908,
+      "cost_usd": 0.003578,
+      "tool_calls": 0,
+      "seconds": 13.175114
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 3,
+      "seconds": 3.06844
+    },
+    "coder": {
+      "llm_calls": 2,
+      "prompt_tokens": 12839,
+      "completion_tokens": 815,
+      "cost_usd": 0.005808,
+      "tool_calls": 0,
+      "seconds": 14.796489
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.007631
+    },
+    "reviewer": {
+      "llm_calls": 1,
+      "prompt_tokens": 2671,
+      "completion_tokens": 298,
+      "cost_usd": 0.001517,
+      "tool_calls": 2,
+      "seconds": 7.719924
+    },
+    "publisher": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 5,
+      "seconds": 4.848738
+    }
+  },
+  "guardrails_triggered": 0,
+  "guardrails": []
+}

@@ -1,0 +1,138 @@
+diff --git a/src/taskflow/graph.py b/src/taskflow/graph.py
+index 3c7c9d3..06df4ed 100644
+--- a/src/taskflow/graph.py
++++ b/src/taskflow/graph.py
+@@ -75,25 +75,28 @@ class WorkflowGraph:
+     def detect_cycles(self) -> None:
+         """Validate that the workflow graph is acyclic; raise CycleDetectedError if not."""
+         globally_seen: Set[str] = set()
++        active: Set[str] = set()
+ 
+-        def dfs(node: str, path_seen: Set[str]) -> None:
++        def dfs(node: str) -> None:
+             globally_seen.add(node)
+-            path_seen.add(node)
++            active.add(node)
+             for neighbor in self.dependents[node]:
+-                if neighbor in path_seen:
++                if neighbor in active:
+                     raise CycleDetectedError(
+                         f"Cycle detected involving task '{node}' -> '{neighbor}'."
+                     )
+-                dfs(neighbor, path_seen)
++                if neighbor not in globally_seen:
++                    dfs(neighbor)
++            active.remove(node)
+ 
+         roots = self.get_roots()
+         for root in roots:
+             if root not in globally_seen:
+-                dfs(root, set())
++                dfs(root)
+ 
+         for task_name in sorted(self.workflow.tasks):
+             if task_name not in globally_seen:
+-                dfs(task_name, set())
++                dfs(task_name)
+ 
+     def topological_sort(self) -> List[str]:
+         """Return a valid deterministic execution order for all tasks."""
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..f1256ee
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,93 @@
++import pytest
++
++from taskflow.graph import WorkflowGraph
++from taskflow.models import CycleDetectedError, TaskSpec, Workflow
++from taskflow.runner import TaskRunner
++
++
++def test_topological_sort_accepts_nested_diamonds():
++    wf = Workflow(name="nested_diamond")
++    wf.add_task(TaskSpec(name="start", command="noop"))
++    wf.add_task(TaskSpec(name="left", command="noop", depends_on=["start"]))
++    wf.add_task(TaskSpec(name="right", command="noop", depends_on=["start"]))
++    wf.add_task(TaskSpec(name="left_a", command="noop", depends_on=["left"]))
++    wf.add_task(TaskSpec(name="left_b", command="noop", depends_on=["left"]))
++    wf.add_task(TaskSpec(name="right_a", command="noop", depends_on=["right"]))
++    wf.add_task(TaskSpec(name="right_b", command="noop", depends_on=["right"]))
++    wf.add_task(
++        TaskSpec(
++            name="merge",
++            command="noop",
++            depends_on=["left_a", "left_b", "right_a", "right_b"],
++        )
++    )
++
++    order = WorkflowGraph(wf).topological_sort()
++    positions = {name: index for index, name in enumerate(order)}
++
++    assert order[0] == "start"
++    assert positions["start"] < positions["left"]
++    assert positions["start"] < positions["right"]
++    assert positions["left"] < positions["left_a"]
++    assert positions["left"] < positions["left_b"]
++    assert positions["right"] < positions["right_a"]
++    assert positions["right"] < positions["right_b"]
++    for upstream in ("left_a", "left_b", "right_a", "right_b"):
++        assert positions[upstream] < positions["merge"]
++
++
++def test_runner_executes_converging_dag_after_all_dependencies_complete():
++    wf = Workflow(name="converging")
++    wf.add_task(TaskSpec(name="source", command="source"))
++    wf.add_task(TaskSpec(name="left", command="left", depends_on=["source"]))
++    wf.add_task(TaskSpec(name="right", command="right", depends_on=["source"]))
++    wf.add_task(
++        TaskSpec(
++            name="merge",
++            command="merge",
++            depends_on=["left", "right"],
++        )
++    )
++
++    registry = {
++        "source": lambda params, up: 1,
++        "left": lambda params, up: up["source"] + 1,
++        "right": lambda params, up: up["source"] + 2,
++        "merge": lambda params, up: up["left"] + up["right"],
++    }
++
++    report = TaskRunner(registry=registry).run(wf)
++
++    assert report.succeeded is True
++    assert report.results["merge"].output == 5
++
++
++@pytest.mark.parametrize(
++    "tasks",
++    [
++        [
++            ("a", ["b"]),
++            ("b", ["a"]),
++        ],
++        [
++            ("a", ["c"]),
++            ("b", ["a"]),
++            ("c", ["b"]),
++        ],
++        [
++            ("root", []),
++            ("valid", ["root"]),
++            ("a", ["valid", "b"]),
++            ("b", ["a"]),
++        ],
++    ],
++)
++def test_topological_sort_rejects_genuine_cycles(tasks):
++    wf = Workflow(name="cyclic")
++    for name, dependencies in tasks:
++        wf.add_task(
++            TaskSpec(name=name, command="noop", depends_on=dependencies)
++        )
++
++    with pytest.raises(CycleDetectedError):
++        WorkflowGraph(wf).topological_sort()

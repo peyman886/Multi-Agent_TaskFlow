@@ -1,0 +1,57 @@
+diff --git a/src/taskflow/graph.py b/src/taskflow/graph.py
+index 3c7c9d3..e922747 100644
+--- a/src/taskflow/graph.py
++++ b/src/taskflow/graph.py
+@@ -73,27 +73,38 @@ class WorkflowGraph:
+         return seen
+ 
+     def detect_cycles(self) -> None:
+-        """Validate that the workflow graph is acyclic; raise CycleDetectedError if not."""
+-        globally_seen: Set[str] = set()
+-
+-        def dfs(node: str, path_seen: Set[str]) -> None:
+-            globally_seen.add(node)
+-            path_seen.add(node)
++        """Validate that the workflow graph is acyclic; raise CycleDetectedError if not.
++
++        Uses a depth-first search that tracks the *current* recursion stack
++        (``in_progress``) separately from fully explored nodes (``visited``).
++        A node is only part of a cycle when it is re-entered while still on the
++        active path; nodes reached again through a different branch (diamond /
++        converging DAGs) are simply skipped because they were already fully
++        explored.  The active-path marker is removed on backtrack, so shared
++        downstream nodes never produce false positives.
++        """
++        visited: Set[str] = set()
++        in_progress: Set[str] = set()
++
++        def dfs(node: str) -> None:
++            visited.add(node)
++            in_progress.add(node)
+             for neighbor in self.dependents[node]:
+-                if neighbor in path_seen:
++                if neighbor in in_progress:
+                     raise CycleDetectedError(
+                         f"Cycle detected involving task '{node}' -> '{neighbor}'."
+                     )
+-                dfs(neighbor, path_seen)
++                if neighbor not in visited:
++                    dfs(neighbor)
++            in_progress.discard(node)
+ 
+-        roots = self.get_roots()
+-        for root in roots:
+-            if root not in globally_seen:
+-                dfs(root, set())
++        for root in self.get_roots():
++            if root not in visited:
++                dfs(root)
+ 
+         for task_name in sorted(self.workflow.tasks):
+-            if task_name not in globally_seen:
+-                dfs(task_name, set())
++            if task_name not in visited:
++                dfs(task_name)
+ 
+     def topological_sort(self) -> List[str]:
+         """Return a valid deterministic execution order for all tasks."""

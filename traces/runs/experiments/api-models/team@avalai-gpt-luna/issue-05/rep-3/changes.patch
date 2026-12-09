@@ -1,0 +1,66 @@
+diff --git a/src/taskflow/parser.py b/src/taskflow/parser.py
+index 94e088d..759948d 100644
+--- a/src/taskflow/parser.py
++++ b/src/taskflow/parser.py
+@@ -56,13 +56,17 @@ def parse_workflow(text: str) -> Workflow:
+             timeout_s=current_fields.get("timeout_s"),
+             description=str(current_fields.get("description", "")),
+         )
++        if current_task_name in tasks:
++            raise WorkflowParseError(
++                f"Duplicate task name: '{current_task_name}'."
++            )
+         tasks[current_task_name] = spec
+         current_task_name = None
+         current_fields = {}
+ 
+     for line_no, raw_line in enumerate(text.splitlines(), start=1):
+-        stripped = raw_line.strip()
+-        if not stripped or stripped.startswith("#"):
++        stripped = raw_line.split("#", 1)[0].strip()
++        if not stripped:
+             continue
+ 
+         if stripped.startswith("workflow:"):
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..bfbcafa
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,36 @@
++import pytest
++
++from taskflow.models import WorkflowParseError
++from taskflow.parser import parse_workflow
++
++
++def test_inline_comments_are_removed_from_task_fields():
++    workflow = parse_workflow(
++        """
++        workflow: inline_comments
++        task sync:
++          command: echo   # inline comment
++          param message=sync_payload  # trailing comment
++          depends_on: fetch  # wait for fetch
++        task fetch:
++          command: fetch_data
++        """
++    )
++
++    task = workflow.tasks["sync"]
++    assert task.command == "echo"
++    assert task.params["message"] == "sync_payload"
++    assert task.depends_on == ["fetch"]
++
++
++def test_duplicate_task_names_raise_workflow_parse_error():
++    with pytest.raises(WorkflowParseError):
++        parse_workflow(
++            """
++            workflow: duplicates
++            task sync:
++              command: first
++            task sync:
++              command: second
++            """
++        )

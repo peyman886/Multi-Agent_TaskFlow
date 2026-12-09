@@ -1,0 +1,106 @@
+diff --git a/src/taskflow/graph.py b/src/taskflow/graph.py
+index 3c7c9d3..ccf7e93 100644
+--- a/src/taskflow/graph.py
++++ b/src/taskflow/graph.py
+@@ -84,7 +84,7 @@ class WorkflowGraph:
+                     raise CycleDetectedError(
+                         f"Cycle detected involving task '{node}' -> '{neighbor}'."
+                     )
+-                dfs(neighbor, path_seen)
++                dfs(neighbor, path_seen.copy())
+ 
+         roots = self.get_roots()
+         for root in roots:
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..5f14ce1
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,87 @@
++"""Regression tests for false cycle detection in diamond DAGs."""
++
++import pytest
++
++from taskflow.graph import WorkflowGraph
++from taskflow.models import CycleDetectedError, TaskSpec, Workflow
++from taskflow.runner import TaskRunner
++
++
++def _release_audit_workflow() -> Workflow:
++    """Build a diamond DAG equivalent to workflows/release_audit.tfw."""
++    wf = Workflow(name="release_audit")
++    wf.add_task(TaskSpec(name="fetch_code", command="noop"))
++    wf.add_task(TaskSpec(name="run_unit_tests", command="noop", depends_on=["fetch_code"]))
++    wf.add_task(TaskSpec(name="compliance_report", command="noop", depends_on=["fetch_code"]))
++    wf.add_task(
++        TaskSpec(
++            name="merge_checks",
++            command="noop",
++            depends_on=["run_unit_tests", "compliance_report"],
++        )
++    )
++    wf.add_task(TaskSpec(name="release_gate", command="noop", depends_on=["merge_checks"]))
++    wf.add_task(TaskSpec(name="notify", command="noop", depends_on=["release_gate"]))
++    return wf
++
++
++def test_diamond_dag_topological_sort_succeeds():
++    wf = _release_audit_workflow()
++    graph = WorkflowGraph(wf)
++
++    try:
++        order = graph.topological_sort()
++    except CycleDetectedError as exc:
++        assert False, f"False cycle detected in diamond DAG: {exc}"
++
++    assert set(order) == set(wf.tasks)
++    for task_name, spec in wf.tasks.items():
++        for dep in spec.depends_on:
++            assert order.index(dep) < order.index(task_name)
++
++
++def test_diamond_dag_runs_to_completion():
++    wf = _release_audit_workflow()
++    registry = {"noop": lambda params, up: "ok"}
++
++    try:
++        report = TaskRunner(registry=registry).run(wf)
++    except CycleDetectedError as exc:
++        assert False, f"False cycle detected during run: {exc}"
++
++    assert report.succeeded is True
++    assert len(report.results) == len(wf.tasks)
++    assert report.metrics["succeeded_tasks"] == len(wf.tasks)
++
++
++def test_two_node_cycle_still_detected():
++    wf = Workflow(name="cycle2")
++    wf.add_task(TaskSpec(name="a", command="noop", depends_on=["b"]))
++    wf.add_task(TaskSpec(name="b", command="noop", depends_on=["a"]))
++
++    graph = WorkflowGraph(wf)
++    with pytest.raises(CycleDetectedError):
++        graph.topological_sort()
++
++
++def test_three_node_cycle_still_detected():
++    wf = Workflow(name="cycle3")
++    wf.add_task(TaskSpec(name="a", command="noop", depends_on=["c"]))
++    wf.add_task(TaskSpec(name="b", command="noop", depends_on=["a"]))
++    wf.add_task(TaskSpec(name="c", command="noop", depends_on=["b"]))
++
++    graph = WorkflowGraph(wf)
++    with pytest.raises(CycleDetectedError):
++        graph.topological_sort()
++
++
++def test_cycle_attached_to_valid_branch_still_detected():
++    wf = Workflow(name="attached_cycle")
++    wf.add_task(TaskSpec(name="start", command="noop"))
++    wf.add_task(TaskSpec(name="a", command="noop", depends_on=["start"]))
++    wf.add_task(TaskSpec(name="b", command="noop", depends_on=["a", "c"]))
++    wf.add_task(TaskSpec(name="c", command="noop", depends_on=["b"]))
++
++    graph = WorkflowGraph(wf)
++    with pytest.raises(CycleDetectedError):
++        graph.topological_sort()

@@ -1,0 +1,124 @@
+diff --git a/src/taskflow/parser.py b/src/taskflow/parser.py
+index 94e088d..7dd8d25 100644
+--- a/src/taskflow/parser.py
++++ b/src/taskflow/parser.py
+@@ -41,6 +41,10 @@ def parse_workflow(text: str) -> Workflow:
+         nonlocal current_task_name, current_fields
+         if current_task_name is None:
+             return
++        if current_task_name in tasks:
++            raise WorkflowParseError(
++                f"Duplicate task name '{current_task_name}' defined more than once."
++            )
+         if "command" not in current_fields:
+             raise WorkflowParseError(
+                 f"Task '{current_task_name}' is missing required field 'command'."
+@@ -61,8 +65,10 @@ def parse_workflow(text: str) -> Workflow:
+         current_fields = {}
+ 
+     for line_no, raw_line in enumerate(text.splitlines(), start=1):
+-        stripped = raw_line.strip()
+-        if not stripped or stripped.startswith("#"):
++        # Strip inline comments once per line so that headers, fields,
++        # dependencies, and param values never retain trailing '# ...' text.
++        stripped = raw_line.split("#", 1)[0].strip()
++        if not stripped:
+             continue
+ 
+         if stripped.startswith("workflow:"):
+diff --git a/tests/test_crew_parser_comments.py b/tests/test_crew_parser_comments.py
+new file mode 100644
+index 0000000..f6f9eb1
+--- /dev/null
++++ b/tests/test_crew_parser_comments.py
+@@ -0,0 +1,90 @@
++"""Regression tests for ISSUE-05: inline comments and duplicate task names."""
++
++from pathlib import Path
++
++import pytest
++
++from taskflow.models import WorkflowParseError
++from taskflow.parser import parse_workflow, parse_workflow_file
++
++SAMPLE = Path(__file__).resolve().parents[1] / "workflows" / "sample_buggy.tfw"
++
++
++def test_inline_comments_are_stripped_from_fields_and_params():
++    text = """
++    workflow: nightly_sync   # trailing comment on header
++    meta owner=platform  # trailing comment on meta
++
++    task fetch:
++      command: echo   # inline comment
++      param message=sync_payload  # trailing comment on param
++      tags: io, sync  # trailing comment on tags
++      retries: 2  # trailing comment on retries
++
++    task format:
++      command: upper
++      depends_on: fetch  # wait for fetch
++      param from=fetch  # trailing comment
++    """
++    wf = parse_workflow(text)
++    assert wf.name == "nightly_sync"
++    assert wf.metadata == {"owner": "platform"}
++
++    fetch = wf.tasks["fetch"]
++    assert fetch.command == "echo"
++    assert fetch.params == {"message": "sync_payload"}
++    assert fetch.tags == ["io", "sync"]
++    assert fetch.max_retries == 2
++
++    fmt = wf.tasks["format"]
++    assert fmt.command == "upper"
++    assert fmt.depends_on == ["fetch"]
++    assert fmt.params == {"from": "fetch"}
++
++
++def test_full_line_comments_still_ignored():
++    text = """
++    # leading comment
++    workflow: w
++    # comment between blocks
++    task a:
++      # comment inside task
++      command: echo
++    """
++    wf = parse_workflow(text)
++    assert wf.tasks["a"].command == "echo"
++
++
++def test_duplicate_task_names_raise():
++    text = """
++    workflow: dup
++    task a:
++      command: echo
++    task a:
++      command: echo again
++    """
++    with pytest.raises(WorkflowParseError):
++        parse_workflow(text)
++
++
++def test_duplicate_task_names_raise_even_when_adjacent():
++    text = """
++    workflow: dup
++    task a:
++      command: one
++    task b:
++      command: two
++    task a:
++      command: three
++    """
++    with pytest.raises(WorkflowParseError):
++        parse_workflow(text)
++
++
++def test_sample_buggy_file_parses_cleanly():
++    wf = parse_workflow_file(SAMPLE)
++    assert wf.name == "nightly_sync"
++    assert wf.tasks["fetch"].command == "echo"
++    assert wf.tasks["fetch"].params == {"message": "sync_payload"}
++    assert wf.tasks["format"].depends_on == ["fetch"]
++    assert wf.tasks["format"].params == {"from": "fetch"}

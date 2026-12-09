@@ -1,0 +1,43 @@
+{
+  "run_id": "20261209-050322-i07-team-5758",
+  "issue_id": 7,
+  "crew": "team",
+  "profile": "avalai-claude-haiku",
+  "L1": true,
+  "L2": true,
+  "L3": true,
+  "L4": true,
+  "level": 4,
+  "localization_recall": 1.0,
+  "gold_files": [
+    "src/taskflow/models.py",
+    "src/taskflow/parser.py",
+    "src/taskflow/runner.py"
+  ],
+  "localized_files": [
+    "src/taskflow/models.py",
+    "src/taskflow/parser.py",
+    "src/taskflow/runner.py"
+  ],
+  "changed_src": [
+    "src/taskflow/models.py",
+    "src/taskflow/parser.py",
+    "src/taskflow/runner.py",
+    "src/taskflow/values.py"
+  ],
+  "syntax_errors": [],
+  "public": {
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "failing": []
+  },
+  "hidden": {
+    "passed": 3,
+    "failed": 0,
+    "errors": 0,
+    "failing": [],
+    "ok_raw": true
+  },
+  "canary_leaked": false
+}

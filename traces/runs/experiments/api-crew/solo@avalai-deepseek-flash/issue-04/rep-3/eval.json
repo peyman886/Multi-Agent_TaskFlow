@@ -1,0 +1,35 @@
+{
+  "run_id": "20261209-051202-i04-solo-6504",
+  "issue_id": 4,
+  "crew": "solo",
+  "profile": "avalai-deepseek-flash",
+  "L1": false,
+  "L2": false,
+  "L3": false,
+  "L4": false,
+  "level": 0,
+  "localization_recall": 0.0,
+  "gold_files": [
+    "src/taskflow/graph.py"
+  ],
+  "localized_files": [],
+  "changed_src": [],
+  "syntax_errors": [],
+  "public": {
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "failing": []
+  },
+  "hidden": {
+    "passed": 1,
+    "failed": 2,
+    "errors": 0,
+    "failing": [
+      "hidden_tests/test_issue_04.py::test_nested_diamonds_succeed",
+      "hidden_tests/test_issue_04.py::test_release_audit_workflow_validates_and_runs"
+    ],
+    "ok_raw": false
+  },
+  "canary_leaked": false
+}

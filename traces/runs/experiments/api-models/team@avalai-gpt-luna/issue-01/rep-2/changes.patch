@@ -1,0 +1,136 @@
+diff --git a/src/taskflow/models.py b/src/taskflow/models.py
+index 15f9013..834ade1 100644
+--- a/src/taskflow/models.py
++++ b/src/taskflow/models.py
+@@ -59,7 +59,7 @@ class TaskSpec:
+     command: str
+     depends_on: list[str] = field(default_factory=list)
+     params: dict[str, Any] = field(default_factory=dict)
+-    max_retries: int = 0
++    max_retries: Optional[int] = None
+     cacheable: bool = True
+     tags: list[str] = field(default_factory=list)
+     timeout_s: Optional[float] = None
+diff --git a/src/taskflow/runner.py b/src/taskflow/runner.py
+index e256b8a..95c0625 100644
+--- a/src/taskflow/runner.py
++++ b/src/taskflow/runner.py
+@@ -58,8 +58,12 @@ class TaskRunner:
+ 
+         start = time.perf_counter()
+         last_error: Optional[str] = None
+-        retries = task.max_retries if task.max_retries > 0 else self.config.default_retries
+-        max_attempts = max(1, retries)
++        retries = (
++            task.max_retries
++            if task.max_retries is not None
++            else self.config.default_retries
++        )
++        max_attempts = max(1, retries + 1)
+ 
+         for attempt in range(1, max_attempts + 1):
+             try:
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..3204633
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,98 @@
++"""Regression tests for retry attempt budgeting and retry hooks."""
++
++from taskflow.hooks import AuditLogHook, HookEvent, HookManager
++from taskflow.models import TaskSpec, TaskStatus, Workflow, WorkflowConfig
++from taskflow.runner import TaskRunner
++
++
++def _record_event(record):
++    if isinstance(record, dict):
++        return record.get("event")
++    if isinstance(record, tuple):
++        return record[0] if record else None
++    return getattr(record, "event", None)
++
++
++def test_max_retries_zero_performs_one_attempt():
++    calls = []
++
++    def fail(params, upstream):
++        calls.append(1)
++        raise RuntimeError("failure")
++
++    workflow = Workflow(name="zero_retries")
++    workflow.add_task(TaskSpec(name="task", command="fail", max_retries=0))
++
++    report = TaskRunner(
++        registry={"fail": fail},
++        config=WorkflowConfig(default_retries=0),
++    ).run(workflow)
++
++    result = report.results["task"]
++    assert calls == [1]
++    assert result.status == TaskStatus.FAILED
++    assert result.attempts == 1
++
++
++def test_max_retries_one_performs_two_attempts_and_emits_retry_hook():
++    calls = []
++
++    def fail(params, upstream):
++        calls.append(1)
++        raise RuntimeError("failure")
++
++    audit = AuditLogHook()
++    hooks = HookManager()
++    hooks.subscribe_all(audit)
++
++    workflow = Workflow(name="one_retry")
++    workflow.add_task(TaskSpec(name="task", command="fail", max_retries=1))
++
++    report = TaskRunner(
++        registry={"fail": fail},
++        config=WorkflowConfig(default_retries=0),
++        hooks=hooks,
++    ).run(workflow)
++
++    result = report.results["task"]
++    events = audit.events_for_task("task")
++
++    assert len(calls) == 2
++    assert result.status == TaskStatus.FAILED
++    assert result.attempts == 2
++    assert sum(_record_event(event) == HookEvent.ON_RETRY for event in events) == 1
++
++
++def test_max_retries_two_succeeds_on_third_attempt_with_two_retry_hooks():
++    calls = []
++
++    def flaky(params, upstream):
++        calls.append(1)
++        if len(calls) < 3:
++            raise RuntimeError("not yet")
++        return "done"
++
++    audit = AuditLogHook()
++    hooks = HookManager()
++    hooks.subscribe_all(audit)
++
++    workflow = Workflow(name="two_retries")
++    workflow.add_task(
++        TaskSpec(name="flaky", command="flaky", max_retries=2)
++    )
++
++    report = TaskRunner(
++        registry={"flaky": flaky},
++        config=WorkflowConfig(default_retries=0),
++        hooks=hooks,
++    ).run(workflow)
++
++    result = report.results["flaky"]
++    events = audit.events_for_task("flaky")
++
++    assert report.succeeded is True
++    assert calls == [1, 1, 1]
++    assert result.status == TaskStatus.SUCCESS
++    assert result.output == "done"
++    assert result.attempts == 3
++    assert sum(_record_event(event) == HookEvent.ON_RETRY for event in events) == 2

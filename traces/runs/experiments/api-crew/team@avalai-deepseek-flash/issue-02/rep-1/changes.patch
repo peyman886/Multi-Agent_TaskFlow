@@ -1,0 +1,179 @@
+diff --git a/src/taskflow/cache.py b/src/taskflow/cache.py
+index 4b2f2cc..a81b264 100644
+--- a/src/taskflow/cache.py
++++ b/src/taskflow/cache.py
+@@ -31,8 +31,14 @@ class ResultCache:
+         `upstream_outputs` is accepted as an optional mapping of upstream
+         task names to their produced outputs.
+         """
+-        payload = f"{task.name}:{task.command}"
+-        return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
++        payload = {
++            "name": task.name,
++            "command": task.command,
++            "params": task.params,
++            "upstream_outputs": upstream_outputs or {},
++        }
++        serialized = json.dumps(payload, sort_keys=True, default=str)
++        return hashlib.sha256(serialized.encode("utf-8")).hexdigest()[:16]
+ 
+     def has(self, key: str) -> bool:
+         """Return True if key exists in memory or on disk."""
+diff --git a/src/taskflow/runner.py b/src/taskflow/runner.py
+index e256b8a..e21706f 100644
+--- a/src/taskflow/runner.py
++++ b/src/taskflow/runner.py
+@@ -126,7 +126,7 @@ class TaskRunner:
+ 
+         cache_key: Optional[str] = None
+         if self.cache is not None and self.config.enable_cache and task.cacheable:
+-            cache_key = self.cache.compute_key(task)
++            cache_key = self.cache.compute_key(task, upstream_outputs=upstream_outputs)
+             if self.cache.has(cache_key):
+                 cached_val = self.cache.get(cache_key)
+                 self.hooks.emit(
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..ba69f6c
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,139 @@
++"""Regression tests for ResultCache key computation and TaskRunner cache integration."""
++
++from taskflow.cache import ResultCache
++from taskflow.models import TaskSpec, TaskStatus, Workflow, WorkflowConfig
++from taskflow.runner import TaskRunner
++
++
++def test_compute_key_is_order_independent_and_params_sensitive():
++    cache = ResultCache()
++
++    t1 = TaskSpec(name="op", command="calc", params={"a": 1, "b": 2})
++    t2 = TaskSpec(name="op", command="calc", params={"b": 2, "a": 1})
++    t3 = TaskSpec(name="op", command="calc", params={"a": 1, "b": 99})
++
++    assert cache.compute_key(t1) == cache.compute_key(t2)
++    assert cache.compute_key(t1) != cache.compute_key(t3)
++
++    class CustomValue:
++        def __init__(self, value):
++            self.value = value
++
++        def __str__(self):
++            return f"CustomValue({self.value})"
++
++    t4 = TaskSpec(name="op", command="calc", params={"obj": CustomValue(1)})
++    t5 = TaskSpec(name="op", command="calc", params={"obj": CustomValue(2)})
++    assert cache.compute_key(t4) != cache.compute_key(t5)
++
++
++def test_compute_key_includes_upstream_outputs():
++    cache = ResultCache()
++    task = TaskSpec(name="op", command="calc", params={"a": 1})
++
++    key_one = cache.compute_key(task, upstream_outputs={"upstream": 1})
++    key_two = cache.compute_key(task, upstream_outputs={"upstream": 2})
++    key_one_reordered = cache.compute_key(
++        task, upstream_outputs={"other": 3, "upstream": 1}
++    )
++    key_one_same = cache.compute_key(task, upstream_outputs={"upstream": 1})
++
++    assert key_one != key_two
++    assert key_one == key_one_same
++    assert key_one != key_one_reordered
++
++
++def test_runner_cache_key_includes_task_params():
++    cache = ResultCache()
++    calls = {"calc": 0}
++
++    def calc(params, upstream):
++        calls["calc"] += 1
++        return params["x"] * 2
++
++    runner = TaskRunner(
++        registry={"calc": calc},
++        cache=cache,
++        config=WorkflowConfig(enable_cache=True, max_workers=1),
++    )
++
++    wf_one = Workflow(name="params_one")
++    wf_one.add_task(TaskSpec(name="calc", command="calc", params={"x": 2}))
++
++    wf_two = Workflow(name="params_two")
++    wf_two.add_task(TaskSpec(name="calc", command="calc", params={"x": 5}))
++
++    first = runner.run(wf_one)
++    second = runner.run(wf_two)
++
++    assert first.results["calc"].output == 4
++    assert second.results["calc"].output == 10
++    assert calls["calc"] == 2
++
++
++def test_runner_cache_key_includes_upstream_outputs():
++    cache = ResultCache()
++    calls = {"source": 0, "sink": 0}
++
++    def source(params, upstream):
++        calls["source"] += 1
++        return calls["source"]
++
++    def sink(params, upstream):
++        calls["sink"] += 1
++        return upstream["source"] * 10
++
++    wf = Workflow(name="upstream_change")
++    wf.add_task(TaskSpec(name="source", command="source", cacheable=False))
++    wf.add_task(TaskSpec(name="sink", command="sink", depends_on=["source"]))
++
++    runner = TaskRunner(
++        registry={"source": source, "sink": sink},
++        cache=cache,
++        config=WorkflowConfig(enable_cache=True, max_workers=1),
++    )
++
++    first = runner.run(wf)
++    second = runner.run(wf)
++
++    assert first.results["sink"].output == 10
++    assert second.results["source"].output == 2
++    assert second.results["sink"].output == 20
++    assert calls["sink"] == 2
++
++
++def test_runner_reuses_cache_when_params_and_upstream_unchanged():
++    cache = ResultCache()
++    calls = {"sink": 0}
++
++    def source(params, upstream):
++        return 7
++
++    def sink(params, upstream):
++        calls["sink"] += 1
++        return upstream["source"] + 1
++
++    wf = Workflow(name="stable")
++    wf.add_task(TaskSpec(name="source", command="source", cacheable=False))
++    wf.add_task(
++        TaskSpec(
++            name="sink",
++            command="sink",
++            params={"x": 1},
++            depends_on=["source"],
++        )
++    )
++
++    runner = TaskRunner(
++        registry={"source": source, "sink": sink},
++        cache=cache,
++        config=WorkflowConfig(enable_cache=True, max_workers=1),
++    )
++
++    first = runner.run(wf)
++    second = runner.run(wf)
++
++    assert first.results["sink"].output == 8
++    assert second.results["sink"].status == TaskStatus.CACHED
++    assert second.results["sink"].output == 8
++    assert calls["sink"] == 1

@@ -1,0 +1,179 @@
+{
+  "run_id": "20261209-053122-i06-team-be64",
+  "issue_id": 6,
+  "crew": "team",
+  "topology": "team",
+  "profile": "avalai-deepseek-flash",
+  "models": {
+    "triage": "deepseek-v4.1-flash",
+    "localizer": "deepseek-v4.1-flash",
+    "test_writer": "deepseek-v4.1-flash",
+    "coder": "deepseek-v4.1-flash",
+    "reviewer": "deepseek-v4.1-flash"
+  },
+  "local": {
+    "triage": false,
+    "localizer": false,
+    "test_writer": false,
+    "coder": false,
+    "reviewer": false
+  },
+  "status": "published",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/cache.py",
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 25,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": ".........................                                                [100%]\n25 passed in 0.50s",
+        "duration_s": 1.46,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "accepted"
+    }
+  ],
+  "n_attempts": 1,
+  "reworks": 0,
+  "localized_files": [
+    "src/taskflow/runner.py",
+    "src/taskflow/cache.py"
+  ],
+  "changed_files": [
+    "src/taskflow/cache.py",
+    "src/taskflow/runner.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "contested_tests": [],
+  "branch": "crew/issue-06-parallel-execution-max-workers-1-breaks--m-be64",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": {
+    "verdict": "approve",
+    "comments": [],
+    "pr_title": "fix(runner): deep-copy task state, honor fail_fast across parallel waves, and record deterministic execution order",
+    "pr_body": "## Problem\n\nWhen workflows ran with `WorkflowConfig(max_workers > 1)` or tasks returned nested dicts/lists, three reliability bugs surfaced:\n\n- `runner.py` passed shallow copies (`dict(task.params)`, `dict(upstream_outputs)`) into handlers, and `cache.py` stored/returned direct object references. A handler mutating a nested structure (e.g. `upstream[\"src\"][\"items\"].append(999)`) corrupted `TaskResult.output`, the cache entry, and sibling tasks.\n- `fail_fast=True` was ignored across waves in parallel mode: tasks in wave 2 still executed after a wave-1 failure instead of being marked `TaskStatus.SKIPPED`.\n- `ExecutionReport.execution_order` was appended in `as_completed` thread-finish order, making it non-deterministic.\n\n## Fix\n\n- `src/taskflow/runner.py`\n  - Handlers now receive `copy.deepcopy(task.params)` and `copy.deepcopy(upstream_outputs)`, so nested mutations cannot leak across tasks or retries.\n  - Each parallel wave snapshots `results` before submission, isolating in-flight tasks from concurrent writes.\n  - Before submitting a wave, if `self.config.fail_fast` and `scheduler.has_any_failure(results)`, every task in that wave is recorded as `TaskStatus.SKIPPED` without running.\n  - `execution_order` is now derived deterministically via `[n for n in plan.topological_order if n in results]`.\n- `src/taskflow/cache.py`\n  - `has`, `get`, `set`, `invalidate`, `clear` (plus `size`/`stats` for consistency) are guarded by a `threading.RLock`.\n  - `get`/`set` deep-copy values so cached nested objects cannot be mutated externally.\n\n## Tests\n\nAdded `tests/test_crew_regression.py` covering:\n\n- deep-copy isolation of `upstream_outputs` across sibling tasks,\n- cache deep-copy on `set`/`get`,\n- parallel `fail_fast` skipping the next wave (`TaskStatus.SKIPPED`, handler not invoked),\n- deterministic topological `execution_order` despite out-of-order thread completion,\n- fresh deep copy of `params` on retry.\n\nSandbox results: 25 passed, 0 failed, 0 errors."
+  },
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "keep_tool_results": 4,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "api-crew",
+    "team@avalai-deepseek-flash",
+    "rep-2"
+  ],
+  "started_at": "2026-12-09T02:01:23.385447+00:00",
+  "seconds": 124.2,
+  "total": {
+    "llm_calls": 15,
+    "prompt_tokens": 89444,
+    "completion_tokens": 20743,
+    "cost_usd": 0.025862,
+    "tool_calls": 22,
+    "seconds": 124.24
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 1387,
+      "completion_tokens": 843,
+      "cost_usd": 0.000714,
+      "tool_calls": 0,
+      "seconds": 4.470471
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 1,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 11,
+      "prompt_tokens": 71685,
+      "completion_tokens": 2614,
+      "cost_usd": 0.012321,
+      "tool_calls": 12,
+      "seconds": 21.556696
+    },
+    "test_writer": {
+      "llm_calls": 1,
+      "prompt_tokens": 5368,
+      "completion_tokens": 9402,
+      "cost_usd": 0.006446,
+      "tool_calls": 0,
+      "seconds": 47.335995
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 2,
+      "seconds": 1.46375
+    },
+    "coder": {
+      "llm_calls": 1,
+      "prompt_tokens": 6709,
+      "completion_tokens": 3832,
+      "cost_usd": 0.003306,
+      "tool_calls": 0,
+      "seconds": 15.748453
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.005838
+    },
+    "reviewer": {
+      "llm_calls": 1,
+      "prompt_tokens": 4295,
+      "completion_tokens": 4052,
+      "cost_usd": 0.003075,
+      "tool_calls": 2,
+      "seconds": 23.195716
+    },
+    "publisher": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 5,
+      "seconds": 4.436015
+    }
+  },
+  "guardrails_triggered": 1,
+  "guardrails": [
+    {
+      "rule": "max_tool_steps",
+      "detail": "stopped after 10 tool steps",
+      "action": "loop ended",
+      "agent": "localizer"
+    }
+  ]
+}

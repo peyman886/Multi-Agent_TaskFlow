@@ -1,0 +1,115 @@
+{
+  "run_id": "20261209-050832-i07-solo-7545",
+  "issue_id": 7,
+  "crew": "solo",
+  "topology": "solo",
+  "profile": "avalai-deepseek-flash",
+  "models": {
+    "solo": "deepseek-v4.1-flash"
+  },
+  "local": {
+    "solo": false
+  },
+  "status": "no_patch",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [],
+      "apply_errors": [],
+      "tests": null,
+      "review_comments": [],
+      "outcome": "apply_failed"
+    }
+  ],
+  "n_attempts": 1,
+  "reworks": 0,
+  "localized_files": [],
+  "changed_files": [],
+  "regression_test_kept": false,
+  "contested_tests": [],
+  "branch": "",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": null,
+  "config": {
+    "name": "solo",
+    "description": "Single ReAct agent with all tools, raw issue, graph tool available",
+    "topology": "solo",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "keep_tool_results": 4,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "api-crew",
+    "solo@avalai-deepseek-flash",
+    "rep-2"
+  ],
+  "started_at": "2026-12-09T01:38:33.574315+00:00",
+  "seconds": 48.5,
+  "total": {
+    "llm_calls": 30,
+    "prompt_tokens": 228553,
+    "completion_tokens": 2750,
+    "cost_usd": 0.035933,
+    "tool_calls": 36,
+    "seconds": 48.47
+  },
+  "per_agent": {
+    "solo": {
+      "llm_calls": 30,
+      "prompt_tokens": 228553,
+      "completion_tokens": 2750,
+      "cost_usd": 0.035933,
+      "tool_calls": 35,
+      "seconds": 36.577814
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 1,
+      "seconds": 1.375534
+    }
+  },
+  "guardrails_triggered": 5,
+  "guardrails": [
+    {
+      "rule": "repeated_tool_call",
+      "detail": "read_file:{\"path\": \"src/taskflow/parser.py\", \"start_line\": 130}",
+      "action": "short-circuited",
+      "agent": "solo"
+    },
+    {
+      "rule": "repeated_tool_call",
+      "detail": "read_file:{\"path\": \"src/taskflow/runner.py\", \"start_line\": 140}",
+      "action": "short-circuited",
+      "agent": "solo"
+    },
+    {
+      "rule": "repeated_tool_call",
+      "detail": "read_file:{\"path\": \"src/taskflow/parser.py\", \"start_line\": 130}",
+      "action": "short-circuited",
+      "agent": "solo"
+    },
+    {
+      "rule": "repeated_tool_call",
+      "detail": "read_file:{\"end_line\": 130, \"path\": \"src/taskflow/parser.py\", \"start_line\": 1}",
+      "action": "short-circuited",
+      "agent": "solo"
+    },
+    {
+      "rule": "max_tool_steps",
+      "detail": "stopped after 30 tool steps",
+      "action": "loop ended",
+      "agent": "solo"
+    }
+  ]
+}

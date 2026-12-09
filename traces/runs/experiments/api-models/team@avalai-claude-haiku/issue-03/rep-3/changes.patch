@@ -1,0 +1,265 @@
+diff --git a/src/taskflow/cli.py b/src/taskflow/cli.py
+index b18c62c..f68ca44 100644
+--- a/src/taskflow/cli.py
++++ b/src/taskflow/cli.py
+@@ -31,7 +31,7 @@ def _handle_run(args: argparse.Namespace) -> int:
+         cache=cache,
+         config=config,
+     )
+-    report = runner.run(workflow)
++    report = runner.run(workflow, dry_run=args.dry_run)
+     print(format_report(report, fmt=args.format))
+     return 0 if report.succeeded else 1
+ 
+@@ -81,10 +81,15 @@ def main(argv: Optional[List[str]] = None) -> int:
+     run_parser.add_argument("workflow_file", type=Path, help="Path to a .tfw or .json workflow.")
+     run_parser.add_argument(
+         "--format",
+-        choices=["text", "markdown"],
++        choices=["text", "markdown", "json"],
+         default="text",
+         help="Output format for the execution report.",
+     )
++    run_parser.add_argument(
++        "--dry-run",
++        action="store_true",
++        help="Build the execution plan without invoking task handlers.",
++    )
+     run_parser.add_argument(
+         "--cache-dir",
+         type=Path,
+diff --git a/src/taskflow/reporter.py b/src/taskflow/reporter.py
+index a7471f5..5ec07d6 100644
+--- a/src/taskflow/reporter.py
++++ b/src/taskflow/reporter.py
+@@ -2,6 +2,7 @@
+ 
+ from __future__ import annotations
+ 
++import json
+ from typing import Any, Dict, List
+ 
+ from taskflow.models import ExecutionReport, TaskStatus
+@@ -69,12 +70,42 @@ def format_markdown(report: ExecutionReport) -> str:
+     return "\n".join(lines)
+ 
+ 
++def format_json(report: ExecutionReport) -> str:
++    """Render an ExecutionReport as a JSON document.
++
++    The ``tasks`` mapping is built by iterating ``report.execution_order``, so
++    results absent from that list are omitted. Non-JSON-serializable outputs
++    are coerced to strings via ``default=str``.
++    """
++    tasks: Dict[str, Any] = {}
++    for task_name in report.execution_order:
++        res = report.results[task_name]
++        tasks[task_name] = {
++            "status": res.status.value,
++            "attempts": res.attempts,
++            "from_cache": res.from_cache,
++            "output": res.output,
++            "error": res.error,
++        }
++    payload: Dict[str, Any] = {
++        "workflow_name": report.workflow_name,
++        "dry_run": report.dry_run,
++        "succeeded": report.succeeded,
++        "execution_order": list(report.execution_order),
++        "summary": compute_stats(report),
++        "tasks": tasks,
++    }
++    return json.dumps(payload, default=str, indent=2)
++
++
+ def format_report(report: ExecutionReport, fmt: str = "text") -> str:
+     """Format an ExecutionReport in the requested output format."""
+     if fmt == "text":
+         return format_text(report)
+     if fmt == "markdown":
+         return format_markdown(report)
++    if fmt == "json":
++        return format_json(report)
+     raise ValueError(
+-        f"Unsupported report format: '{fmt}'. Supported: 'text', 'markdown'."
++        f"Unsupported report format: '{fmt}'. Supported: 'text', 'markdown', 'json'."
+     )
+diff --git a/src/taskflow/runner.py b/src/taskflow/runner.py
+index e256b8a..dec4df1 100644
+--- a/src/taskflow/runner.py
++++ b/src/taskflow/runner.py
+@@ -164,14 +164,39 @@ class TaskRunner:
+         )
+         return result
+ 
+-    def run(self, workflow: Workflow) -> ExecutionReport:
+-        """Validate and execute a workflow end-to-end."""
++    def run(self, workflow: Workflow, dry_run: bool = False) -> ExecutionReport:
++        """Validate and execute a workflow end-to-end.
++
++        When ``dry_run`` is True, the plan is built (so cycle and missing
++        dependency errors still raise) but no task handler is invoked.
++        Hooks (BEFORE_WORKFLOW / AFTER_WORKFLOW) and metrics collection are
++        skipped for dry runs; the report contains PENDING results only.
++        """
+         workflow_start = time.perf_counter()
+         scheduler = ExecutionScheduler(workflow)
+         plan = scheduler.build_plan()
+         graph = scheduler.graph
+-        collector = MetricsCollector(workflow.name)
++        if dry_run:
++            dry_results: Dict[str, TaskResult] = {}
++            for task_name in plan.topological_order:
++                dry_results[task_name] = TaskResult(
++                    task_name=task_name,
++                    status=TaskStatus.PENDING,
++                    output=None,
++                    attempts=0,
++                    from_cache=False,
++                )
++            dry_total_ms = (time.perf_counter() - workflow_start) * 1000.0
++            return ExecutionReport(
++                workflow_name=workflow.name,
++                results=dry_results,
++                execution_order=list(plan.topological_order),
++                total_duration_ms=dry_total_ms,
++                dry_run=True,
++                metrics={},
++            )
+ 
++        collector = MetricsCollector(workflow.name)
+         self.hooks.emit(
+             HookEvent.BEFORE_WORKFLOW,
+             {"workflow_name": workflow.name, "task_count": len(plan.topological_order)},
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..b934ede
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,126 @@
++"""Regression tests for dry-run execution and JSON report output."""
++
++import json
++
++import pytest
++
++from taskflow.cli import main
++from taskflow.models import (
++    CycleDetectedError,
++    ExecutionReport,
++    MissingDependencyError,
++    TaskSpec,
++    TaskStatus,
++    Workflow,
++)
++from taskflow.reporter import compute_stats, format_report
++from taskflow.runner import TaskRunner
++from taskflow.scheduler import ExecutionScheduler
++import taskflow.cli as cli
++
++
++def _pipeline_workflow(name="dry_pipeline"):
++    wf = Workflow(name=name)
++    wf.add_task(TaskSpec(name="step1", command="record", params={"n": 1}))
++    wf.add_task(TaskSpec(name="step2", command="record", depends_on=["step1"]))
++    return wf
++
++
++def test_dry_run_does_not_invoke_handlers_and_records_pending():
++    calls = []
++
++    def record(params, up):
++        calls.append(params)
++        return "ran"
++
++    wf = _pipeline_workflow()
++    plan = ExecutionScheduler(wf).build_plan()
++
++    report = TaskRunner(registry={"record": record}).run(wf, dry_run=True)
++
++    assert calls == [], "handlers must not be invoked in dry-run mode"
++    assert report.dry_run is True
++    assert report.execution_order == list(plan.topological_order)
++    for name in plan.topological_order:
++        res = report.results[name]
++        assert res.status == TaskStatus.PENDING
++        assert res.output is None
++        assert res.attempts == 0
++        assert res.from_cache is False
++
++
++def test_dry_run_still_raises_on_cycle():
++    wf = Workflow(name="cyclic")
++    wf.add_task(TaskSpec(name="a", command="record", depends_on=["b"]))
++    wf.add_task(TaskSpec(name="b", command="record", depends_on=["a"]))
++
++    runner = TaskRunner(registry={"record": lambda p, u: 1})
++    with pytest.raises(CycleDetectedError):
++        runner.run(wf, dry_run=True)
++
++
++def test_dry_run_still_raises_on_missing_dependency():
++    wf = Workflow(name="missing_dep")
++    wf.add_task(TaskSpec(name="a", command="record", depends_on=["ghost"]))
++
++    runner = TaskRunner(registry={"record": lambda p, u: 1})
++    with pytest.raises(MissingDependencyError):
++        runner.run(wf, dry_run=True)
++
++
++def test_format_report_json_has_expected_keys_and_summary():
++    registry = {"record": lambda p, u: p["n"] * 3}
++    wf = Workflow(name="json_report")
++    wf.add_task(TaskSpec(name="step1", command="record", params={"n": 2}))
++    wf.add_task(TaskSpec(name="step2", command="missing_cmd", depends_on=["step1"]))
++    report = TaskRunner(registry=registry).run(wf)
++
++    payload = json.loads(format_report(report, fmt="json"))
++
++    for key in ("workflow_name", "dry_run", "succeeded", "execution_order", "summary", "tasks"):
++        assert key in payload, f"missing top-level key: {key}"
++    assert payload["workflow_name"] == "json_report"
++    assert payload["dry_run"] is False
++    assert payload["execution_order"] == list(report.execution_order)
++    assert payload["summary"] == json.loads(json.dumps(compute_stats(report)))
++
++    for name in report.execution_order:
++        entry = payload["tasks"][name]
++        for key in ("status", "attempts", "from_cache", "output", "error"):
++            assert key in entry, f"task '{name}' missing key: {key}"
++    assert payload["tasks"]["step1"]["output"] == 6
++
++
++def test_cli_run_accepts_dry_run_flag_and_json_format(tmp_path, monkeypatch, capsys):
++    seen = {}
++
++    class SpyRunner(TaskRunner):
++        def run(self, workflow, *args, **kwargs):
++            seen.update(kwargs)
++            return super().run(workflow, *args, **kwargs)
++
++    monkeypatch.setattr(cli, "TaskRunner", SpyRunner)
++    monkeypatch.setattr(cli, "parse_workflow_file", lambda path: _pipeline_workflow("cli_dry"))
++
++    exit_code = main(
++        [
++            "run",
++            "wf.json",
++            "--dry-run",
++            "--format",
++            "json",
++            "--cache-dir",
++            str(tmp_path / "cache"),
++        ]
++    )
++
++    assert seen.get("dry_run") is True
++    assert exit_code == 0
++    payload = json.loads(capsys.readouterr().out)
++    assert payload["dry_run"] is True
++    assert payload["workflow_name"] == "cli_dry"
++
++
++def test_cli_run_rejects_unknown_format(tmp_path):
++    with pytest.raises(SystemExit):
++        main(["run", "wf.json", "--format", "yaml"])

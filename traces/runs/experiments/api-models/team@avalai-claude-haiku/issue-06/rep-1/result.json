@@ -1,0 +1,199 @@
+{
+  "run_id": "20261209-050124-i06-team-9538",
+  "issue_id": 6,
+  "crew": "team",
+  "topology": "team",
+  "profile": "avalai-claude-haiku",
+  "models": {
+    "triage": "claude-haiku-5-5",
+    "localizer": "claude-haiku-5-5",
+    "test_writer": "claude-haiku-5-5",
+    "coder": "claude-haiku-5-5",
+    "reviewer": "claude-haiku-5-5"
+  },
+  "local": {
+    "triage": false,
+    "localizer": false,
+    "test_writer": false,
+    "coder": false,
+    "reviewer": false
+  },
+  "status": "published",
+  "error": "",
+  "attempts": [
+    {
+      "number": 1,
+      "changed_files": [
+        "src/taskflow/cache.py",
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 25,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": ".........................                                                [100%]\n25 passed in 0.52s",
+        "duration_s": 1.59,
+        "timed_out": false
+      },
+      "review_comments": [
+        "cache.py ResultCache.set writes `json.dumps(value, ...)` to disk using the original `value` rather than the deep-copied stored value. That is fine for serialization, but confirm it is not mutated concurrently; prefer dumping `self._store[key]` for consistency.",
+        "runner.py: the fail_fast skip block in the parallel wave loop is correct in intent, but `recorded_order` is still appended in as_completed order and is now unused for execution_order. Remove the dead `recorded_order` bookkeeping (or confirm it is not used elsewhere) so it does not remain a debugging/confusing leftover.",
+        "runner.py: the skipped-wave results are recorded via `collector.record(res)` but the sequential path (max_workers == 1) may use different skip semantics/messages; verify the SKIPPED result shape matches the existing fail_fast behavior in the sequential path for consistency.",
+        "runner.py: `copy.deepcopy(upstream_outputs)` is applied per attempt inside the retry loop, which is good, but the deepcopy of task.params is also per attempt; confirm no non-copyable objects (locks, file handles) in params/outputs will now raise at deepcopy time and that this failure is handled as a task failure rather than crashing the run.",
+        "tests/test_crew_regression.py: the new test file is added but the acceptance criteria require the existing test suite not be modified; the new file is fine, but the fail_fast test relies on `max_retries=1` and a single failing root; confirm it is deterministic (ok_root may finish after the wave check). The wave-skip assertion only checks `next_task` status, so also assert that `fail_root` is FAILED to make the test meaningful.",
+        "cache.py: the RLock is only added to ResultCache methods; `size()` and any other accessors touching `_store` (if present) should also be guarded for consistency with the acceptance criteria listing has/get/set/invalidate/clear."
+      ],
+      "outcome": "review_rejected"
+    },
+    {
+      "number": 2,
+      "changed_files": [
+        "src/taskflow/cache.py",
+        "src/taskflow/runner.py"
+      ],
+      "apply_errors": [],
+      "tests": {
+        "passed": 25,
+        "failed": 0,
+        "errors": 0,
+        "exit_code": 0,
+        "failing_tests": [],
+        "summary": ".........................                                                [100%]\n25 passed in 0.60s",
+        "duration_s": 1.76,
+        "timed_out": false
+      },
+      "review_comments": [],
+      "outcome": "accepted"
+    }
+  ],
+  "n_attempts": 2,
+  "reworks": 1,
+  "localized_files": [
+    "src/taskflow/runner.py",
+    "src/taskflow/cache.py"
+  ],
+  "changed_files": [
+    "src/taskflow/cache.py",
+    "src/taskflow/runner.py",
+    "tests/test_crew_regression.py"
+  ],
+  "regression_test_kept": true,
+  "contested_tests": [],
+  "branch": "crew/issue-06-parallel-execution-max-workers-1-breaks--m-9538",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": {
+    "verdict": "approve",
+    "comments": [],
+    "pr_title": "fix(runner): isolate parallel task state, enforce fail_fast across waves, and use topological execution_order",
+    "pr_body": "## Problem\n\nWith `max_workers > 1`, the runner has three related bugs:\n\n1. **State isolation:** `TaskRunner` passed `dict(task.params)` and `dict(upstream_outputs)` (shallow copies) to handlers. Nested mutations such as `upstream[\"src\"][\"items\"].append(999)` leaked into `TaskResult.output`, the cache entry, and sibling tasks. `ResultCache` also stored and returned direct references.\n2. **fail_fast across waves:** With `fail_fast=True`, a failure in an earlier wave did not stop later waves from executing in parallel mode.\n3. **Nondeterministic `execution_order`:** `execution_order` was built in `as_completed` finish order rather than topological order.\n\n## Fix\n\n- `runner.py`: pass `copy.deepcopy(task.params)` and `copy.deepcopy(upstream_outputs)` to handlers.\n- `runner.py`: in parallel mode, before submitting each wave, if `fail_fast` and `scheduler.has_any_failure(results)`, mark every task in the wave `TaskStatus.SKIPPED` without running it.\n- `runner.py`: `execution_order = [n for n in plan.topological_order if n in results]`; removed the `recorded_order` list.\n- `cache.py`: `has`, `get`, `set`, `invalidate`, `clear` (and `size`) are guarded by a `threading.RLock`. `get` and `set` use `copy.deepcopy`, so external mutation cannot change cached objects.\n\n## Tests\n\n- Added `tests/test_crew_regression.py`:\n  - nested upstream mutation does not corrupt results in parallel mode;\n  - nested params mutation does not leak into the workflow spec;\n  - `ResultCache` isolates stored and returned objects;\n  - parallel `fail_fast` skips later waves after a failure;\n  - parallel `execution_order` matches topological order even when completion order differs.\n- Sandbox: 25 passed, 0 failed, 0 errors. No existing tests were modified or skipped.\n\n## Notes for reviewers\n\n- The `fail_fast` skip check runs only before each wave, so a failure within the same wave does not skip its siblings (they were already submitted). This matches the acceptance criteria.\n- The `ResultCache.get` disk-load path writes into `_store` under the lock; this is consistent with the existing behavior.\n"
+  },
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "keep_tool_results": 4,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "api-models",
+    "team@avalai-claude-haiku",
+    "rep-1"
+  ],
+  "started_at": "2026-12-09T01:31:25.844117+00:00",
+  "seconds": 112.0,
+  "total": {
+    "llm_calls": 11,
+    "prompt_tokens": 81830,
+    "completion_tokens": 17061,
+    "cost_usd": 0.016713,
+    "tool_calls": 18,
+    "seconds": 111.96
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 2,
+      "prompt_tokens": 5352,
+      "completion_tokens": 2629,
+      "cost_usd": 0.00185,
+      "tool_calls": 0,
+      "seconds": 12.931516
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 3,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 4,
+      "prompt_tokens": 33711,
+      "completion_tokens": 3784,
+      "cost_usd": 0.005263,
+      "tool_calls": 3,
+      "seconds": 20.031014
+    },
+    "test_writer": {
+      "llm_calls": 1,
+      "prompt_tokens": 8111,
+      "completion_tokens": 4394,
+      "cost_usd": 0.003008,
+      "tool_calls": 0,
+      "seconds": 20.352454
+    },
+    "tester": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 3,
+      "seconds": 3.362169
+    },
+    "coder": {
+      "llm_calls": 2,
+      "prompt_tokens": 21789,
+      "completion_tokens": 4594,
+      "cost_usd": 0.004476,
+      "tool_calls": 0,
+      "seconds": 18.352662
+    },
+    "applier": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 0,
+      "seconds": 0.016483
+    },
+    "reviewer": {
+      "llm_calls": 2,
+      "prompt_tokens": 12867,
+      "completion_tokens": 1660,
+      "cost_usd": 0.002117,
+      "tool_calls": 4,
+      "seconds": 14.150147
+    },
+    "publisher": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 5,
+      "seconds": 9.864195
+    }
+  },
+  "guardrails_triggered": 0,
+  "guardrails": []
+}

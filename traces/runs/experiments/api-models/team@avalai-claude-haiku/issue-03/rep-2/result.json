@@ -1,0 +1,91 @@
+{
+  "run_id": "20261209-050836-i03-team-85a6",
+  "issue_id": 3,
+  "crew": "team",
+  "topology": "team",
+  "profile": "avalai-claude-haiku",
+  "models": {
+    "triage": "claude-haiku-5-5",
+    "localizer": "claude-haiku-5-5",
+    "test_writer": "claude-haiku-5-5",
+    "coder": "claude-haiku-5-5",
+    "reviewer": "claude-haiku-5-5"
+  },
+  "local": {
+    "triage": false,
+    "localizer": false,
+    "test_writer": false,
+    "coder": false,
+    "reviewer": false
+  },
+  "status": "error",
+  "error": "OpenAIInvalidRequestError: Error code: 400 - Invalid JSON in messages[6].tool_calls[1].function.arguments for function 'read_file': unexpected character, expected a string key at character 52. The 'arguments' field must be a single valid JSON object serialized as a string (e.g. '{\"key\": \"value\"}'). Concatenated JSON objects are not allowed. Please contact support at support@avalai.ir and include the request ID 01a25874-2555-7fa1-975f-2a8823b59694 in your email if you believe this is an error.",
+  "attempts": [],
+  "n_attempts": 0,
+  "reworks": 0,
+  "localized_files": [],
+  "changed_files": [],
+  "regression_test_kept": false,
+  "contested_tests": [],
+  "branch": "",
+  "pr_url": "",
+  "suspicious_instructions": [],
+  "review": null,
+  "config": {
+    "name": "team",
+    "description": "Full team, graph context on",
+    "topology": "team",
+    "use_graph": true,
+    "write_test": true,
+    "injection_defense": true,
+    "max_attempts": 4,
+    "max_tool_steps": 10,
+    "solo_max_steps": 30,
+    "keep_tool_results": 4,
+    "recursion_limit": 60,
+    "role_profiles": {}
+  },
+  "tags": [
+    "api-models",
+    "team@avalai-claude-haiku",
+    "rep-2"
+  ],
+  "started_at": "2026-12-09T01:38:37.087535+00:00",
+  "seconds": 20.9,
+  "total": {
+    "llm_calls": 3,
+    "prompt_tokens": 16122,
+    "completion_tokens": 1760,
+    "cost_usd": 0.002492,
+    "tool_calls": 5,
+    "seconds": 20.86
+  },
+  "per_agent": {
+    "triage": {
+      "llm_calls": 1,
+      "prompt_tokens": 2171,
+      "completion_tokens": 1236,
+      "cost_usd": 0.000835,
+      "tool_calls": 0,
+      "seconds": 5.784507
+    },
+    "orchestrator": {
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "tool_calls": 1,
+      "seconds": 0.0
+    },
+    "localizer": {
+      "llm_calls": 2,
+      "prompt_tokens": 13951,
+      "completion_tokens": 524,
+      "cost_usd": 0.001657,
+      "tool_calls": 4,
+      "seconds": 4.915617
+    }
+  },
+  "guardrails_triggered": 0,
+  "guardrails": []
+}
