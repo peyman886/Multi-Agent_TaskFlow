@@ -148,11 +148,10 @@ the oracle, the PR passes the hidden tests (L4). The first real PR,
 [PR #2](https://github.com/peyman886/Multi-Agent_TaskFlow/pull/2), came from a local CLI run on the free
 OpenRouter model (Nemotron 3 Ultra) after human approval, when the first AvalAI key did not work.
 
-**Spend.** Everything run on the AvalAI key (the experiments, smoke runs and the CI run) cost **$3.93** by AvalAI's
-own credit counter. The append-only ledger (`runs/.cost_ledger`, D18) recorded $4.99 for the same work. It errs on
-the safe side because it prices every prompt token at list price, while the provider bills repeated prompt prefixes
-(cache hits) for less.
-<!-- RESULTS:END -->
+**Spend.** All API experiments and the CI run cost **$3.93** by AvalAI's own credit counter, which fell from
+$9.93 to $6.01; with the four smoke runs before them the key used about $4. The append-only ledger
+(`runs/.cost_ledger`, D18) recorded $4.99 for the same local runs. It errs on the safe side because it prices
+every prompt token at list price, while the provider bills repeated prompt prefixes (cache hits) for less.
 
 ## Quick start (clone → run)
 

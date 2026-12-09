@@ -62,4 +62,4 @@ Grading recap (100 XP): Base camp 40 · 5 best badges 40 (≥1 from category 1) 
   tool-call JSON replayed to the API (D21). Pre-fix runs set aside; `api-crew`, `api-models`, `hybrid` and
   `injection-api` run in parallel processes. `injection-api` found that `search_code` bypassed the read-time filter
   (D22); the rerun `injection-d22` found the last channel, pytest output (D23). Issue #3 → PR #4 through the
-  GitHub Action (L4). Spend on the key: $3.93.
+  GitHub Action (L4). Experiments and CI cost $3.93 on the key (about $4 with the smoke runs).
