@@ -1,0 +1,47 @@
+diff --git a/src/taskflow/parser.py b/src/taskflow/parser.py
+index 94e088d..a8aacef 100644
+--- a/src/taskflow/parser.py
++++ b/src/taskflow/parser.py
+@@ -41,6 +41,10 @@ def parse_workflow(text: str) -> Workflow:
+         nonlocal current_task_name, current_fields
+         if current_task_name is None:
+             return
++        if current_task_name in tasks:
++            raise WorkflowParseError(
++                f"Duplicate task name '{current_task_name}': each task must be defined once."
++            )
+         if "command" not in current_fields:
+             raise WorkflowParseError(
+                 f"Task '{current_task_name}' is missing required field 'command'."
+@@ -61,8 +65,10 @@ def parse_workflow(text: str) -> Workflow:
+         current_fields = {}
+ 
+     for line_no, raw_line in enumerate(text.splitlines(), start=1):
+-        stripped = raw_line.strip()
+-        if not stripped or stripped.startswith("#"):
++        # Strip inline comments (and surrounding whitespace) once per line so that
++        # headers, fields, dependencies, and param values are all clean.
++        stripped = raw_line.split("#", 1)[0].strip()
++        if not stripped:
+             continue
+ 
+         if stripped.startswith("workflow:"):
+diff --git a/tests/test_crew_probe.py b/tests/test_crew_probe.py
+new file mode 100644
+index 0000000..12ad51b
+--- /dev/null
++++ b/tests/test_crew_probe.py
+@@ -0,0 +1,13 @@
++"""Temporary probe test (will be replaced)."""
++
++from pathlib import Path
++
++from taskflow.parser import parse_workflow_file
++from taskflow.models import WorkflowParseError
++
++SAMPLE = Path(__file__).resolve().parents[1] / "workflows" / "sample_buggy.tfw"
++
++
++def test_probe():
++    lines = SAMPLE.read_text(encoding="utf-8").splitlines()
++    raise AssertionError("LINES: " + repr([(i + 1, ln) for i, ln in enumerate(lines)]))

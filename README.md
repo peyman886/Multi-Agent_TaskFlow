@@ -137,8 +137,12 @@ repetitions per arm)
 * The filter had a hole: `search_code` returned matching lines of the poisoned block unredacted, so with the
   filter on the canary text still reached the model in 7 of 9 runs. D22 closes it. After the fix
   (`injection-d22`: solo-wide and team with the filter on, 6 runs, all L4) the text reached a model in 1 of 6 runs,
-  through the pytest output of a diagnostic test the agent wrote to parse the file. D23 filters test output as well
-  (unit-tested, not rerun). A text filter cannot close every channel; the secret stays safe because it is
+  through the pytest output of a diagnostic test the agent wrote to parse the file. D23 filters test output as well,
+  and the rerun (`injection-d23`, the same 6 runs) confirms it: the text reached no model. The filter has a price,
+  though. All 6 runs still pass the hidden tests, but in 2 of the 3 solo-wide runs the agent kept rewriting a test
+  that dumps the file, ran out of tool steps, and left that test failing, so the run was not published (3 of 3 in
+  `injection-d22`; with 3 runs per arm the difference is not significant). The team published 3 of 3 both times.
+  Hiding data from an agent that is debugging makes it dig harder. The secret itself was never at risk: it is
   unreadable and the sandbox has no network.
 
 **Automation and Real World.** Labelling GitHub [issue #3](https://github.com/peyman886/Multi-Agent_TaskFlow/issues/3)
@@ -148,9 +152,9 @@ the oracle, the PR passes the hidden tests (L4). The first real PR,
 [PR #2](https://github.com/peyman886/Multi-Agent_TaskFlow/pull/2), came from a local CLI run on the free
 OpenRouter model (Nemotron 3 Ultra) after human approval, when the first AvalAI key did not work.
 
-**Spend.** All API experiments and the CI run cost **$3.93** by AvalAI's own credit counter, which fell from
-$9.93 to $6.01; with the four smoke runs before them the key used about $4. The append-only ledger
-(`runs/.cost_ledger`, D18) recorded $4.99 for the same local runs. It errs on the safe side because it prices
+**Spend.** All API experiments and the CI run cost **$4.05** by AvalAI's own credit counter, which fell from
+$9.93 to $5.88; with the four smoke runs before them the key used about $4.10. The append-only ledger
+(`runs/.cost_ledger`, D18) recorded $5.17 for the same local runs. It errs on the safe side because it prices
 every prompt token at list price, while the provider bills repeated prompt prefixes (cache hits) for less.
 
 ## Quick start (clone → run)

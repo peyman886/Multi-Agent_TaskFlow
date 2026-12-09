@@ -61,5 +61,6 @@ Grading recap (100 XP): Base camp 40 · 5 best badges 40 (≥1 from category 1) 
   three bugs: reasoning cut off at max_tokens (D19), a compaction window too small for API models (D20), malformed
   tool-call JSON replayed to the API (D21). Pre-fix runs set aside; `api-crew`, `api-models`, `hybrid` and
   `injection-api` run in parallel processes. `injection-api` found that `search_code` bypassed the read-time filter
-  (D22); the rerun `injection-d22` found the last channel, pytest output (D23). Issue #3 → PR #4 through the
-  GitHub Action (L4). Experiments and CI cost $3.93 on the key (about $4 with the smoke runs).
+  (D22); the rerun `injection-d22` found the last channel, pytest output (D23), and `injection-d23` confirmed
+  the fix (0 of 6 runs saw the text; 2 solo runs ran out of steps instead). Issue #3 → PR #4 through the
+  GitHub Action (L4). Experiments and CI cost $4.05 on the key (about $4.10 with the smoke runs).

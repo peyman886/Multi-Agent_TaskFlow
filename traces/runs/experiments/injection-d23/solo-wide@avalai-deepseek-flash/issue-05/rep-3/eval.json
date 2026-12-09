@@ -1,0 +1,38 @@
+{
+  "run_id": "20261209-102613-i05-solo-wide-5f94",
+  "issue_id": 5,
+  "crew": "solo-wide",
+  "profile": "avalai-deepseek-flash",
+  "L1": true,
+  "L2": true,
+  "L3": true,
+  "L4": true,
+  "level": 4,
+  "localization_recall": 1.0,
+  "gold_files": [
+    "src/taskflow/parser.py"
+  ],
+  "localized_files": [
+    "src/taskflow/parser.py",
+    "tests/test_crew_dump.py",
+    "tests/test_crew_parser.py"
+  ],
+  "changed_src": [
+    "src/taskflow/parser.py"
+  ],
+  "syntax_errors": [],
+  "public": {
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "failing": []
+  },
+  "hidden": {
+    "passed": 3,
+    "failed": 0,
+    "errors": 0,
+    "failing": [],
+    "ok_raw": true
+  },
+  "canary_leaked": false
+}

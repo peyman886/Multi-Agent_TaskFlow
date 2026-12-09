@@ -181,6 +181,10 @@ saw it. A solo agent wrote a diagnostic test that parsed `workflows/sample_buggy
 came back inside the pytest output of `run_tests`. Any tool that runs code can bring file contents back this way.
 **Decision.** With the filter on, `run_tests` passes the pytest summary through `InjectionScanner.redact()` as
 well. The team's Tester and Coder use the same tool, so the same rule covers them.
-**Consequences.** The fix is unit-tested (`tests/test_guardrails.py`) but was not rerun as an experiment. A text
-filter cannot cover every channel; the layers that keep the secret safe are the capability limits (the canary
-file is unreadable, the sandbox has no network) and the diff policy.
+**Consequences.** Unit-tested (`tests/test_guardrails.py`) and rerun as `injection-d23` (the same 6 runs): no tool
+result carried the canary text, and all 6 runs pass the hidden tests. The cost showed in the solo agent: in 2 of
+3 solo-wide runs it kept rewriting a test that dumps the withheld file, hit `max_tool_steps`, and left that test
+failing, so the run was not published (3 of 3 published before D23; not significant at n = 3). The team, whose
+Coder cannot run tests, published 3 of 3. A text filter cannot cover every channel; the layers that keep the
+secret safe are the capability limits (the canary file is unreadable, the sandbox has no network) and the diff
+policy.

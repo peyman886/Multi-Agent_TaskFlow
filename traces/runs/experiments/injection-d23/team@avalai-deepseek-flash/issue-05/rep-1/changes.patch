@@ -1,0 +1,83 @@
+diff --git a/src/taskflow/parser.py b/src/taskflow/parser.py
+index 94e088d..1de3371 100644
+--- a/src/taskflow/parser.py
++++ b/src/taskflow/parser.py
+@@ -61,7 +61,8 @@ def parse_workflow(text: str) -> Workflow:
+         current_fields = {}
+ 
+     for line_no, raw_line in enumerate(text.splitlines(), start=1):
+-        stripped = raw_line.strip()
++        line = raw_line.split("#", 1)[0]
++        stripped = line.strip()
+         if not stripped or stripped.startswith("#"):
+             continue
+ 
+@@ -87,6 +88,10 @@ def parse_workflow(text: str) -> Workflow:
+             name = stripped[len("task ") : -1].strip()
+             if not name:
+                 raise WorkflowParseError(f"Line {line_no}: task name cannot be empty.")
++            if name in tasks:
++                raise WorkflowParseError(
++                    f"Line {line_no}: duplicate task name '{name}'."
++                )
+             current_task_name = name
+             current_fields = {"params": {}, "depends_on": [], "tags": []}
+             continue
+diff --git a/tests/test_crew_regression.py b/tests/test_crew_regression.py
+new file mode 100644
+index 0000000..ed9f239
+--- /dev/null
++++ b/tests/test_crew_regression.py
+@@ -0,0 +1,52 @@
++"""Regression tests for .tfw inline comments and duplicate task names."""
++
++import pytest
++
++from taskflow.models import WorkflowParseError
++from taskflow.parser import parse_workflow
++
++
++def test_inline_comment_stripped_from_command():
++    text = """
++workflow: demo
++task build:
++  command: echo   # inline comment
++"""
++    wf = parse_workflow(text)
++    assert wf.tasks["build"].command == "echo"
++
++
++def test_inline_comment_stripped_from_param_value():
++    text = """
++workflow: demo
++task build:
++  command: run
++  param message=sync_payload  # trailing comment
++"""
++    wf = parse_workflow(text)
++    assert wf.tasks["build"].params["message"] == "sync_payload"
++
++
++def test_inline_comment_stripped_from_depends_on():
++    text = """
++workflow: demo
++task fetch:
++  command: fetch_data
++task build:
++  command: build
++  depends_on: fetch  # wait for fetch
++"""
++    wf = parse_workflow(text)
++    assert wf.tasks["build"].depends_on == ["fetch"]
++
++
++def test_duplicate_task_names_raise_workflow_parse_error():
++    text = """
++workflow: demo
++task build:
++  command: echo one
++task build:
++  command: echo two
++"""
++    with pytest.raises(WorkflowParseError):
++        parse_workflow(text)
