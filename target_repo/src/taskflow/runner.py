@@ -126,7 +126,7 @@ class TaskRunner:
 
         cache_key: Optional[str] = None
         if self.cache is not None and self.config.enable_cache and task.cacheable:
-            cache_key = self.cache.compute_key(task)
+            cache_key = self.cache.compute_key(task, upstream_outputs=upstream_outputs)
             if self.cache.has(cache_key):
                 cached_val = self.cache.get(cache_key)
                 self.hooks.emit(
