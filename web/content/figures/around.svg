@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="dg dg-around" viewBox="0 0 840 424" role="img" aria-labelledby="around-title around-desc"><title id="around-title">کنار هسته: از آزمایش تا داشبورد</title><desc id="around-desc">ExperimentRunner بارها CrewRunner را صدا می‌زند؛ oracle نمره می‌دهد؛ report آمار می‌سازد؛ web-data و Next.js داشبورد را.</desc><style>
+.dg{font-family:var(--font-plex,"IBM Plex Sans"),var(--font-vazir,Vazirmatn),"Segoe UI",Tahoma,sans-serif}
+.dg .dg-fa{font-family:var(--font-vazir,Vazirmatn),Tahoma,"Segoe UI",sans-serif}
+.dg .dg-mono{font-family:var(--font-plex-mono,"IBM Plex Mono"),Consolas,monospace}
+.dg .dg-halo{paint-order:stroke;stroke:#fcfdfd;stroke-width:4px;stroke-linejoin:round}
+</style><defs><marker id="around-m0" viewBox="-1 -1 12 12" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7378"/></marker></defs>
+<text x="826.0" y="26.0" font-size="12.5" font-weight="600" fill="#25292c" text-anchor="start" class="dg-fa" direction="rtl">ردیف ۱ — اجرای یک آزمایش</text>
+<text x="14.0" y="26.0" font-size="11.5" fill="#5d6366" text-anchor="start" class="dg-mono">crew experiment local-crew</text>
+<rect x="14.0" y="40.0" width="148.0" height="92.0" rx="10" fill="#f3f4f5" stroke="#8a9096" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="88.0" y="69.5" font-size="12" font-weight="600" fill="#454a50" text-anchor="middle" class="dg-mono">ExperimentRunner</text>
+<text x="88.0" y="90.5" font-size="10.8" fill="#5d6366" text-anchor="middle" class="dg-mono">experiment.py</text>
+<text x="88.0" y="111.5" font-size="11.3" fill="#25292c" text-anchor="middle" class="dg-fa" direction="rtl">بازو × issue × تکرار</text>
+<rect x="180.0" y="40.0" width="148.0" height="92.0" rx="10" fill="#e2f0f3" stroke="#1b6c80" stroke-width="1.6"/>
+<text x="254.0" y="69.5" font-size="12" font-weight="600" fill="#124c5a" text-anchor="middle" class="dg-mono">CrewRunner.run()</text>
+<text x="254.0" y="90.5" font-size="10.8" fill="#5d6366" text-anchor="middle" class="dg-fa" direction="rtl">هستهٔ اصلی</text>
+<text x="254.0" y="111.5" font-size="11.3" fill="#25292c" text-anchor="middle" class="dg-fa" direction="rtl">یک اجرای کامل</text>
+<rect x="346.0" y="40.0" width="148.0" height="92.0" rx="10" fill="#faf0da" stroke="#b07d1a" stroke-width="1.3"/>
+<text x="420.0" y="69.5" font-size="12" font-weight="600" fill="#664604" text-anchor="middle" class="dg-mono">runs/…/rep-K/</text>
+<text x="420.0" y="90.5" font-size="10.8" fill="#5d6366" text-anchor="middle" class="dg-fa" direction="rtl">پوشهٔ هر اجرا</text>
+<text x="420.0" y="111.5" font-size="11.3" fill="#25292c" text-anchor="middle">result · trace · patch</text>
+<rect x="512.0" y="40.0" width="148.0" height="92.0" rx="10" fill="#f3f4f5" stroke="#8a9096" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="586.0" y="69.5" font-size="12" font-weight="600" fill="#454a50" text-anchor="middle" class="dg-mono">Oracle.evaluate()</text>
+<text x="586.0" y="90.5" font-size="10.8" fill="#5d6366" text-anchor="middle" class="dg-mono">oracle.py</text>
+<text x="586.0" y="111.5" font-size="11.3" fill="#25292c" text-anchor="middle" class="dg-fa" direction="rtl">تست‌های مخفی در sandbox</text>
+<rect x="678.0" y="40.0" width="148.0" height="92.0" rx="10" fill="#faf0da" stroke="#b07d1a" stroke-width="1.3"/>
+<text x="752.0" y="69.5" font-size="12" font-weight="600" fill="#664604" text-anchor="middle" class="dg-mono">eval.json</text>
+<text x="752.0" y="90.5" font-size="10.8" fill="#5d6366" text-anchor="middle" class="dg-mono">L1 … L4</text>
+<text x="752.0" y="111.5" font-size="11.3" fill="#25292c" text-anchor="middle" class="dg-fa" direction="rtl">نمرهٔ هر اجرا</text>
+<path d="M163.0,86.0 L179.0,86.0" fill="none" stroke="#6b7378" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#around-m0)"/>
+<path d="M329.0,86.0 L345.0,86.0" fill="none" stroke="#6b7378" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#around-m0)"/>
+<path d="M495.0,86.0 L511.0,86.0" fill="none" stroke="#6b7378" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#around-m0)"/>
+<path d="M661.0,86.0 L677.0,86.0" fill="none" stroke="#6b7378" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#around-m0)"/>
+<text x="826.0" y="182.0" font-size="12.5" font-weight="600" fill="#25292c" text-anchor="start" class="dg-fa" direction="rtl">ردیف ۲ — گزارش و انتشار</text>
+<text x="200.0" y="182.0" font-size="11.5" fill="#5d6366" text-anchor="start" class="dg-mono">crew report · crew web-data · pnpm build</text>
+<rect x="14.0" y="196.0" width="148.0" height="92.0" rx="10" fill="#f3f4f5" stroke="#8a9096" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="88.0" y="225.5" font-size="12" font-weight="600" fill="#454a50" text-anchor="middle" class="dg-mono">crew report</text>
+<text x="88.0" y="246.5" font-size="10.8" fill="#5d6366" text-anchor="middle" class="dg-mono">report.py</text>
+<text x="88.0" y="267.5" font-size="11.3" fill="#25292c" text-anchor="middle">Wilson CI · pass@k</text>
+<rect x="180.0" y="196.0" width="148.0" height="92.0" rx="10" fill="#faf0da" stroke="#b07d1a" stroke-width="1.3"/>
+<text x="254.0" y="225.5" font-size="12" font-weight="600" fill="#664604" text-anchor="middle" class="dg-mono">summary.json</text>
+<text x="254.0" y="246.5" font-size="10.8" fill="#5d6366" text-anchor="middle" class="dg-mono">results.csv</text>
+<text x="254.0" y="267.5" font-size="11.3" fill="#25292c" text-anchor="middle" class="dg-fa" direction="rtl">جدول بازوها</text>
+<rect x="346.0" y="196.0" width="148.0" height="92.0" rx="10" fill="#f3f4f5" stroke="#8a9096" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="420.0" y="225.5" font-size="12" font-weight="600" fill="#454a50" text-anchor="middle" class="dg-mono">crew web-data</text>
+<text x="420.0" y="246.5" font-size="10.8" fill="#5d6366" text-anchor="middle" class="dg-mono">webdata.py</text>
+<text x="420.0" y="267.5" font-size="11.3" fill="#25292c" text-anchor="middle" class="dg-fa" direction="rtl">اجراها و آزمایش‌ها</text>
+<rect x="512.0" y="196.0" width="148.0" height="92.0" rx="10" fill="#faf0da" stroke="#b07d1a" stroke-width="1.3"/>
+<text x="586.0" y="236.0" font-size="12" font-weight="600" fill="#664604" text-anchor="middle" class="dg-mono">web/data/*.json</text>
+<text x="586.0" y="257.0" font-size="10.8" fill="#5d6366" text-anchor="middle" class="dg-fa" direction="rtl">دادهٔ داشبورد</text>
+<rect x="678.0" y="196.0" width="148.0" height="92.0" rx="10" fill="#f3f4f5" stroke="#8a9096" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="752.0" y="225.5" font-size="12" font-weight="600" fill="#454a50" text-anchor="middle" class="dg-mono">pnpm build</text>
+<text x="752.0" y="246.5" font-size="10.8" fill="#5d6366" text-anchor="middle" class="dg-fa" direction="rtl">⁦Next.js⁩، خروجی ایستا</text>
+<text x="752.0" y="267.5" font-size="11.3" fill="#25292c" text-anchor="middle" class="dg-fa" direction="rtl">داشبورد + همین راهنما</text>
+<path d="M163.0,242.0 L179.0,242.0" fill="none" stroke="#6b7378" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#around-m0)"/>
+<path d="M329.0,242.0 L345.0,242.0" fill="none" stroke="#6b7378" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#around-m0)"/>
+<path d="M495.0,242.0 L511.0,242.0" fill="none" stroke="#6b7378" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#around-m0)"/>
+<path d="M661.0,242.0 L677.0,242.0" fill="none" stroke="#6b7378" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#around-m0)"/>
+<path d="M752.0,133.0 L752.0,151.0 Q752.0,160.0 743.0,160.0 L97.0,160.0 Q88.0,160.0 88.0,169.0 L88.0,195.0" fill="none" stroke="#6b7378" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#around-m0)"/>
+<rect x="14.0" y="316.0" width="812.0" height="94.0" rx="12" fill="#f3f4f5" stroke="#8a9096" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="812.0" y="340.0" font-size="12.5" font-weight="600" fill="#454a50" text-anchor="start" class="dg-fa" direction="rtl">مسیرهای دیگر کنار هسته</text>
+<text x="812.0" y="368.0" font-size="11.5" font-weight="600" fill="#454a50" text-anchor="end" class="dg-mono">crew run --issue N</text>
+<text x="812.0" y="390.0" font-size="11.3" fill="#25292c" text-anchor="start" class="dg-fa" direction="rtl">یک اجرای تکی، اگر بخواهید با PR واقعی</text>
+<text x="542.0" y="368.0" font-size="11.5" font-weight="600" fill="#454a50" text-anchor="end" class="dg-mono">crew export-traces</text>
+<text x="542.0" y="390.0" font-size="11.3" fill="#25292c" text-anchor="start" class="dg-fa" direction="rtl">اجراها و span‌های Phoenix برای تحویل</text>
+<text x="272.0" y="368.0" font-size="11.5" font-weight="600" fill="#454a50" text-anchor="end" class="dg-mono">crew doctor</text>
+<text x="272.0" y="390.0" font-size="11.3" fill="#25292c" text-anchor="start" class="dg-fa" direction="rtl">بررسی Docker، sandbox، Phoenix و کلیدها</text></svg>

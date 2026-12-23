@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="dg dg-processes" viewBox="0 0 840 540" role="img" aria-labelledby="processes-title processes-desc"><title id="processes-title">یک اجرا، چند فرایند</title><desc id="processes-desc">فرایند crew با دو سرور MCP از راه stdio حرف می‌زند؛ تست‌ها در کانتینری بدون شبکه اجرا می‌شوند.</desc><style>
+.dg{font-family:var(--font-plex,"IBM Plex Sans"),var(--font-vazir,Vazirmatn),"Segoe UI",Tahoma,sans-serif}
+.dg .dg-fa{font-family:var(--font-vazir,Vazirmatn),Tahoma,"Segoe UI",sans-serif}
+.dg .dg-mono{font-family:var(--font-plex-mono,"IBM Plex Mono"),Consolas,monospace}
+.dg .dg-halo{paint-order:stroke;stroke:#fcfdfd;stroke-width:4px;stroke-linejoin:round}
+</style><defs><marker id="processes-m0" viewBox="-1 -1 12 12" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7378"/></marker><marker id="processes-m1" viewBox="-1 -1 12 12" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="#3f8a45"/></marker><marker id="processes-m2" viewBox="-1 -1 12 12" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="#c4242a"/></marker></defs>
+<rect x="8.0" y="8.0" width="824.0" height="524.0" rx="16" fill="#ffffff" stroke="#98a2a8" stroke-width="1.2" stroke-dasharray="6 5"/>
+<text x="820.0" y="30.0" font-size="12" fill="#5d6366" text-anchor="start" class="dg-fa" direction="rtl">یک کامپیوتر: لپ‌تاپ ⁦(Windows⁩ + ⁦Docker)⁩ یا runner در GitHub Actions</text>
+<rect x="24.0" y="44.0" width="330.0" height="316.0" rx="14" fill="#e2f0f3" stroke="#1b6c80" stroke-width="1.8"/>
+<text x="340.0" y="68.0" font-size="14" font-weight="600" fill="#124c5a" text-anchor="start" class="dg-fa" direction="rtl">فرایند اصلی: crew run</text>
+<text x="38.0" y="68.0" font-size="11" fill="#5d6366" text-anchor="start" class="dg-mono">python</text>
+<rect x="40.0" y="84.0" width="298.0" height="40.0" rx="9" fill="#f3f4f5" stroke="#8a9096" stroke-width="1.3"/>
+<text x="52.0" y="109.0" font-size="12.5" font-weight="600" fill="#454a50" text-anchor="start" class="dg-mono">cli.py</text>
+<text x="326.0" y="109.0" font-size="12" fill="#25292c" text-anchor="start" class="dg-fa" direction="rtl">فرمان را می‌خواند</text>
+<rect x="40.0" y="138.0" width="298.0" height="40.0" rx="9" fill="#e2f0f3" stroke="#1b6c80" stroke-width="1.3"/>
+<text x="52.0" y="163.0" font-size="12.5" font-weight="600" fill="#124c5a" text-anchor="start" class="dg-mono">CrewRunner</text>
+<text x="326.0" y="163.0" font-size="12" fill="#25292c" text-anchor="start" class="dg-fa" direction="rtl">همه‌چیز را سیم‌کشی می‌کند</text>
+<rect x="40.0" y="192.0" width="298.0" height="40.0" rx="9" fill="#e2f0f3" stroke="#1b6c80" stroke-width="1.3"/>
+<text x="52.0" y="217.0" font-size="12.5" font-weight="600" fill="#124c5a" text-anchor="start" class="dg-mono">TeamCrew · LangGraph</text>
+<text x="326.0" y="217.0" font-size="12" fill="#25292c" text-anchor="start" class="dg-fa" direction="rtl">گراف گره‌ها و یال‌ها</text>
+<rect x="40.0" y="246.0" width="298.0" height="40.0" rx="9" fill="#eee8fa" stroke="#6a4fb3" stroke-width="1.3"/>
+<text x="52.0" y="271.0" font-size="12.5" font-weight="600" fill="#46308a" text-anchor="start" class="dg-mono">5 agents (LLMAgent)</text>
+<text x="326.0" y="271.0" font-size="12" fill="#25292c" text-anchor="start" class="dg-fa" direction="rtl">هر نقش یک کلاس</text>
+<rect x="40.0" y="300.0" width="298.0" height="40.0" rx="9" fill="#e6eef8" stroke="#3b6fa8" stroke-width="1.3"/>
+<text x="52.0" y="325.0" font-size="12.5" font-weight="600" fill="#21497a" text-anchor="start" class="dg-mono">ToolHub</text>
+<text x="326.0" y="325.0" font-size="12" fill="#25292c" text-anchor="start" class="dg-fa" direction="rtl">اتصال به سرورهای MCP</text>
+<path d="M189.0,125.0 L189.0,137.0" fill="none" stroke="#6b7378" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#processes-m0)"/>
+<path d="M189.0,179.0 L189.0,191.0" fill="none" stroke="#6b7378" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#processes-m0)"/>
+<path d="M189.0,233.0 L189.0,245.0" fill="none" stroke="#6b7378" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#processes-m0)"/>
+<path d="M189.0,287.0 L189.0,299.0" fill="none" stroke="#6b7378" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#processes-m0)"/>
+<rect x="470.0" y="44.0" width="330.0" height="140.0" rx="14" fill="#e5f3e6" stroke="#3f8a45" stroke-width="1.6"/>
+<text x="786.0" y="68.0" font-size="13.5" font-weight="600" fill="#265a2b" text-anchor="start" class="dg-fa" direction="rtl">⁦taskflow-tools⁩ — سرور MCP ما</text>
+<text x="484.0" y="68.0" font-size="10.5" fill="#5d6366" text-anchor="start" class="dg-mono">child process</text>
+<rect x="484.0" y="82.0" width="80.0" height="20" rx="10.0" fill="#e5f3e6" stroke="#3f8a45"/>
+<text x="524.0" y="96.0" font-size="11" fill="#265a2b" text-anchor="middle" class="dg-mono">list_files</text>
+<rect x="570.0" y="82.0" width="73.4" height="20" rx="10.0" fill="#e5f3e6" stroke="#3f8a45"/>
+<text x="606.7" y="96.0" font-size="11" fill="#265a2b" text-anchor="middle" class="dg-mono">read_file</text>
+<rect x="649.4" y="82.0" width="86.6" height="20" rx="10.0" fill="#e5f3e6" stroke="#3f8a45"/>
+<text x="692.7" y="96.0" font-size="11" fill="#265a2b" text-anchor="middle" class="dg-mono">search_code</text>
+<rect x="484.0" y="109.0" width="86.6" height="20" rx="10.0" fill="#e5f3e6" stroke="#3f8a45"/>
+<text x="527.3" y="123.0" font-size="11" fill="#265a2b" text-anchor="middle" class="dg-mono">graph_query</text>
+<rect x="576.6" y="109.0" width="99.8" height="20" rx="10.0" fill="#e5f3e6" stroke="#3f8a45"/>
+<text x="626.5" y="123.0" font-size="11" fill="#265a2b" text-anchor="middle" class="dg-mono">graph_context</text>
+<rect x="682.4" y="109.0" width="66.8" height="20" rx="10.0" fill="#e5f3e6" stroke="#3f8a45"/>
+<text x="715.8" y="123.0" font-size="11" fill="#265a2b" text-anchor="middle" class="dg-mono">remember</text>
+<rect x="484.0" y="136.0" width="73.4" height="20" rx="10.0" fill="#e5f3e6" stroke="#3f8a45"/>
+<text x="520.7" y="150.0" font-size="11" fill="#265a2b" text-anchor="middle" class="dg-mono">run_tests</text>
+<text x="786.0" y="174.0" font-size="11.5" fill="#25292c" text-anchor="start" class="dg-fa" direction="rtl">گراف کد ⁦(CodeGraph)⁩ را در حافظه نگه می‌دارد</text>
+<rect x="470.0" y="208.0" width="330.0" height="58.0" rx="10" fill="#faf0da" stroke="#b07d1a" stroke-width="1.3"/>
+<text x="635.0" y="231.5" font-size="12.5" font-weight="600" fill="#664604" text-anchor="middle" class="dg-mono">runs/&lt;id&gt;/workspace/</text>
+<text x="635.0" y="251.5" font-size="11.5" fill="#25292c" text-anchor="middle" class="dg-fa" direction="rtl">کپی یک‌بارمصرف ⁦target_repo⁩ با git خودش</text>
+<rect x="470.0" y="288.0" width="330.0" height="82.0" rx="14" fill="#ffffff" stroke="#98a2a8" stroke-width="1.4"/>
+<text x="786.0" y="310.0" font-size="13.5" font-weight="600" fill="#25292c" text-anchor="start" class="dg-fa" direction="rtl">⁦mcp-server-git⁩ — سرور MCP آماده</text>
+<rect x="484.0" y="320.0" width="60.2" height="20" rx="10.0" fill="#ffffff" stroke="#98a2a8"/>
+<text x="514.1" y="334.0" font-size="11" fill="#30373b" text-anchor="middle" class="dg-mono">git_add</text>
+<rect x="550.2" y="320.0" width="113.0" height="20" rx="10.0" fill="#ffffff" stroke="#98a2a8"/>
+<text x="606.7" y="334.0" font-size="11" fill="#30373b" text-anchor="middle" class="dg-mono">git_diff_staged</text>
+<rect x="669.2" y="320.0" width="80.0" height="20" rx="10.0" fill="#ffffff" stroke="#98a2a8"/>
+<text x="709.2" y="334.0" font-size="11" fill="#30373b" text-anchor="middle" class="dg-mono">git_commit</text>
+<text x="786.0" y="360.0" font-size="11" fill="#5d6366" text-anchor="start" class="dg-fa" direction="rtl">و ۴ ابزار دیگر · برای Reviewer و Publisher</text>
+<path d="M339.0,314.0 L369.0,314.0 Q378.0,314.0 378.0,305.0 L378.0,123.0 Q378.0,114.0 387.0,114.0 L469.0,114.0" fill="none" stroke="#3f8a45" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#processes-m1)" marker-start="url(#processes-m1)"/>
+<path d="M339.0,326.0 L469.0,326.0" fill="none" stroke="#6b7378" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#processes-m0)" marker-start="url(#processes-m0)"/>
+<text x="424.0" y="107.0" font-size="10.5" font-weight="600" fill="#265a2b" text-anchor="middle" class="dg-mono">MCP · stdio</text>
+<text x="424.0" y="319.0" font-size="10.5" font-weight="600" fill="#5d6366" text-anchor="middle" class="dg-mono">MCP · stdio</text>
+<path d="M560.0,185.0 L560.0,207.0" fill="none" stroke="#3f8a45" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#processes-m1)"/>
+<text x="568.0" y="201.0" font-size="10.5" fill="#5d6366" text-anchor="end" class="dg-fa" direction="rtl">می‌خواند</text>
+<path d="M720.0,287.0 L720.0,267.0" fill="none" stroke="#6b7378" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#processes-m0)"/>
+<text x="728.0" y="281.0" font-size="10.5" fill="#5d6366" text-anchor="start" class="dg-mono">commit</text>
+<rect x="24.0" y="404.0" width="258.0" height="112.0" rx="10" fill="#ffffff" stroke="#98a2a8" stroke-width="1.3"/>
+<text x="153.0" y="433.0" font-size="13" font-weight="600" fill="#25292c" text-anchor="middle" class="dg-mono">Ollama / llama.cpp</text>
+<text x="153.0" y="454.0" font-size="12" fill="#25292c" text-anchor="middle" class="dg-fa" direction="rtl">مدل محلی روی GPU</text>
+<text x="153.0" y="475.0" font-size="11.5" fill="#5d6366" text-anchor="middle" class="dg-fa" direction="rtl">یا API ابری ⁦(AvalAI)⁩ از راه اینترنت</text>
+<text x="153.0" y="496.0" font-size="10.5" fill="#5d6366" text-anchor="middle" class="dg-mono">OpenAI-compatible HTTP</text>
+<rect x="298.0" y="404.0" width="258.0" height="112.0" rx="10" fill="#ffffff" stroke="#98a2a8" stroke-width="1.3"/>
+<text x="427.0" y="442.5" font-size="14" font-weight="600" fill="#25292c" text-anchor="middle">Phoenix</text>
+<text x="427.0" y="464.5" font-size="12" fill="#25292c" text-anchor="middle" class="dg-fa" direction="rtl">هر فراخوانی LLM یک span</text>
+<text x="427.0" y="486.5" font-size="10.5" fill="#5d6366" text-anchor="middle" class="dg-mono">localhost:6006</text>
+<rect x="572.0" y="404.0" width="228.0" height="112.0" rx="14" fill="#fff0ee" stroke="#c4242a" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="788.0" y="428.0" font-size="13" font-weight="600" fill="#8b1a1f" text-anchor="end" class="dg-mono">pr-crew-sandbox</text>
+<text x="788.0" y="447.0" font-size="11.5" fill="#25292c" text-anchor="start" class="dg-fa" direction="rtl">کانتینر تازه برای هر اجرای pytest</text>
+<rect x="584.0" y="458.0" width="102.2" height="20" rx="10.0" fill="#fff0ee" stroke="#c4242a"/>
+<text x="635.1" y="471.8" font-size="10.5" fill="#8b1a1f" text-anchor="middle" class="dg-mono">--network=none</text>
+<rect x="692.2" y="458.0" width="83.3" height="20" rx="10.0" fill="#fff0ee" stroke="#c4242a"/>
+<text x="733.9" y="471.8" font-size="10.5" fill="#8b1a1f" text-anchor="middle" class="dg-mono">--read-only</text>
+<rect x="584.0" y="485.0" width="51.8" height="20" rx="10.0" fill="#fff0ee" stroke="#c4242a"/>
+<text x="609.9" y="498.8" font-size="10.5" fill="#8b1a1f" text-anchor="middle" class="dg-mono">512 MB</text>
+<rect x="641.8" y="485.0" width="89.6" height="20" rx="10.0" fill="#fff0ee" stroke="#c4242a"/>
+<text x="686.6" y="498.8" font-size="10.5" fill="#8b1a1f" text-anchor="middle" class="dg-mono">cap-drop ALL</text>
+<path d="M153.0,361.0 L153.0,403.0" fill="none" stroke="#6b7378" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#processes-m0)"/>
+<text x="161.0" y="386.0" font-size="10.5" fill="#5d6366" text-anchor="start" class="dg-mono">HTTP</text>
+<path d="M320.0,361.0 L320.0,373.0 Q320.0,382.0 329.0,382.0 L418.0,382.0 Q427.0,382.0 427.0,391.0 L427.0,403.0" fill="none" stroke="#6b7378" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 3" marker-end="url(#processes-m0)"/>
+<text x="373.0" y="376.0" font-size="10.5" fill="#5d6366" text-anchor="middle" class="dg-mono">OTLP</text>
+<path d="M801.0,150.0 L807.5,150.0 Q814.0,150.0 814.0,156.5 L814.0,377.0 Q814.0,386.0 805.0,386.0 L708.5,386.0 Q700.0,386.0 700.0,394.5 L700.0,403.0" fill="none" stroke="#c4242a" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#processes-m2)"/>
+<text x="827.0" y="270.0" font-size="10.5" fill="#8b1a1f" text-anchor="middle" class="dg-mono" transform="rotate(-90 827.0 270.0)">docker run (run_tests)</text></svg>

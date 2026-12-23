@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="dg dg-results" viewBox="0 0 840 490" role="img" aria-labelledby="results-title results-desc"><title id="results-title">نرخ حل (L4) در آزمایش‌های اصلی</title><desc id="results-desc">هر نقطه نرخ حل یک بازو در ۲۱ اجرا (۷ issue × ۳ تکرار) است؛ خط افقی بازهٔ اطمینان ۹۵٪ ویلسون.</desc><style>
+.dg{font-family:var(--font-plex,"IBM Plex Sans"),var(--font-vazir,Vazirmatn),"Segoe UI",Tahoma,sans-serif}
+.dg .dg-fa{font-family:var(--font-vazir,Vazirmatn),Tahoma,"Segoe UI",sans-serif}
+.dg .dg-mono{font-family:var(--font-plex-mono,"IBM Plex Mono"),Consolas,monospace}
+.dg .dg-halo{paint-order:stroke;stroke:#fcfdfd;stroke-width:4px;stroke-linejoin:round}
+</style><defs></defs>
+<path d="M270.0,40 L270.0,446" fill="none" stroke="#e3e6e8" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="270.0" y="464.0" font-size="11" fill="#5d6366" text-anchor="middle">0%</text>
+<path d="M387.5,40 L387.5,446" fill="none" stroke="#e3e6e8" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="387.5" y="464.0" font-size="11" fill="#5d6366" text-anchor="middle">25%</text>
+<path d="M505.0,40 L505.0,446" fill="none" stroke="#e3e6e8" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="505.0" y="464.0" font-size="11" fill="#5d6366" text-anchor="middle">50%</text>
+<path d="M622.5,40 L622.5,446" fill="none" stroke="#e3e6e8" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="622.5" y="464.0" font-size="11" fill="#5d6366" text-anchor="middle">75%</text>
+<path d="M740.0,40 L740.0,446" fill="none" stroke="#e3e6e8" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="740.0" y="464.0" font-size="11" fill="#5d6366" text-anchor="middle">100%</text>
+<text x="505.0" y="484.0" font-size="11.5" fill="#5d6366" text-anchor="middle" class="dg-fa" direction="rtl">نرخ حل ⁦(L4)⁩ با بازهٔ اطمینان ۹۵٪ ویلسون</text>
+<text x="800.0" y="30.0" font-size="11" fill="#5d6366" text-anchor="middle" class="dg-fa" direction="rtl">حل‌شده</text>
+<circle cx="276" cy="26" r="5" fill="#00809a"/>
+<text x="286.0" y="30.0" font-size="11.5" fill="#25292c" text-anchor="end" class="dg-fa" direction="rtl">تیم</text>
+<path d="M340,20 l6,6 l-6,6 l-6,-6 z" fill="#b8790f"/>
+<text x="352.0" y="30.0" font-size="11.5" fill="#25292c" text-anchor="end" class="dg-fa" direction="rtl">تک‌عامل</text>
+<text x="14.0" y="62.5" font-size="12" font-weight="600" fill="#25292c" text-anchor="end" class="dg-fa" direction="rtl">محلی: ⁦Qwen3-8B⁩ روی Ollama</text>
+<g><title>team: 9/21 حل · بازهٔ ۹۵٪ 24%–63% · میانهٔ توکن 58,653 · هزینهٔ API صفر</title><rect x="10" y="71.0" width="820" height="25" fill="transparent"/>
+<text x="250.0" y="87.5" font-size="11.5" fill="#25292c" text-anchor="end" class="dg-mono">team</text>
+<path d="M385.0,83.5 L568.2,83.5" fill="none" stroke="#00809a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M385.0,79.5 L385.0,87.5" fill="none" stroke="#00809a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M568.2,79.5 L568.2,87.5" fill="none" stroke="#00809a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="471.4" cy="83.5" r="5.5" fill="#00809a" stroke="#fcfdfd" stroke-width="2"/>
+<text x="826.0" y="87.5" font-size="11.5" fill="#25292c" text-anchor="start" class="dg-fa" direction="rtl">9 از 21</text>
+</g>
+<g><title>team-nograph: 7/21 حل · بازهٔ ۹۵٪ 17%–55% · میانهٔ توکن 48,345 · هزینهٔ API صفر</title><rect x="10" y="96.0" width="820" height="25" fill="transparent"/>
+<text x="250.0" y="112.5" font-size="11.5" fill="#25292c" text-anchor="end" class="dg-mono">team-nograph</text>
+<path d="M350.8,108.5 L526.8,108.5" fill="none" stroke="#00809a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M350.8,104.5 L350.8,112.5" fill="none" stroke="#00809a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M526.8,104.5 L526.8,112.5" fill="none" stroke="#00809a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="426.7" cy="108.5" r="5.5" fill="#00809a" stroke="#fcfdfd" stroke-width="2"/>
+<text x="826.0" y="112.5" font-size="11.5" fill="#25292c" text-anchor="start" class="dg-fa" direction="rtl">7 از 21</text>
+</g>
+<g><title>solo: 2/21 حل · بازهٔ ۹۵٪ 3%–29% · میانهٔ توکن 85,184 · هزینهٔ API صفر</title><rect x="10" y="121.0" width="820" height="25" fill="transparent"/>
+<text x="250.0" y="137.5" font-size="11.5" fill="#25292c" text-anchor="end" class="dg-mono">solo</text>
+<path d="M282.5,133.5 L405.9,133.5" fill="none" stroke="#b8790f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M282.5,129.5 L282.5,137.5" fill="none" stroke="#b8790f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M405.9,129.5 L405.9,137.5" fill="none" stroke="#b8790f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M314.7,127.0 l6.5,6.5 l-6.5,6.5 l-6.5,-6.5 z" fill="#b8790f" stroke="#fcfdfd" stroke-width="2"/>
+<text x="826.0" y="137.5" font-size="11.5" fill="#25292c" text-anchor="start" class="dg-fa" direction="rtl">2 از 21</text>
+</g>
+<text x="14.0" y="162.5" font-size="12" font-weight="600" fill="#25292c" text-anchor="end" class="dg-fa" direction="rtl">محلی: ⁦Qwen3.5-9B⁩ روی ⁦llama.cpp⁩</text>
+<g><title>team: 12/21 حل · بازهٔ ۹۵٪ 37%–76% · میانهٔ توکن 78,093 · هزینهٔ API صفر</title><rect x="10" y="171.0" width="820" height="25" fill="transparent"/>
+<text x="250.0" y="187.5" font-size="11.5" fill="#25292c" text-anchor="end" class="dg-mono">team</text>
+<path d="M441.8,183.5 L625.0,183.5" fill="none" stroke="#00809a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M441.8,179.5 L441.8,187.5" fill="none" stroke="#00809a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M625.0,179.5 L625.0,187.5" fill="none" stroke="#00809a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="538.6" cy="183.5" r="5.5" fill="#00809a" stroke="#fcfdfd" stroke-width="2"/>
+<text x="826.0" y="187.5" font-size="11.5" fill="#25292c" text-anchor="start" class="dg-fa" direction="rtl">12 از 21</text>
+</g>
+<text x="14.0" y="212.5" font-size="12" font-weight="600" fill="#25292c" text-anchor="end" class="dg-fa" direction="rtl">ابری: ⁦DeepSeek V4.1 Flash⁩</text>
+<g><title>team: 20/21 حل · بازهٔ ۹۵٪ 77%–99% · میانهٔ توکن 108,662 · هزینه برای هر حل $0.028</title><rect x="10" y="221.0" width="820" height="25" fill="transparent"/>
+<text x="250.0" y="237.5" font-size="11.5" fill="#25292c" text-anchor="end" class="dg-mono">team</text>
+<path d="M633.5,233.5 L736.0,233.5" fill="none" stroke="#00809a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M633.5,229.5 L633.5,237.5" fill="none" stroke="#00809a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M736.0,229.5 L736.0,237.5" fill="none" stroke="#00809a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="717.6" cy="233.5" r="5.5" fill="#00809a" stroke="#fcfdfd" stroke-width="2"/>
+<text x="826.0" y="237.5" font-size="11.5" fill="#25292c" text-anchor="start" class="dg-fa" direction="rtl">20 از 21</text>
+</g>
+<g><title>solo-wide: 19/21 حل · بازهٔ ۹۵٪ 71%–97% · میانهٔ توکن 369,824 · هزینه برای هر حل $0.051</title><rect x="10" y="246.0" width="820" height="25" fill="transparent"/>
+<text x="250.0" y="262.5" font-size="11.5" fill="#25292c" text-anchor="end" class="dg-mono">solo-wide</text>
+<path d="M604.1,258.5 L727.5,258.5" fill="none" stroke="#b8790f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M604.1,254.5 L604.1,262.5" fill="none" stroke="#b8790f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M727.5,254.5 L727.5,262.5" fill="none" stroke="#b8790f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M695.3,252.0 l6.5,6.5 l-6.5,6.5 l-6.5,-6.5 z" fill="#b8790f" stroke="#fcfdfd" stroke-width="2"/>
+<text x="826.0" y="262.5" font-size="11.5" fill="#25292c" text-anchor="start" class="dg-fa" direction="rtl">19 از 21</text>
+</g>
+<g><title>solo: 1/21 حل · بازهٔ ۹۵٪ 1%–23% · میانهٔ توکن 197,995 · هزینه برای هر حل $0.676</title><rect x="10" y="271.0" width="820" height="25" fill="transparent"/>
+<text x="250.0" y="287.5" font-size="11.5" fill="#25292c" text-anchor="end" class="dg-mono">solo</text>
+<path d="M274.0,283.5 L376.5,283.5" fill="none" stroke="#b8790f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M274.0,279.5 L274.0,287.5" fill="none" stroke="#b8790f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M376.5,279.5 L376.5,287.5" fill="none" stroke="#b8790f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M292.4,277.0 l6.5,6.5 l-6.5,6.5 l-6.5,-6.5 z" fill="#b8790f" stroke="#fcfdfd" stroke-width="2"/>
+<text x="826.0" y="287.5" font-size="11.5" fill="#25292c" text-anchor="start" class="dg-fa" direction="rtl">1 از 21</text>
+</g>
+<text x="14.0" y="312.5" font-size="12" font-weight="600" fill="#25292c" text-anchor="end" class="dg-fa" direction="rtl">ابری: تیم روی سه مدل دیگر</text>
+<g><title>team · Haiku 5.5: 18/21 حل · بازهٔ ۹۵٪ 65%–95% · میانهٔ توکن 57,939 · هزینه برای هر حل $0.015</title><rect x="10" y="321.0" width="820" height="25" fill="transparent"/>
+<text x="250.0" y="337.5" font-size="11.5" fill="#25292c" text-anchor="end" class="dg-mono">team · Haiku 5.5</text>
+<path d="M577.2,333.5 L716.6,333.5" fill="none" stroke="#00809a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M577.2,329.5 L577.2,337.5" fill="none" stroke="#00809a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M716.6,329.5 L716.6,337.5" fill="none" stroke="#00809a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="672.8" cy="333.5" r="5.5" fill="#00809a" stroke="#fcfdfd" stroke-width="2"/>
+<text x="826.0" y="337.5" font-size="11.5" fill="#25292c" text-anchor="start" class="dg-fa" direction="rtl">18 از 21</text>
+</g>
+<g><title>team · GPT-5.6 Luna: 19/21 حل · بازهٔ ۹۵٪ 71%–97% · میانهٔ توکن 58,434 · هزینه برای هر حل $0.021</title><rect x="10" y="346.0" width="820" height="25" fill="transparent"/>
+<text x="250.0" y="362.5" font-size="11.5" fill="#25292c" text-anchor="end" class="dg-mono">team · GPT-5.6 Luna</text>
+<path d="M604.1,358.5 L727.5,358.5" fill="none" stroke="#00809a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M604.1,354.5 L604.1,362.5" fill="none" stroke="#00809a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M727.5,354.5 L727.5,362.5" fill="none" stroke="#00809a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="695.3" cy="358.5" r="5.5" fill="#00809a" stroke="#fcfdfd" stroke-width="2"/>
+<text x="826.0" y="362.5" font-size="11.5" fill="#25292c" text-anchor="start" class="dg-fa" direction="rtl">19 از 21</text>
+</g>
+<g><title>team · Qwen3.5-27B: 19/21 حل · بازهٔ ۹۵٪ 71%–97% · میانهٔ توکن 78,113 · هزینه برای هر حل $0.039</title><rect x="10" y="371.0" width="820" height="25" fill="transparent"/>
+<text x="250.0" y="387.5" font-size="11.5" fill="#25292c" text-anchor="end" class="dg-mono">team · Qwen3.5-27B</text>
+<path d="M604.1,383.5 L727.5,383.5" fill="none" stroke="#00809a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M604.1,379.5 L604.1,387.5" fill="none" stroke="#00809a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M727.5,379.5 L727.5,387.5" fill="none" stroke="#00809a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="695.3" cy="383.5" r="5.5" fill="#00809a" stroke="#fcfdfd" stroke-width="2"/>
+<text x="826.0" y="387.5" font-size="11.5" fill="#25292c" text-anchor="start" class="dg-fa" direction="rtl">19 از 21</text>
+</g>
+<text x="14.0" y="412.5" font-size="12" font-weight="600" fill="#25292c" text-anchor="end" class="dg-fa" direction="rtl">ترکیبی: دو نقش محلی، سه نقش ابری</text>
+<g><title>hybrid: 16/21 حل · بازهٔ ۹۵٪ 55%–89% · میانهٔ توکن 96,176 · هزینه برای هر حل $0.026</title><rect x="10" y="421.0" width="820" height="25" fill="transparent"/>
+<text x="250.0" y="437.5" font-size="11.5" fill="#25292c" text-anchor="end" class="dg-mono">hybrid</text>
+<path d="M528.1,433.5 L690.0,433.5" fill="none" stroke="#00809a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M528.1,429.5 L528.1,437.5" fill="none" stroke="#00809a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M690.0,429.5 L690.0,437.5" fill="none" stroke="#00809a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="628.1" cy="433.5" r="5.5" fill="#00809a" stroke="#fcfdfd" stroke-width="2"/>
+<text x="826.0" y="437.5" font-size="11.5" fill="#25292c" text-anchor="start" class="dg-fa" direction="rtl">16 از 21</text>
+</g></svg>

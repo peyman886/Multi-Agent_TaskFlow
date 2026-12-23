@@ -40,12 +40,12 @@ START → triage → localize → write_test → code → apply → test → rev
 
 مشکلی که در اجراهای واقعی دیدیم: TestWriter گاهی تست **غلط** می‌نویسد و Coder درست بارها به‌خاطر همان تست رد می‌شود. دو قاعده اضافه شد:
 
-1. **تشخیص تست خراب**: اگر تست بازتولید با `NameError`، `ImportError`، `AttributeError` و مانند آن fail شود، بازتولید حساب نمی‌شود و TestWriter بازخورد مشخص می‌گیرد.
+1. **تشخیص تست خراب**: اگر تست بازتولید با خطای خود تست fail شود (`NameError`، `ImportError`، `ModuleNotFoundError`، `SyntaxError`، `IndentationError` یا fixture ناموجود)، بازتولید حساب نمی‌شود و TestWriter بازخورد مشخص می‌گیرد.
 2. **داور = تست‌های اصلی مخزن**: اگر فقط تست خود تیم fail می‌شود و Coder دو بار پشت سر هم کد را بدون تغییر نگه می‌دارد (`noop`) یا همان شکست تکرار می‌شود، توابع تستِ مورد اختلاف با `ast` حذف می‌شوند و رویداد `contested_tests_dropped` ثبت می‌شود.
 
 ## Solo (خط پایه)
 
-`orchestration/solo.py` یک گراف کوچک است: یک عامل ReAct با همهٔ ابزارها و متن خام issue، سپس همان `apply`، `test` و `publish`. این خط پایه برای پرسش «آیا تیم بهتر از یک عامل است؟» استفاده می‌شود.
+`orchestration/solo.py` یک گراف کوچک است: `solo` ← `final_check` ← `publish` ← `finalize`. عامل ReAct متن خام issue و همهٔ ابزارها را دارد و تغییرها را خودش با ابزار درون‌فرایندی `edit_file` (همان `PatchApplier`) اعمال می‌کند. سپس `final_check` همهٔ تست‌ها را یک بار در sandbox اجرا می‌کند و فقط اگر سبز بودند branch ساخته می‌شود. حلقهٔ rework و Reviewer ندارد. این خط پایه برای پرسش «آیا تیم بهتر از یک عامل است؟» استفاده می‌شود.
 
 ## Runner
 

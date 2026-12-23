@@ -245,6 +245,27 @@ table.data td.name a:hover { color: var(--accent); }
 .docs-nav a { padding: 6px 10px; border-radius: 8px; color: #3d4042; line-height: 20px; }
 .docs-nav a:hover { background: var(--raised); }
 .docs-nav a[aria-current="page"] { background: var(--active); color: var(--text); font-weight: 500; }
+.docs-nav-group { display: flex; flex-direction: column; gap: 2px; }
+.docs-nav-group + .docs-nav-group { margin-top: 16px; }
+.docs-nav-label { font-size: 12px; color: var(--muted); padding: 2px 10px 4px; }
+
+/* diagrams in the docs: content/figures/*.svg, inlined by lib/docs.ts; the paragraph after one is its caption */
+.prose pre .code-fa { font-family: var(--font-fa); unicode-bidi: isolate; }
+.prose figure.diagram { margin: 24px 0 4px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-card); background: #fcfdfd; overflow-x: auto; }
+.prose figure.diagram svg { display: block; width: 100%; min-width: 680px; height: auto; }
+.prose figure.diagram + p { margin: 6px 0 28px; font-size: 13.5px; line-height: 22px; color: var(--muted); text-align: center; }
+
+/* callout boxes in the learning path: <div class="box why|py|ex|check"> */
+.prose .box { margin: 18px 0; padding: 12px 16px 2px; border-radius: var(--radius-card); border-inline-start: 3px solid; }
+.prose .box > p:first-child { margin-bottom: 6px; }
+.prose .box.why { background: #eef6f7; border-color: #1b6c80; }
+.prose .box.py { background: #f3effb; border-color: #5b3fa0; }
+.prose .box.ex { background: #fbf6ea; border-color: #a86f0c; }
+.prose .box.check { background: #eef6ef; border-color: #2f6a2f; }
+.prose .box pre { background: #ffffffb3; }
+.prose details { margin: 0 0 12px; }
+.prose details summary { cursor: pointer; font-weight: 500; }
+.prose details[open] summary { margin-bottom: 6px; }
 
 /* graph explorer */
 .graph-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--gap); }
@@ -285,7 +306,9 @@ table.data td.name a:hover { color: var(--accent); }
   .span-8, .span-7, .span-6, .span-5, .span-4 { grid-column: span 12; }
   .graph-wrap { grid-template-columns: 1fr; }
   .docs-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .docs-nav { position: static; flex-direction: row; flex-wrap: wrap; }
+  .docs-nav { position: static; }
+  .docs-nav-group { flex-direction: row; flex-wrap: wrap; }
+  .docs-nav-label { flex-basis: 100%; }
 }
 @media (max-width: 640px) {
   :root { --pad: 16px; --gap: 16px; }

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="dg dg-zoom" viewBox="0 0 840 390" role="img" aria-labelledby="zoom-title zoom-desc"><title id="zoom-title">از آجر تا ساختمان</title><desc id="zoom-desc">سطح‌های تودرتو از یک تابع ساده تا یک آزمایش کامل؛ هر سطح یک مفهوم پایتون را اضافه می‌کند.</desc><style>
+.dg{font-family:var(--font-plex,"IBM Plex Sans"),var(--font-vazir,Vazirmatn),"Segoe UI",Tahoma,sans-serif}
+.dg .dg-fa{font-family:var(--font-vazir,Vazirmatn),Tahoma,"Segoe UI",sans-serif}
+.dg .dg-mono{font-family:var(--font-plex-mono,"IBM Plex Mono"),Consolas,monospace}
+.dg .dg-halo{paint-order:stroke;stroke:#fcfdfd;stroke-width:4px;stroke-linejoin:round}
+</style><defs></defs>
+<rect x="10" y="10" width="820" height="370" rx="12" fill="#f3f4f5" stroke="#8a9096" stroke-width="1.4"/>
+<text x="22.0" y="32.0" font-size="12" font-weight="600" fill="#454a50" text-anchor="start" class="dg-mono">ExperimentRunner</text>
+<text x="818.0" y="32.0" font-size="12" fill="#25292c" text-anchor="start" class="dg-fa" direction="rtl">۸. آزمایش: تکرار و آمار</text>
+<rect x="32" y="44" width="776" height="324" rx="12" fill="#e2f0f3" stroke="#1b6c80" stroke-width="1.4"/>
+<text x="44.0" y="66.0" font-size="12" font-weight="600" fill="#124c5a" text-anchor="start" class="dg-mono">CrewRunner.run()</text>
+<text x="796.0" y="66.0" font-size="12" fill="#25292c" text-anchor="start" class="dg-fa" direction="rtl">۷. اجرا: سیم‌کشی همهٔ قطعه‌ها ⁦(async with)⁩</text>
+<rect x="54" y="78" width="732" height="278" rx="12" fill="#e2f0f3" stroke="#1b6c80" stroke-width="1.4"/>
+<text x="66.0" y="100.0" font-size="12" font-weight="600" fill="#124c5a" text-anchor="start" class="dg-mono">TeamCrew.build()</text>
+<text x="774.0" y="100.0" font-size="12" fill="#25292c" text-anchor="start" class="dg-fa" direction="rtl">۶. گراف: StateGraph و یال‌های شرطی</text>
+<rect x="76" y="112" width="688" height="232" rx="12" fill="#e2f0f3" stroke="#1b6c80" stroke-width="1.4"/>
+<text x="88.0" y="134.0" font-size="12" font-weight="600" fill="#124c5a" text-anchor="start" class="dg-mono">@guarded(&quot;coder&quot;) code()</text>
+<text x="752.0" y="134.0" font-size="12" fill="#25292c" text-anchor="start" class="dg-fa" direction="rtl">۵. گره: decorator و async</text>
+<rect x="98" y="146" width="644" height="186" rx="12" fill="#eee8fa" stroke="#6a4fb3" stroke-width="1.4"/>
+<text x="110.0" y="168.0" font-size="12" font-weight="600" fill="#46308a" text-anchor="start" class="dg-mono">CoderAgent(LLMAgent)</text>
+<text x="730.0" y="168.0" font-size="12" fill="#25292c" text-anchor="start" class="dg-fa" direction="rtl">۴. عامل: ارث‌بری</text>
+<rect x="120" y="180" width="600" height="140" rx="12" fill="#e6eef8" stroke="#3b6fa8" stroke-width="1.4"/>
+<text x="132.0" y="202.0" font-size="12" font-weight="600" fill="#21497a" text-anchor="start" class="dg-mono">PatchApplier</text>
+<text x="708.0" y="202.0" font-size="12" fill="#25292c" text-anchor="start" class="dg-fa" direction="rtl">۳. کلاس: داده + رفتار</text>
+<rect x="142" y="214" width="556" height="94" rx="12" fill="#faf0da" stroke="#b07d1a" stroke-width="1.4"/>
+<text x="154.0" y="236.0" font-size="12" font-weight="600" fill="#664604" text-anchor="start" class="dg-mono">FileEdit(BaseModel)</text>
+<text x="686.0" y="236.0" font-size="12" fill="#25292c" text-anchor="start" class="dg-fa" direction="rtl">۲. دادهٔ تایپ‌دار: Pydantic</text>
+<rect x="164" y="248" width="512" height="48" rx="12" fill="#faf0da" stroke="#b07d1a" stroke-width="1.4"/>
+<text x="176.0" y="270.0" font-size="12" font-weight="600" fill="#664604" text-anchor="start" class="dg-mono">parse_edit_blocks()</text>
+<text x="664.0" y="270.0" font-size="12" fill="#25292c" text-anchor="start" class="dg-fa" direction="rtl">۱. تابع: متن ← لیست</text></svg>

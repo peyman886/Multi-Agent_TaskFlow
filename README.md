@@ -2,7 +2,7 @@
 
 **GitHub:** https://github.com/peyman886/Multi-Agent_TaskFlow
 
-HW3 · Multi-Agent Systems · student 405922512. Field notes: [`field_notes.pdf`](field_notes.pdf) · AI use: [`ai_chats.md`](ai_chats.md) · Persian docs for the oral exam: `web/` → `/docs` (source in [`web/content/docs`](web/content/docs)).
+HW3 · Multi-Agent Systems · student 405922512. Field notes: [`field_notes.pdf`](field_notes.pdf) · AI use: [`ai_chats.md`](ai_chats.md) · Persian docs: `web/` → `/docs`, a 9-page learning path from zero ([`web/content/guide`](web/content/guide)) and reference pages ([`web/content/docs`](web/content/docs)).
 
 PR Crew reads a TaskFlow issue (untrusted text), finds the code, writes a reproduction test, fixes the bug,
 runs the tests in a Docker sandbox, reviews the diff and publishes a branch, a commit and a PR description;
@@ -226,7 +226,7 @@ src/prcrew/            the system (≈ 4,600 lines) — see web/content/docs/11-
 config/                crews.yaml · llm_profiles.yaml · issues.yaml (gold files, evaluator only) · experiments/
 tests/                 37 unit tests (CI: .github/workflows/ci.yml)
 .github/workflows/     ci.yml · pr-crew.yml (label an issue `crew-fix` → the crew opens a PR)
-web/                   Next.js dashboard + Persian docs
+web/                   Next.js dashboard + Persian docs (guide/, docs/, figures/ drawn by scripts/docs_figures.py)
 traces/                exported run artefacts and Phoenix spans
 docs/                  ARCHITECTURE.md · DECISIONS.md (ADR log) · PLAN.md · research/ · STARTER_KIT.md
 target_repo/ issues/ hidden_tests/   the starter kit (hidden tests are used only by the oracle)

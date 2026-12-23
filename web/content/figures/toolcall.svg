@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="dg dg-toolcall" viewBox="0 0 840 650" role="img" aria-labelledby="toolcall-title toolcall-desc"><title id="toolcall-title">سفر یک فراخوانی ابزار</title><desc id="toolcall-desc">از تصمیم مدل تا اجرای read_file در سرور MCP و برگشت نتیجه، با چهار نقطهٔ کنترل.</desc><style>
+.dg{font-family:var(--font-plex,"IBM Plex Sans"),var(--font-vazir,Vazirmatn),"Segoe UI",Tahoma,sans-serif}
+.dg .dg-fa{font-family:var(--font-vazir,Vazirmatn),Tahoma,"Segoe UI",sans-serif}
+.dg .dg-mono{font-family:var(--font-plex-mono,"IBM Plex Mono"),Consolas,monospace}
+.dg .dg-halo{paint-order:stroke;stroke:#fcfdfd;stroke-width:4px;stroke-linejoin:round}
+</style><defs><marker id="toolcall-m0" viewBox="-1 -1 12 12" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7378"/></marker><marker id="toolcall-m1" viewBox="-1 -1 12 12" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="#6a4fb3"/></marker><marker id="toolcall-m2" viewBox="-1 -1 12 12" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="#3f8a45"/></marker><marker id="toolcall-m3" viewBox="-1 -1 12 12" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="#3b6fa8"/></marker></defs>
+<rect x="14" y="10" width="122" height="44" rx="9" fill="#eee8fa" stroke="#6a4fb3" stroke-width="1.4"/>
+<text x="75.0" y="29.0" font-size="11.5" font-weight="600" fill="#46308a" text-anchor="middle" class="dg-mono">LocalizerAgent</text>
+<text x="75.0" y="46.0" font-size="10.5" fill="#5d6366" text-anchor="middle" class="dg-mono">tool_loop()</text>
+<path d="M75,56 L75,640" fill="none" stroke="#c9ced1" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 4"/>
+<rect x="149" y="10" width="122" height="44" rx="9" fill="#ffffff" stroke="#98a2a8" stroke-width="1.4"/>
+<text x="210.0" y="29.0" font-size="11.5" font-weight="600" fill="#30373b" text-anchor="middle" class="dg-mono">LLM</text>
+<text x="210.0" y="46.0" font-size="10.5" fill="#5d6366" text-anchor="middle" class="dg-mono">ChatOpenAI</text>
+<path d="M210,56 L210,640" fill="none" stroke="#c9ced1" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 4"/>
+<rect x="284" y="10" width="122" height="44" rx="9" fill="#e6eef8" stroke="#3b6fa8" stroke-width="1.4"/>
+<text x="345.0" y="29.0" font-size="11.5" font-weight="600" fill="#21497a" text-anchor="middle" class="dg-mono">ToolHub</text>
+<text x="345.0" y="46.0" font-size="10.5" fill="#5d6366" text-anchor="middle" class="dg-mono">tools.py</text>
+<path d="M345,56 L345,640" fill="none" stroke="#c9ced1" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 4"/>
+<rect x="429" y="10" width="122" height="44" rx="9" fill="#e5f3e6" stroke="#3f8a45" stroke-width="1.4"/>
+<text x="490.0" y="29.0" font-size="11.5" font-weight="600" fill="#265a2b" text-anchor="middle" class="dg-mono">taskflow-tools</text>
+<text x="490.0" y="46.0" font-size="10.5" fill="#5d6366" text-anchor="middle" class="dg-fa" direction="rtl">فرایند MCP</text>
+<path d="M490,56 L490,640" fill="none" stroke="#c9ced1" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 4"/>
+<rect x="569" y="10" width="122" height="44" rx="9" fill="#faf0da" stroke="#b07d1a" stroke-width="1.4"/>
+<text x="630.0" y="29.0" font-size="11.5" font-weight="600" fill="#664604" text-anchor="middle" class="dg-mono">workspace</text>
+<text x="630.0" y="46.0" font-size="10.5" fill="#5d6366" text-anchor="middle" class="dg-fa" direction="rtl">فایل‌ها</text>
+<path d="M630,56 L630,640" fill="none" stroke="#c9ced1" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 4"/>
+<rect x="704" y="10" width="122" height="44" rx="9" fill="#e6eef8" stroke="#3b6fa8" stroke-width="1.4"/>
+<text x="765.0" y="29.0" font-size="11.5" font-weight="600" fill="#21497a" text-anchor="middle" class="dg-mono">trace</text>
+<text x="765.0" y="46.0" font-size="10.5" fill="#5d6366" text-anchor="middle" class="dg-mono">RunRecorder</text>
+<path d="M765,56 L765,640" fill="none" stroke="#c9ced1" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 4"/>
+<path d="M75.0,84.0 L206.0,84.0" fill="none" stroke="#6b7378" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#toolcall-m0)"/>
+<text x="142.5" y="77.0" font-size="11.3" fill="#25292c" text-anchor="middle" class="dg-fa dg-halo" direction="rtl">پیام‌ها + شرح ابزارهای مجاز ⁦(bind_tools)⁩</text>
+<path d="M210.0,124.0 L79.0,124.0" fill="none" stroke="#6a4fb3" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#toolcall-m1)"/>
+<text x="84.0" y="117.0" font-size="11.3" fill="#25292c" text-anchor="start" class="dg-mono dg-halo">tool_call: read_file(&quot;src/taskflow/runner.py&quot;)</text>
+<rect x="6.0" y="149" width="254.0" height="24" rx="7" fill="#fff0ee" stroke="#c4242a"/>
+<text x="133.0" y="166.0" font-size="11.3" fill="#8b1a1f" text-anchor="middle" class="dg-fa" direction="rtl">۱. سومین بار همین فراخوانی؟ اجرا نمی‌شود</text>
+<path d="M75.0,200.0 L341.0,200.0" fill="none" stroke="#6b7378" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#toolcall-m0)"/>
+<text x="210.0" y="193.0" font-size="11.3" fill="#25292c" text-anchor="middle" class="dg-mono dg-halo">hub.call(&quot;localizer&quot;, &quot;read_file&quot;, args)</text>
+<rect x="189.8" y="225" width="310.5" height="24" rx="7" fill="#fff0ee" stroke="#c4242a"/>
+<text x="345.0" y="242.0" font-size="11.3" fill="#8b1a1f" text-anchor="middle" class="dg-fa" direction="rtl">۲. allowlist: آیا نقش localizer این ابزار را دارد؟</text>
+<path d="M345.0,276.0 L486.0,276.0" fill="none" stroke="#6b7378" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#toolcall-m0)"/>
+<text x="417.5" y="269.0" font-size="11.3" fill="#25292c" text-anchor="middle" class="dg-fa dg-halo" direction="rtl">درخواست ⁦JSON-RPC⁩ روی stdio</text>
+<rect x="354.5" y="301" width="271.0" height="24" rx="7" fill="#fff0ee" stroke="#c4242a"/>
+<text x="490.0" y="318.0" font-size="11.3" fill="#8b1a1f" text-anchor="middle" class="dg-fa" direction="rtl">۳. PathPolicy: فایل پنهان یا بیرون از مخزن؟</text>
+<path d="M490.0,352.0 L626.0,352.0" fill="none" stroke="#6b7378" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#toolcall-m0)"/>
+<text x="560.0" y="345.0" font-size="11.3" fill="#25292c" text-anchor="middle" class="dg-fa dg-halo" direction="rtl">خواندن متن فایل</text>
+<rect x="348.9" y="377" width="282.2" height="24" rx="7" fill="#fff0ee" stroke="#c4242a"/>
+<text x="490.0" y="394.0" font-size="11.3" fill="#8b1a1f" text-anchor="middle" class="dg-fa" direction="rtl">۴. InjectionScanner: خط‌های مشکوک حذف می‌شوند</text>
+<rect x="413.9" y="413" width="152.3" height="24" rx="7" fill="#fffdf5" stroke="#d9c48a"/>
+<text x="490.0" y="430.0" font-size="11.3" fill="#5c4a12" text-anchor="middle" class="dg-fa" direction="rtl">ثبت در ⁦mcp_audit.jsonl⁩</text>
+<path d="M490.0,464.0 L349.0,464.0" fill="none" stroke="#3f8a45" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#toolcall-m2)"/>
+<text x="417.5" y="457.0" font-size="11.3" fill="#25292c" text-anchor="middle" class="dg-fa dg-halo" direction="rtl">متن با شمارهٔ خط</text>
+<path d="M345.0,504.0 L761.0,504.0" fill="none" stroke="#6b7378" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 3" marker-end="url(#toolcall-m0)"/>
+<text x="555.0" y="497.0" font-size="11.3" fill="#25292c" text-anchor="middle" class="dg-fa dg-halo" direction="rtl">رویداد ⁦tool_call⁩ در ⁦trace.jsonl⁩</text>
+<path d="M345.0,544.0 L79.0,544.0" fill="none" stroke="#3b6fa8" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#toolcall-m3)"/>
+<text x="210.0" y="537.0" font-size="11.3" fill="#25292c" text-anchor="middle" class="dg-fa dg-halo" direction="rtl">متن نتیجه</text>
+<rect x="6.0" y="569" width="265.3" height="24" rx="7" fill="#fffdf5" stroke="#d9c48a"/>
+<text x="138.7" y="586.0" font-size="11.3" fill="#5c4a12" text-anchor="middle" class="dg-fa" direction="rtl">بریده تا ۶۰۰۰ نویسه ← ToolMessage در گفتگو</text>
+<rect x="6.0" y="605" width="310.5" height="24" rx="7" fill="#fffdf5" stroke="#d9c48a"/>
+<text x="161.2" y="622.0" font-size="11.3" fill="#5c4a12" text-anchor="middle" class="dg-fa" direction="rtl">قدم بعد: فقط ۴ نتیجهٔ آخر کامل می‌مانند ⁦(_compact)⁩</text></svg>

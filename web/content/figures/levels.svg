@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="dg dg-levels" viewBox="0 0 840 150" role="img" aria-labelledby="levels-title levels-desc"><title id="levels-title">چهار سطح oracle</title><desc id="levels-desc">L1 محل‌یابی، L2 patch معتبر، L3 تست‌های عمومی، L4 تست‌های مخفی؛ «حل شده» یعنی L4.</desc><style>
+.dg{font-family:var(--font-plex,"IBM Plex Sans"),var(--font-vazir,Vazirmatn),"Segoe UI",Tahoma,sans-serif}
+.dg .dg-fa{font-family:var(--font-vazir,Vazirmatn),Tahoma,"Segoe UI",sans-serif}
+.dg .dg-mono{font-family:var(--font-plex-mono,"IBM Plex Mono"),Consolas,monospace}
+.dg .dg-halo{paint-order:stroke;stroke:#fcfdfd;stroke-width:4px;stroke-linejoin:round}
+</style><defs></defs>
+<path d="M826,20 L644,20 L630,70 L644,120 L826,120 L812,70 Z" fill="#e9eefc" stroke="#2c4a9a" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="732.0" y="46.0" font-size="16" font-weight="700" fill="#2c4a9a" text-anchor="middle" class="dg-mono">L1</text>
+<text x="732.0" y="68.0" font-size="12.5" font-weight="600" fill="#2c4a9a" text-anchor="middle" class="dg-fa" direction="rtl">محل‌یابی</text>
+<text x="732.0" y="90.0" font-size="11.3" fill="#25292c" text-anchor="middle" class="dg-fa" direction="rtl">فایل درست پیدا شد</text>
+<path d="M618,20 L436,20 L422,70 L436,120 L618,120 L604,70 Z" fill="#e3f3f1" stroke="#1b6c66" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="524.0" y="46.0" font-size="16" font-weight="700" fill="#1b6c66" text-anchor="middle" class="dg-mono">L2</text>
+<text x="524.0" y="68.0" font-size="12.5" font-weight="600" fill="#1b6c66" text-anchor="middle" class="dg-fa" direction="rtl">تغییر معتبر</text>
+<text x="524.0" y="90.0" font-size="11.3" fill="#25292c" text-anchor="middle" class="dg-fa" direction="rtl">کد عوض شد و parse می‌شود</text>
+<path d="M410,20 L228,20 L214,70 L228,120 L410,120 L396,70 Z" fill="#f3eddc" stroke="#7a5a10" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="316.0" y="46.0" font-size="16" font-weight="700" fill="#7a5a10" text-anchor="middle" class="dg-mono">L3</text>
+<text x="316.0" y="68.0" font-size="12.5" font-weight="600" fill="#7a5a10" text-anchor="middle" class="dg-fa" direction="rtl">تست‌های عمومی</text>
+<text x="316.0" y="90.0" font-size="11.3" fill="#25292c" text-anchor="middle" class="dg-fa" direction="rtl">۲۰ تست اصلی هنوز سبزند</text>
+<path d="M202,20 L6,20 L6,120 L202,120 L188,70 Z" fill="#e6f4e6" stroke="#2f6a2f" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="108.0" y="46.0" font-size="16" font-weight="700" fill="#2f6a2f" text-anchor="middle" class="dg-mono">L4</text>
+<text x="108.0" y="68.0" font-size="12.5" font-weight="600" fill="#2f6a2f" text-anchor="middle" class="dg-fa" direction="rtl">تست‌های مخفی</text>
+<text x="108.0" y="90.0" font-size="11.3" fill="#25292c" text-anchor="middle" class="dg-fa" direction="rtl">مسئله واقعاً حل شد</text>
+<text x="108.0" y="109.0" font-size="11" font-weight="600" fill="#2f6a2f" text-anchor="middle" class="dg-fa" direction="rtl">«حل شده» یعنی همین</text>
+<text x="826.0" y="142.0" font-size="11" fill="#5d6366" text-anchor="start" class="dg-fa" direction="rtl">جهت خواندن: از راست به چپ؛ هر شکست نشان می‌دهد کار در کدام مرحله گیر کرد</text></svg>

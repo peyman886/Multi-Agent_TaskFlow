@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="dg dg-objects" viewBox="0 0 840 592" role="img" aria-labelledby="objects-title objects-desc"><title id="objects-title">اشیای یک اجرا و این‌که چه کسی چه چیزی را دارد</title><desc id="objects-desc">CrewRunner برای هر اجرا اشیای سرویس را می‌سازد؛ AgentRuntime همان سرویس‌ها را به همهٔ عامل‌ها می‌دهد.</desc><style>
+.dg{font-family:var(--font-plex,"IBM Plex Sans"),var(--font-vazir,Vazirmatn),"Segoe UI",Tahoma,sans-serif}
+.dg .dg-fa{font-family:var(--font-vazir,Vazirmatn),Tahoma,"Segoe UI",sans-serif}
+.dg .dg-mono{font-family:var(--font-plex-mono,"IBM Plex Mono"),Consolas,monospace}
+.dg .dg-halo{paint-order:stroke;stroke:#fcfdfd;stroke-width:4px;stroke-linejoin:round}
+</style><defs><marker id="objects-m0" viewBox="-1 -1 12 12" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="#1b6c80"/></marker><marker id="objects-m1" viewBox="-1 -1 12 12" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="#6a4fb3"/></marker></defs>
+<rect x="300" y="12" width="240" height="104" rx="8" fill="#ffffff" stroke="#1b6c80" stroke-width="1.4"/>
+<path d="M300,20 a8,8 0 0 1 8,-8 h224 a8,8 0 0 1 8,8 v18 h-240 z" fill="#e2f0f3" stroke="#1b6c80" stroke-width="1.4"/>
+<text x="420.0" y="30.0" font-size="12.5" font-weight="600" fill="#124c5a" text-anchor="middle" class="dg-mono">CrewRunner</text>
+<text x="310.0" y="54.0" font-size="10.8" fill="#25292c" text-anchor="start" class="dg-mono">profiles: ProfileCatalog</text>
+<text x="310.0" y="70.0" font-size="10.8" fill="#25292c" text-anchor="start" class="dg-mono">crews: CrewCatalog</text>
+<text x="310.0" y="86.0" font-size="10.8" fill="#25292c" text-anchor="start" class="dg-mono">ledger: CostLedger</text>
+<text x="530.0" y="107.0" font-size="11" fill="#5d6366" text-anchor="start" class="dg-fa" direction="rtl">یک بار ساخته می‌شود</text>
+<text x="24.0" y="130.0" font-size="12" font-weight="600" fill="#124c5a" text-anchor="end" class="dg-fa" direction="rtl">در هر اجرا، متد run این‌ها را می‌سازد:</text>
+<rect x="14" y="148" width="152" height="88" rx="8" fill="#ffffff" stroke="#3b6fa8" stroke-width="1.4"/>
+<path d="M14,156 a8,8 0 0 1 8,-8 h136 a8,8 0 0 1 8,8 v18 h-152 z" fill="#e6eef8" stroke="#3b6fa8" stroke-width="1.4"/>
+<text x="90.0" y="166.0" font-size="12.5" font-weight="600" fill="#21497a" text-anchor="middle" class="dg-mono">Workspace</text>
+<text x="24.0" y="190.0" font-size="10.8" fill="#25292c" text-anchor="start" class="dg-mono">root: Path</text>
+<text x="24.0" y="206.0" font-size="10.8" fill="#25292c" text-anchor="start" class="dg-mono">git(), read()</text>
+<text x="156.0" y="227.0" font-size="11" fill="#5d6366" text-anchor="start" class="dg-fa" direction="rtl">کپی مخزن</text>
+<rect x="179" y="148" width="152" height="88" rx="8" fill="#ffffff" stroke="#3b6fa8" stroke-width="1.4"/>
+<path d="M179,156 a8,8 0 0 1 8,-8 h136 a8,8 0 0 1 8,8 v18 h-152 z" fill="#e6eef8" stroke="#3b6fa8" stroke-width="1.4"/>
+<text x="255.0" y="166.0" font-size="12.5" font-weight="600" fill="#21497a" text-anchor="middle" class="dg-mono">RunRecorder</text>
+<text x="189.0" y="190.0" font-size="10.8" fill="#25292c" text-anchor="start" class="dg-mono">event(), node()</text>
+<text x="189.0" y="206.0" font-size="10.8" fill="#25292c" text-anchor="start" class="dg-mono">llm_call() …</text>
+<text x="321.0" y="227.0" font-size="11" fill="#5d6366" text-anchor="end">trace.jsonl</text>
+<rect x="344" y="148" width="152" height="88" rx="8" fill="#ffffff" stroke="#b07d1a" stroke-width="1.4"/>
+<path d="M344,156 a8,8 0 0 1 8,-8 h136 a8,8 0 0 1 8,8 v18 h-152 z" fill="#faf0da" stroke="#b07d1a" stroke-width="1.4"/>
+<text x="420.0" y="166.0" font-size="12.5" font-weight="600" fill="#664604" text-anchor="middle" class="dg-mono">Budget</text>
+<text x="354.0" y="190.0" font-size="10.8" fill="#25292c" text-anchor="start" class="dg-mono">max_tokens, max_usd</text>
+<text x="354.0" y="206.0" font-size="10.8" fill="#25292c" text-anchor="start" class="dg-mono">ensure_available()</text>
+<text x="486.0" y="227.0" font-size="11" fill="#5d6366" text-anchor="start" class="dg-fa" direction="rtl">سقف هزینه</text>
+<rect x="509" y="148" width="152" height="88" rx="8" fill="#ffffff" stroke="#3b6fa8" stroke-width="1.4"/>
+<path d="M509,156 a8,8 0 0 1 8,-8 h136 a8,8 0 0 1 8,8 v18 h-152 z" fill="#e6eef8" stroke="#3b6fa8" stroke-width="1.4"/>
+<text x="585.0" y="166.0" font-size="12.5" font-weight="600" fill="#21497a" text-anchor="middle" class="dg-mono">ToolHub</text>
+<text x="519.0" y="190.0" font-size="10.8" fill="#25292c" text-anchor="start" class="dg-mono">specs: 2 servers</text>
+<text x="519.0" y="206.0" font-size="10.8" fill="#25292c" text-anchor="start" class="dg-mono">tools_for(), call()</text>
+<text x="651.0" y="227.0" font-size="11" fill="#5d6366" text-anchor="start" class="dg-fa" direction="rtl">اتصال MCP</text>
+<rect x="674" y="148" width="152" height="88" rx="8" fill="#ffffff" stroke="#3b6fa8" stroke-width="1.4"/>
+<path d="M674,156 a8,8 0 0 1 8,-8 h136 a8,8 0 0 1 8,8 v18 h-152 z" fill="#e6eef8" stroke="#3b6fa8" stroke-width="1.4"/>
+<text x="750.0" y="166.0" font-size="12.5" font-weight="600" fill="#21497a" text-anchor="middle" class="dg-mono">Publisher</text>
+<text x="684.0" y="190.0" font-size="10.8" fill="#25292c" text-anchor="start" class="dg-mono">hub, ws, rec</text>
+<text x="684.0" y="206.0" font-size="10.8" fill="#25292c" text-anchor="start" class="dg-mono">commit_branch()</text>
+<text x="816.0" y="227.0" font-size="11" fill="#5d6366" text-anchor="start" class="dg-fa" direction="rtl">انتشار</text>
+<path d="M420.0,116.0 L420.0,129.0 Q420.0,138.0 411.0,138.0 L94.5,138.0 Q90.0,138.0 90.0,142.5 L90.0,147.0" fill="none" stroke="#1b6c80" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#objects-m0)"/>
+<path d="M420.0,116.0 L420.0,129.0 Q420.0,138.0 411.0,138.0 L259.5,138.0 Q255.0,138.0 255.0,142.5 L255.0,147.0" fill="none" stroke="#1b6c80" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#objects-m0)"/>
+<path d="M420.0,116.0 L420.0,137.5 Q420.0,138.0 420.0,138.0 L420.0,138.0 Q420.0,138.0 420.0,138.5 L420.0,147.0" fill="none" stroke="#1b6c80" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#objects-m0)"/>
+<path d="M420.0,116.0 L420.0,129.0 Q420.0,138.0 429.0,138.0 L580.5,138.0 Q585.0,138.0 585.0,142.5 L585.0,147.0" fill="none" stroke="#1b6c80" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#objects-m0)"/>
+<path d="M420.0,116.0 L420.0,129.0 Q420.0,138.0 429.0,138.0 L745.5,138.0 Q750.0,138.0 750.0,142.5 L750.0,147.0" fill="none" stroke="#1b6c80" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#objects-m0)"/>
+<rect x="120" y="300" width="230" height="120" rx="8" fill="#ffffff" stroke="#6a4fb3" stroke-width="1.4"/>
+<path d="M120,308 a8,8 0 0 1 8,-8 h214 a8,8 0 0 1 8,8 v18 h-230 z" fill="#eee8fa" stroke="#6a4fb3" stroke-width="1.4"/>
+<text x="235.0" y="318.0" font-size="12.5" font-weight="600" fill="#46308a" text-anchor="middle" class="dg-mono">AgentRuntime</text>
+<text x="130.0" y="342.0" font-size="10.8" fill="#25292c" text-anchor="start" class="dg-mono">recorder: RunRecorder</text>
+<text x="130.0" y="358.0" font-size="10.8" fill="#25292c" text-anchor="start" class="dg-mono">budget: Budget</text>
+<text x="130.0" y="374.0" font-size="10.8" fill="#25292c" text-anchor="start" class="dg-mono">hub: ToolHub</text>
+<text x="130.0" y="390.0" font-size="10.8" fill="#25292c" text-anchor="start" class="dg-mono">run_id: str</text>
+<text x="340.0" y="411.0" font-size="11" fill="#5d6366" text-anchor="start" class="dg-fa" direction="rtl">جعبه‌ابزار مشترک همهٔ عامل‌ها</text>
+<path d="M255.0,237.0 L255.0,275.0 Q255.0,284.0 246.0,284.0 L202.5,284.0 Q195.0,284.0 195.0,291.5 L195.0,299.0" fill="none" stroke="#6a4fb3" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 3" marker-end="url(#objects-m1)"/>
+<path d="M420.0,237.0 L420.0,275.0 Q420.0,284.0 411.0,284.0 L242.5,284.0 Q235.0,284.0 235.0,291.5 L235.0,299.0" fill="none" stroke="#6a4fb3" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 3" marker-end="url(#objects-m1)"/>
+<path d="M585.0,237.0 L585.0,275.0 Q585.0,284.0 576.0,284.0 L282.5,284.0 Q275.0,284.0 275.0,291.5 L275.0,299.0" fill="none" stroke="#6a4fb3" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 3" marker-end="url(#objects-m1)"/>
+<rect x="470" y="300" width="250" height="152" rx="8" fill="#ffffff" stroke="#1b6c80" stroke-width="1.4"/>
+<path d="M470,308 a8,8 0 0 1 8,-8 h234 a8,8 0 0 1 8,8 v18 h-250 z" fill="#e2f0f3" stroke="#1b6c80" stroke-width="1.4"/>
+<text x="595.0" y="318.0" font-size="12.5" font-weight="600" fill="#124c5a" text-anchor="middle" class="dg-mono">TeamCrew</text>
+<text x="480.0" y="342.0" font-size="10.8" fill="#25292c" text-anchor="start" class="dg-mono">cfg: CrewConfig</text>
+<text x="480.0" y="358.0" font-size="10.8" fill="#25292c" text-anchor="start" class="dg-mono">a: TeamAgents</text>
+<text x="480.0" y="374.0" font-size="10.8" fill="#25292c" text-anchor="start" class="dg-mono">rt: AgentRuntime</text>
+<text x="480.0" y="390.0" font-size="10.8" fill="#25292c" text-anchor="start" class="dg-mono">ws: Workspace</text>
+<text x="480.0" y="406.0" font-size="10.8" fill="#25292c" text-anchor="start" class="dg-mono">applier: PatchApplier</text>
+<text x="480.0" y="422.0" font-size="10.8" fill="#25292c" text-anchor="start" class="dg-mono">publisher: Publisher</text>
+<text x="710.0" y="443.0" font-size="11" fill="#5d6366" text-anchor="start" class="dg-fa" direction="rtl">⁦build()⁩ ← گراف LangGraph</text>
+<path d="M540.0,40.0 L791.0,40.0 Q800.0,40.0 800.0,49.0 L800.0,279.0 Q800.0,288.0 791.0,288.0 L660.5,288.0 Q655.0,288.0 655.0,293.5 L655.0,299.0" fill="none" stroke="#1b6c80" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#objects-m0)"/>
+<path d="M351.0,374.0 L469.0,374.0" fill="none" stroke="#6a4fb3" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 3" marker-end="url(#objects-m1)"/>
+<rect x="10" y="476" width="820" height="106" rx="12" fill="none" stroke="#6a4fb3" stroke-dasharray="5 4"/>
+<text x="820.0" y="494.0" font-size="11.5" fill="#46308a" text-anchor="start" class="dg-fa" direction="rtl">TeamAgents: پنج عامل؛ هر کدام مدل و پروفایل خودش را دارد و همان rt مشترک را</text>
+<rect x="20" y="504" width="150" height="68" rx="8" fill="#ffffff" stroke="#2c4a9a" stroke-width="1.4"/>
+<path d="M20,512 a8,8 0 0 1 8,-8 h134 a8,8 0 0 1 8,8 v18 h-150 z" fill="#e9eefc" stroke="#2c4a9a" stroke-width="1.4"/>
+<text x="95.0" y="522.0" font-size="12.5" font-weight="600" fill="#2c4a9a" text-anchor="middle" class="dg-mono">TriageAgent</text>
+<text x="30.0" y="546.0" font-size="10.8" fill="#25292c" text-anchor="start" class="dg-mono">llm: ChatOpenAI</text>
+<text x="30.0" y="562.0" font-size="10.8" fill="#25292c" text-anchor="start" class="dg-mono">profile: LLMProfile</text>
+<rect x="182" y="504" width="150" height="68" rx="8" fill="#ffffff" stroke="#1b6c66" stroke-width="1.4"/>
+<path d="M182,512 a8,8 0 0 1 8,-8 h134 a8,8 0 0 1 8,8 v18 h-150 z" fill="#e3f3f1" stroke="#1b6c66" stroke-width="1.4"/>
+<text x="257.0" y="522.0" font-size="12.5" font-weight="600" fill="#1b6c66" text-anchor="middle" class="dg-mono">LocalizerAgent</text>
+<text x="192.0" y="546.0" font-size="10.8" fill="#25292c" text-anchor="start" class="dg-mono">llm: ChatOpenAI</text>
+<text x="192.0" y="562.0" font-size="10.8" fill="#25292c" text-anchor="start" class="dg-mono">profile: LLMProfile</text>
+<rect x="344" y="504" width="150" height="68" rx="8" fill="#ffffff" stroke="#7a5a10" stroke-width="1.4"/>
+<path d="M344,512 a8,8 0 0 1 8,-8 h134 a8,8 0 0 1 8,8 v18 h-150 z" fill="#f3eddc" stroke="#7a5a10" stroke-width="1.4"/>
+<text x="419.0" y="522.0" font-size="12.5" font-weight="600" fill="#7a5a10" text-anchor="middle" class="dg-mono">TestWriterAgent</text>
+<text x="354.0" y="546.0" font-size="10.8" fill="#25292c" text-anchor="start" class="dg-mono">llm: ChatOpenAI</text>
+<text x="354.0" y="562.0" font-size="10.8" fill="#25292c" text-anchor="start" class="dg-mono">profile: LLMProfile</text>
+<rect x="506" y="504" width="150" height="68" rx="8" fill="#ffffff" stroke="#9a3b22" stroke-width="1.4"/>
+<path d="M506,512 a8,8 0 0 1 8,-8 h134 a8,8 0 0 1 8,8 v18 h-150 z" fill="#fbe9e4" stroke="#9a3b22" stroke-width="1.4"/>
+<text x="581.0" y="522.0" font-size="12.5" font-weight="600" fill="#9a3b22" text-anchor="middle" class="dg-mono">CoderAgent</text>
+<text x="516.0" y="546.0" font-size="10.8" fill="#25292c" text-anchor="start" class="dg-mono">llm: ChatOpenAI</text>
+<text x="516.0" y="562.0" font-size="10.8" fill="#25292c" text-anchor="start" class="dg-mono">profile: LLMProfile</text>
+<rect x="668" y="504" width="150" height="68" rx="8" fill="#ffffff" stroke="#8a2f63" stroke-width="1.4"/>
+<path d="M668,512 a8,8 0 0 1 8,-8 h134 a8,8 0 0 1 8,8 v18 h-150 z" fill="#f6e6f0" stroke="#8a2f63" stroke-width="1.4"/>
+<text x="743.0" y="522.0" font-size="12.5" font-weight="600" fill="#8a2f63" text-anchor="middle" class="dg-mono">ReviewerAgent</text>
+<text x="678.0" y="546.0" font-size="10.8" fill="#25292c" text-anchor="start" class="dg-mono">llm: ChatOpenAI</text>
+<text x="678.0" y="562.0" font-size="10.8" fill="#25292c" text-anchor="start" class="dg-mono">profile: LLMProfile</text>
+<path d="M595.0,453.0 L595.0,474.0" fill="none" stroke="#1b6c80" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#objects-m0)"/>
+<text x="603.0" y="468.0" font-size="11" fill="#124c5a" text-anchor="start" class="dg-mono">a</text>
+<path d="M235.0,421.0 L235.0,474.0" fill="none" stroke="#6a4fb3" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 3" marker-end="url(#objects-m1)"/>
+<text x="243.0" y="456.0" font-size="11" fill="#46308a" text-anchor="start" class="dg-mono">rt</text>
+<path d="M14,26 L44,26" fill="none" stroke="#1b6c80" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#objects-m0)"/>
+<text x="50.0" y="30.0" font-size="11" fill="#25292c" text-anchor="end" class="dg-fa" direction="rtl">می‌سازد و نگه می‌دارد</text>
+<path d="M14,50 L44,50" fill="none" stroke="#6a4fb3" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 3" marker-end="url(#objects-m1)"/>
+<text x="50.0" y="54.0" font-size="11" fill="#25292c" text-anchor="end" class="dg-fa" direction="rtl">همان شیء را به دیگری هم می‌دهد</text></svg>
